@@ -305,6 +305,7 @@ public final class K57 {
                 int col = K57.f(K57.a(o, "color"));
                 C104 line = new C104(platform, name, text, col);
                 line.h = K57.a(o, "roomId");
+                line.j = K57.a(o, "avatar");
                 K57.a(o, platform, line);
                 line.i = K57.e(K57.a(o, "emotes"));
                 Deque<C104> deque = j;
@@ -467,6 +468,7 @@ public final class K57 {
         public String[] g;
         public String h = "";
         public C103[] i;
+        public String j = "";
 
         C104(String platform, String name, String text, int nameColor) {
             this.a = platform;
