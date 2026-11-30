@@ -223,7 +223,6 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"profit"), (HudElement)new K27());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stream"), (HudElement)new K59());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
@@ -247,7 +246,6 @@ implements ClientModInitializer {
             if (!(screen instanceof K20 || screen instanceof K22 || screen instanceof K23 || screen instanceof K34 || screen instanceof K19)) {
                 ScreenEvents.afterForeground((Screen)screen).register((scr, graphics, mx, my, delta) -> {
                     K25.a(graphics);
-                    K59.a(graphics);
                     K61.a(graphics);
                 });
             }
@@ -319,7 +317,6 @@ implements ClientModInitializer {
             K5.a(mc);
             K40.a(mc);
             K46.a(mc);
-            K58.k();
             K55.s();
             K38.a(mc);
             K12.d(mc);
