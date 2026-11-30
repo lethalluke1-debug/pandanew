@@ -2026,16 +2026,10 @@ extends class_437 {
         int cardFill = this.a(this.a(-15462119, 0.07f));
         int cardBorder = this.a(-14804444, 0.12f);
         this.d();
-        K18.b(g, K22.a(61929), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
-        K18.a(g, "Live Chat", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "Show your stream chat in game. Enter your handle for each platform you use.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        K18.b(g, K22.a(60206), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Chat Games", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "A spin-the-wheel raffle. Viewers pay you in game to enter and the wheel picks a winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 116;
-        y = this.a(g, y, cardFill, cardBorder);
-        y += 12;
-        K18.b(g, K22.a(60206), 253.0f, (float)(y + 3), 17.0f, head, K22.a);
-        K18.a(g, "Chat Games", 272.0f, (float)y, 13.0f, -789515, K18.c);
-        K18.a(g, "A spin-the-wheel raffle. Viewers pay you in game to enter and the wheel picks a winner.", 272.0f, (float)(y + 17), 10.5f, -5001030, K18.a);
-        y += 39;
         y = this.b(g, y, cardFill, cardBorder);
         return y + 6;
     }

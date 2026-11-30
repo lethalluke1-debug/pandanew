@@ -234,34 +234,29 @@ implements HudElement {
     }
 
     private static void c(GuiGraphicsExtractor g) {
+        float iconY = 14.0f;
+        float countY = 28.0f;
+        float gx = 12.0f;
+        gx = K59.a(g, gx, iconY, countY, 60677, -6460161, 0, F ? "demo" : K9.ae);
+        gx = K59.a(g, gx, iconY, countY, 60560, -45734, 1, F ? "demo" : K9.af);
+        gx = K59.a(g, gx, iconY, countY, 60531, -11015968, 2, F ? "demo" : K9.ag);
+        if (!F && !K59.m()) {
+            K18.a(g, "LIVE CHAT", 12.0f, 20.0f, 9.5f, -7695450, K18.c);
+        }
         boolean live = F || K59.i();
-        float dx = 14.0f;
-        float dy = 20.0f;
-        dx = K59.platDot(g, dx, dy, 0, F ? "demo" : K9.ae, -8372226);   // twitch purple #9146ff
-        dx = K59.platDot(g, dx, dy, 1, F ? "demo" : K9.af, -1500384);   // youtube red
-        dx = K59.platDot(g, dx, dy, 2, F ? "demo" : K9.ag, -1);         // tiktok white
-        K18.a(g, "LIVE CHAT", dx + 4.0f, dy, 9.5f, -7695450, K18.c);
+        float pcy = 20.0f;
         long total = F ? 2847L : K59.j();
-        String vtxt = K59.a(Math.max(0L, total)) + " viewers";
+        String vtxt = K59.a(Math.max(0L, total));
         float vw = K18.a(vtxt, 10.0f, K18.c);
         float pillW = vw + 24.0f;
         float pillX = 250.0f - pillW;
-        K18.a(g, Math.round(pillX), Math.round(dy - 8.0f), Math.round(pillW), 16, 8, 0x22FFFFFF);
-        K59.a(g, 60058, pillX + 11.0f, dy, 10.0f, live ? -1578256 : -7695450);
-        K18.a(g, vtxt, pillX + 19.0f, dy, 10.0f, live ? -1 : -7695450, K18.c);
+        K18.a(g, Math.round(pillX), Math.round(pcy - 8.0f), Math.round(pillW), 16, 8, 0x22FFFFFF);
+        K59.a(g, 60058, pillX + 11.0f, pcy, 10.0f, live ? -1578256 : -7695450);
+        K18.a(g, vtxt, pillX + 19.0f, pcy, 10.0f, live ? -1 : -7695450, K18.c);
         if (live) {
             float pulse = 0.55f + 0.45f * (float)((Math.sin((double)System.currentTimeMillis() / 420.0) + 1.0) / 2.0);
-            K18.a(g, pillX - 9.0f, dy, 3.0f, K18.a(-50340, pulse));
+            K18.a(g, pillX - 9.0f, pcy, 3.0f, K18.a(-50340, pulse));
         }
-    }
-
-    private static float platDot(GuiGraphicsExtractor g, float x, float y, int plat, String handle, int color) {
-        if (handle == null || handle.trim().isEmpty()) {
-            return x;
-        }
-        boolean live = F || K59.a(plat);
-        K18.a(g, x, y, 3.0f, live ? color : K18.a(color, -12500671, 0.55f));
-        return x + 10.0f;
     }
 
     private static float a(GuiGraphicsExtractor g, float x, float iconY, float countY, int icon, int color, int plat, String handle) {
@@ -456,19 +451,7 @@ implements HudElement {
         }
         float textY = by + padY + lh / 2.0f + 1.0f;
         if (showIcon) {
-            float avS = 13.0f;
-            float avCx = 12.0f + padX + 6.5f;
-            String av = b.a == null ? null : b.a.j;
-            if (av != null && !av.isEmpty()) {
-                K59.a(g, av, avCx - avS / 2.0f, textY, avS);
-            } else {
-                K18.a(g, avCx, textY, avS / 2.0f, K18.a(b.e, -14474461, 0.35f));
-                K59.a(g, b.d, avCx, textY, avS - 3.0f, -1);
-            }
-            float bcx = avCx + avS / 2.0f - 1.5f;
-            float bcy = textY + avS / 2.0f - 1.5f;
-            K18.a(g, bcx, bcy, 3.5f, -14474461);
-            K59.a(g, b.d, bcx, bcy, 5.0f, b.e);
+            K59.a(g, b.d, 12.0f + padX + 6.0f, textY, 10.0f, b.e);
         }
         int revealChars = (int)Math.ceil(reveal * (float)b.j);
         int shown = 0;
@@ -617,16 +600,13 @@ implements HudElement {
             return -8353124;
         }
         return switch (role.toLowerCase()) {
-            case "broadcaster", "host" -> -1500906;               // #e91916
-            case "moderator" -> -16732925;                        // #00ad03
-            case "vip" -> -2095687;                               // #e005b9
-            case "subscriber" -> -8256588;                        // #8205b4
-            case "founder" -> -2842601;                           // #d4a017
-            case "member" -> -13916608;                           // #2ba640
-            case "verified", "partner" -> -12944427;              // #3a7bd5
-            case "staff", "admin", "global_mod" -> -14540254;     // #222222
-            case "premium", "turbo", "prime" -> -16733956;        // #00a8fc
-            case "sub-gifter", "sub_gifter", "gifter" -> -55211;  // #ff2c55
+            case "broadcaster" -> -1500906;
+            case "moderator" -> -13324725;
+            case "vip" -> -2095687;
+            case "subscriber", "founder", "member" -> -7256065;
+            case "verified", "partner" -> -7256065;
+            case "staff", "admin", "global_mod" -> -10206811;
+            case "premium", "turbo", "prime" -> -16734977;
             case "artist", "artist-badge" -> -1292135;
             default -> -8353124;
         };
