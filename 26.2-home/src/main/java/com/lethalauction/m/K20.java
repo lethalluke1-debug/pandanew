@@ -598,16 +598,16 @@ extends Screen {
     }
 
     private void a(GuiGraphicsExtractor g, float mx, float my) {
-        K18.a(g, 8, 7, 217, 503, 16, 0xFF0C0A0F);
+        K18.a(g, 8, 7, 240, 503, 16, 0xFF0C0A0F);
         K18.a(g, 226, 16, 1, 484, 0xFF2A2630);
         int acc = 0xFFCE43D6;
         String pname = K20.g();
         // ---- logo ----
         K18.a(g, 24, 25, 40, 40, 11, acc);
         K18.a(g, 24, 25, 40, 20, 11, K18.a(-1, acc, 0.16f));
-        K18.b(g, "T", 44.0f, 47.0f, 22.0f, -1, K18.d);
-        K18.a(g, "TimDLC", 74.0f, 41.0f, 13.0f, 0xFFF0F0F5, K18.c);
-        K18.a(g, "Version 0.55.0", 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
+        K18.a(g, 61328, 44.0f, 45.0f, 20.0f, -1);
+        K18.a(g, "Lethal Client", 74.0f, 41.0f, 12.5f, 0xFFF0F0F5, K18.c);
+        K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
         // ---- Home ----
         this.navRow(g, "Home", 60081, -1, 104, C82.HOME, mx, my);
@@ -2104,12 +2104,9 @@ extends Screen {
         // ---- top bar: greeting + search + lang ----
         K18.a(g, greet + ", " + name, 241.0f, (float)(t + 78), 20.0f, fg, K18.d);
         K18.a(g, "Everything at a glance", 241.0f, (float)(t + 99), 11.0f, muted, K18.a);
-        K18.a(g, 956, t + 66, 50, 30, 8, chipFill, chipBorder);
-        K18.a(g, 60022, 973.0f, (float)(t + 81), 12.0f, muted);
-        K18.a(g, "EN", 985.0f, (float)(t + 81), 10.0f, fg, K18.b);
-        K18.a(g, 706, t + 66, 240, 30, 8, chipFill, chipBorder);
-        K18.a(g, 60161, 722.0f, (float)(t + 81), 11.0f, faint);
-        K18.a(g, "Search for a module", 738.0f, (float)(t + 81), 10.5f, faint, K18.a);
+        float sw = K18.a("Search for a module", 10.5f, K18.a);
+        K18.a(g, 60161, 1006.0f - sw - 16.0f, (float)(t + 81), 11.0f, faint);
+        K18.c(g, "Search for a module", 1006.0f, (float)(t + 81), 10.5f, faint, K18.a);
 
         // ---- hero ----
         int hx = 241, hy = t + 114, hw = 765, hh = 104;
@@ -2125,11 +2122,10 @@ extends Screen {
         float px = hx + 84;
         for (int i = 0; i < 3; ++i) {
             float tw = K18.a(pls[i], 10.0f, K18.a);
-            int pw = Math.round(26.0f + tw + 14.0f);
-            K18.a(g, Math.round(px), hy + 66, pw, 20, 6, chipFill, chipBorder);
-            K18.a(g, pic[i], px + 13.0f, (float)(hy + 76), 10.0f, muted);
-            K18.a(g, pls[i], px + 24.0f, (float)(hy + 76), 10.0f, fg, K18.a);
-            px += (float)pw + 8.0f;
+            int pw = Math.round(18.0f + tw + 16.0f);
+            K18.a(g, pic[i], px + 6.0f, (float)(hy + 76), 10.0f, muted);
+            K18.a(g, pls[i], px + 18.0f, (float)(hy + 76), 10.0f, fg, K18.a);
+            px += (float)pw + 6.0f;
         }
         K18.c(g, "60", (float)(hx + hw - 66), (float)(hy + 36), 32.0f, fg, K18.c);
         K18.a(g, "FPS", (float)(hx + hw - 60), (float)(hy + 30), 9.5f, muted, K18.a);
@@ -2190,7 +2186,7 @@ extends Screen {
         int[] favc = {-13734145, -8781057, -4039380};
         for (int i = 0; i < 3; ++i) {
             int fx = c2 + 18 + i * 34;
-            K18.a(g, fx, ry + 40, 30, 30, 8, favc[i], chipBorder);
+            K18.a(g, (float)(fx + 15), (float)(ry + 55), 15.0f, favc[i]);
             K18.a(g, 60237, (float)(fx + 15), (float)(ry + 55), 13.0f, 0xE6FFFFFF);
         }
         K18.a(g, "3 friends · 0 online", (float)(c2 + 18), (float)(ry + 90), 10.0f, muted, K18.a);
