@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lethalauction",
-  "version": "1.0.380-home",
+  "version": "1.0.381-revert",
   "name": "Lethal Client",
   "description": "Lethal Client: auctions, capes, cosmetics and more.",
   "authors": [
