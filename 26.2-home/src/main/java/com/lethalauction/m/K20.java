@@ -603,36 +603,41 @@ extends Screen {
         } else {
             K18.a(g, 8, 7, 215, 500, 14, this.a(-15593192), -14278100);
         }
-        K18.a(g, 24, 25, 40, 40, 12, K18.a(this.ak, 0.22f));
-        K18.a(g, 26, 27, 36, 36, 10, this.al);
-        K18.a(g, 26, 27, 36, 27, 10, K18.a(this.ak, this.al, 0.25f));
-        K18.a(g, 26, 27, 36, 18, 10, this.ak);
-        K18.a(g, 61328, 44.0f, 45.0f, 20.0f, -1);
-        K18.a(g, "LETHAL", 74.0f, 45.0f, 12.0f, -1186062, K18.d);
-        K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 61.0f, 8.5f, -8355712, K18.b);
+        String pname = K20.g();
+        // ---- logo ----
+        K18.a(g, 24, 25, 40, 40, 11, this.ak);
+        K18.a(g, 24, 25, 40, 20, 11, K18.a(-1, this.ak, 0.18f));
+        K18.b(g, "T", 44.0f, 47.0f, 22.0f, -1, K18.d);
+        K18.a(g, "TimDLC", 74.0f, 41.0f, 13.0f, -1, K18.c);
+        K18.a(g, "Version 0.55.0", 74.0f, 57.0f, 8.5f, -8355712, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
-        this.navItem(g, C82.HOME, 100, mx, my);
+        // ---- Home ----
+        this.navRow(g, "Home", 60081, -1, 104, C82.HOME, mx, my);
+        // ---- MODULES ----
         K18.a(g, "MODULES", 26.0f, 126.0f, 12.5f, -7568235, K18.a);
+        String[] ml = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
+        int[] mi = {61328, 60394, 60161, 60237, 60022, 61201, 61082};
+        int[] mb = {-1, 1, 1, -1, -1, 15, -1};
+        C82[] mt = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.SKY, C82.STATS, C82.COSMETICS};
         int ty = 148;
-        for (C82 pg : new C82[]{C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY}) {
-            if (pg == C82.CROSSHAIR) continue;
-            this.navItem(g, pg, ty, mx, my);
+        for (int i = 0; i < ml.length; ++i) {
+            this.navRow(g, ml[i], mi[i], mb[i], ty, mt[i], mx, my);
             ty += 24;
         }
-        K18.a(g, "CLIENT", 26.0f, 388.0f, 12.5f, -7568235, K18.a);
-        this.navItem(g, C82.SETTINGS, 410, mx, my);
+        // ---- CLIENT ----
+        K18.a(g, "CLIENT", 26.0f, 316.0f, 12.5f, -7568235, K18.a);
+        this.navRow(g, "Friends", 60237, -1, 338, null, mx, my);
+        this.navRow(g, "Settings", 60192, -1, 362, C82.SETTINGS, mx, my);
+        // ---- profile ----
         K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
-        K18.a(g, K20.a(K20.g(), 100.0f, 13.0f, K18.c), 75.0f, 465.0f, 13.0f, -789515, K18.c);
-        K18.a(g, K14.a(K37.h()), 75.0f, 483.0f, 11.5f, -7371369, K18.a);
-        K18.a(g, 191.0f, 473.0f, 7.0f, 860081279);
-        K18.a(g, 191.0f, 473.0f, 4.5f, 2000931967);
-        K18.a(g, 191.0f, 473.0f, 3.5f, -12333953);
+        K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, -789515, K18.c);
+        K18.a(g, "View profile", 75.0f, 484.0f, 10.5f, -8355712, K18.a);
     }
 
-    private void navItem(GuiGraphicsExtractor g, C82 pg, int ty, float mx, float my) {
-        boolean active = pg == this.O;
+    private void navRow(GuiGraphicsExtractor g, String label, int icon, int badge, int ty, C82 tab, float mx, float my) {
+        boolean active = tab != null && this.O == tab;
         boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
         if (active) {
             K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
@@ -640,17 +645,26 @@ extends Screen {
         } else if (hover) {
             K18.a(g, 24, ty - 12, 188, 24, 7, 1077289536);
         }
-        int activeColor = K18.a(this.ak, -1, 0.08f);
-        K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, 21.0f, active ? activeColor : -5924947, pg.iconFont);
-        K18.a(g, pg.label, 75.0f, (float)ty, 13.0f, active ? activeColor : -4477500, active ? K18.c : K18.b);
-        this.a(24, ty - 12, 188, 24, () -> {
-            if (this.O != pg) {
-                this.Y = System.currentTimeMillis();
-            }
-            this.O = pg;
-            N = pg;
-            K9.ba = pg.name();
-        });
+        int ic = active ? K18.a(this.ak, -1, 0.08f) : -5924947;
+        int tc = active ? K18.a(this.ak, -1, 0.08f) : -4477500;
+        K18.a(g, icon, 47.0f, (float)ty, 19.0f, ic);
+        K18.a(g, label, 72.0f, (float)ty, 13.0f, tc, active ? K18.c : K18.b);
+        if (badge >= 0) {
+            String bs = Integer.toString(badge);
+            int bw = Math.round(K18.a(bs, 9.0f, K18.b) + 12.0f);
+            K18.a(g, 200 - bw, ty - 7, bw, 14, 7, this.a(-14804444, 0.7f));
+            K18.b(g, bs, 200.0f - (float)bw / 2.0f, (float)ty, 9.0f, -5924947, K18.b);
+        }
+        if (tab != null) {
+            this.a(24, ty - 12, 188, 24, () -> {
+                if (this.O != tab) {
+                    this.Y = System.currentTimeMillis();
+                }
+                this.O = tab;
+                N = tab;
+                K9.ba = tab.name();
+            });
+        }
     }
 
     private static String g() {
