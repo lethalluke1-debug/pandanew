@@ -384,9 +384,13 @@ extends Screen {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
             K18.a(g, 232, 7, 795, 502, 14, this.a(-15856108));
-            K18.a(g, 241, 48, 776, 1, this.ak);
+            if (this.O != C82.HOME) {
+                K18.a(g, 241, 48, 776, 1, 0xFF24242E);
+            }
         }
-        this.a(g);
+        if (this.O != C82.HOME) {
+            this.a(g);
+        }
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
         int revealBottom = 54 + Math.round(454.0f * ease);
@@ -601,20 +605,21 @@ extends Screen {
         if (K9.f) {
             K18.a(g, F, 8, 7, 215, 500, 430, 1000, this.a(this.an));
         } else {
-            K18.a(g, 8, 7, 215, 500, 14, this.a(-15593192), -14278100);
+            K18.a(g, 8, 7, 215, 500, 14, 0xFF121218, 0xFF202029);
         }
+        int acc = 0xFF5B6EE8;
         String pname = K20.g();
         // ---- logo ----
-        K18.a(g, 24, 25, 40, 40, 11, this.ak);
-        K18.a(g, 24, 25, 40, 20, 11, K18.a(-1, this.ak, 0.18f));
+        K18.a(g, 24, 25, 40, 40, 11, acc);
+        K18.a(g, 24, 25, 40, 20, 11, K18.a(-1, acc, 0.16f));
         K18.b(g, "T", 44.0f, 47.0f, 22.0f, -1, K18.d);
-        K18.a(g, "TimDLC", 74.0f, 41.0f, 13.0f, -1, K18.c);
-        K18.a(g, "Version 0.55.0", 74.0f, 57.0f, 8.5f, -8355712, K18.b);
-        K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
+        K18.a(g, "TimDLC", 74.0f, 41.0f, 13.0f, 0xFFF0F0F5, K18.c);
+        K18.a(g, "Version 0.55.0", 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
+        K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
         // ---- Home ----
         this.navRow(g, "Home", 60081, -1, 104, C82.HOME, mx, my);
         // ---- MODULES ----
-        K18.a(g, "MODULES", 26.0f, 126.0f, 12.5f, -7568235, K18.a);
+        K18.a(g, "MODULES", 26.0f, 126.0f, 12.5f, 0xFF6C6C7A, K18.a);
         String[] ml = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
         int[] mi = {61328, 60394, 60161, 60237, 60022, 61201, 61082};
         int[] mb = {-1, 1, 1, -1, -1, 15, -1};
@@ -625,35 +630,36 @@ extends Screen {
             ty += 24;
         }
         // ---- CLIENT ----
-        K18.a(g, "CLIENT", 26.0f, 316.0f, 12.5f, -7568235, K18.a);
+        K18.a(g, "CLIENT", 26.0f, 316.0f, 12.5f, 0xFF6C6C7A, K18.a);
         this.navRow(g, "Friends", 60237, -1, 338, null, mx, my);
         this.navRow(g, "Settings", 60192, -1, 362, C82.SETTINGS, mx, my);
         // ---- profile ----
-        K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
-        K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
+        K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
+        K18.a(g, 20, 449, 192, 50, 10, 0xFF15151C, 0xFF24242E);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
-        K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, -789515, K18.c);
-        K18.a(g, "View profile", 75.0f, 484.0f, 10.5f, -8355712, K18.a);
+        K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, 0xFFF0F0F5, K18.c);
+        K18.a(g, "View profile", 75.0f, 484.0f, 10.5f, 0xFF8C8C9A, K18.a);
     }
 
     private void navRow(GuiGraphicsExtractor g, String label, int icon, int badge, int ty, C82 tab, float mx, float my) {
+        int acc = 0xFF5B6EE8;
         boolean active = tab != null && this.O == tab;
         boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
         if (active) {
-            K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
-            K18.a(g, 20, ty - 7, 3, 14, 1, this.ak);
+            K18.a(g, 24, ty - 12, 188, 24, 7, 0x14FFFFFF);
+            K18.a(g, 20, ty - 7, 3, 14, 1, acc);
         } else if (hover) {
-            K18.a(g, 24, ty - 12, 188, 24, 7, 1077289536);
+            K18.a(g, 24, ty - 12, 188, 24, 7, 0x0DFFFFFF);
         }
-        int ic = active ? K18.a(this.ak, -1, 0.08f) : -5924947;
-        int tc = active ? K18.a(this.ak, -1, 0.08f) : -4477500;
+        int ic = active ? acc : 0xFF8C8C9A;
+        int tc = active ? 0xFFF5F5FA : 0xFFAFAFBC;
         K18.a(g, icon, 47.0f, (float)ty, 19.0f, ic);
         K18.a(g, label, 72.0f, (float)ty, 13.0f, tc, active ? K18.c : K18.b);
         if (badge >= 0) {
             String bs = Integer.toString(badge);
             int bw = Math.round(K18.a(bs, 9.0f, K18.b) + 12.0f);
-            K18.a(g, 200 - bw, ty - 7, bw, 14, 7, this.a(-14804444, 0.7f));
-            K18.b(g, bs, 200.0f - (float)bw / 2.0f, (float)ty, 9.0f, -5924947, K18.b);
+            K18.a(g, 200 - bw, ty - 7, bw, 14, 7, 0xFF2A2A38);
+            K18.b(g, bs, 200.0f - (float)bw / 2.0f, (float)ty, 9.0f, 0xFFB7B7C6, K18.b);
         }
         if (tab != null) {
             this.a(24, ty - 12, 188, 24, () -> {
@@ -2090,15 +2096,15 @@ extends Screen {
     }
 
     private int renderHomeTab(GuiGraphicsExtractor g, int t) {
-        int cardFill = this.a(this.a(-15462119, 0.07f));
-        int cardBorder = this.a(-14804444, 0.12f);
-        int accent = this.ak;
-        int fg = -789515, muted = -8355712, faint = -10066330;
+        int accent = 0xFF5B6EE8;
+        int cardFill = 0xFF16161D;
+        int cardBorder = 0xFF272730;
+        int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
+        int green = 0xFF3FD17A;
+        int chipFill = 0xFF1E1E27, chipBorder = 0xFF2E2E39;
         String name = K20.g();
         int hr = java.time.LocalTime.now().getHour();
         String greet = hr < 12 ? "Good morning" : (hr < 18 ? "Good afternoon" : "Good evening");
-        int green = -12200829;
-        int chipFill = this.a(-15395813), chipBorder = this.a(-14804444, 0.35f);
         // ---- top bar: greeting + search + lang ----
         K18.a(g, greet + ", " + name, 241.0f, (float)(t + 78), 20.0f, fg, K18.d);
         K18.a(g, "Everything at a glance", 241.0f, (float)(t + 99), 11.0f, muted, K18.a);
@@ -2111,7 +2117,7 @@ extends Screen {
 
         // ---- hero ----
         int hx = 241, hy = t + 114, hw = 765, hh = 104;
-        K18.a(g, hx, hy, hw, hh, 14, this.a(accent, 0.14f), this.a(accent, 0.32f));
+        K18.a(g, hx, hy, hw, hh, 14, 0xFF1A1B2E, 0xFF2C2E47);
         try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 22, hy + 26, 48); } catch (Exception ignored) {}
         K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 6.0f, -14342875);
         K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 4.5f, green);
@@ -2131,7 +2137,7 @@ extends Screen {
         }
         K18.c(g, "60", (float)(hx + hw - 66), (float)(hy + 36), 32.0f, fg, K18.c);
         K18.a(g, "FPS", (float)(hx + hw - 60), (float)(hy + 30), 9.5f, muted, K18.a);
-        this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, accent, this.a(accent, 0.3f));
+        this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, 0xFFBFC6FF, 0x555B6EE8);
 
         // ==== row 2: MODULES + ACTIVE ====
         int my = hy + hh + 14;
@@ -2139,7 +2145,7 @@ extends Screen {
         K18.a(g, mx, my, mw, mh, 14, cardFill, cardBorder);
         K18.a(g, "MODULES", (float)(mx + 18), (float)(my + 22), 11.0f, muted, K18.a);
         float rcx = mx + 80, rcy = my + 118, rr = 46.0f;
-        this.homeRing(g, rcx, rcy, rr, 0.35f, accent, this.a(-12500671, 0.6f));
+        this.homeRing(g, rcx, rcy, rr, 0.35f, accent, 0xFF2A2A36);
         K18.b(g, "18", rcx, rcy - 2.0f, 28.0f, fg, K18.c);
         K18.b(g, "of 51 active", rcx, rcy + 18.0f, 8.0f, muted, K18.a);
         String[] mods = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
@@ -2153,7 +2159,7 @@ extends Screen {
             K18.a(g, mic[i], (float)(bx + 8), (float)(by), 13.0f, accent);
             K18.a(g, mods[i], (float)(bx + 26), (float)(by - 5), 12.0f, fg, K18.b);
             if (!mfr[i].isEmpty()) K18.c(g, mfr[i], (float)(bx + gcolW - 14), (float)(by - 5), 9.5f, muted, K18.a);
-            K18.a(g, bx + 26, by + 9, gcolW - 44, 3, 2, this.a(-13621444, 0.8f));
+            K18.a(g, bx + 26, by + 9, gcolW - 44, 3, 2, 0xFF2A2A36);
             if (mbar[i] > 0.0f) K18.a(g, bx + 26, by + 9, Math.max(3, Math.round((float)(gcolW - 44) * mbar[i])), 3, 2, accent);
         }
 
@@ -2165,9 +2171,10 @@ extends Screen {
         int[] aic = {60394, 60022, 60081, 60161, 61328};
         for (int i = 0; i < al.length; ++i) {
             int ry0 = my + 56 + i * 29;
-            K18.a(g, aic[i], (float)(ax + 24), (float)ry0, 11.0f, accent);
+            K18.a(g, aic[i], (float)(ax + 24), (float)ry0, 11.0f, muted);
             K18.a(g, al[i], (float)(ax + 42), (float)ry0, 11.5f, fg, K18.b);
-            this.a(g, ax + aw - 52, ry0, true, (Runnable)null);
+            K18.a(g, ax + aw - 56, ry0 - 8, 32, 16, 8, accent);
+            K18.a(g, (float)(ax + aw - 56 + 24), (float)ry0, 6.0f, -1);
         }
 
         // ==== row 3: CONFIG PROFILE + FRIENDS + HUD ====
@@ -2187,8 +2194,8 @@ extends Screen {
         int[] favc = {-13734145, -8781057, -4039380};
         for (int i = 0; i < 3; ++i) {
             int fx = c2 + 18 + i * 34;
-            K18.a(g, fx, ry + 40, 30, 30, 8, this.a(favc[i], 0.85f), chipBorder);
-            K18.a(g, 60237, (float)(fx + 15), (float)(ry + 55), 13.0f, this.a(-1, 0.85f));
+            K18.a(g, fx, ry + 40, 30, 30, 8, favc[i], chipBorder);
+            K18.a(g, 60237, (float)(fx + 15), (float)(ry + 55), 13.0f, 0xE6FFFFFF);
         }
         K18.a(g, "3 friends · 0 online", (float)(c2 + 18), (float)(ry + 90), 10.0f, muted, K18.a);
         K18.c(g, "View", (float)(c2 + cw3 - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
@@ -2197,9 +2204,9 @@ extends Screen {
         K18.a(g, "HUD", (float)(c3 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
         K18.c(g, "15 elements", (float)(c3 + cw3b - 16), (float)(ry + 22), 9.5f, muted, K18.a);
         int pvx = c3 + cw3b / 2 - 36, pvy = ry + 38, pvw = 72, pvh = 50;
-        K18.a(g, pvx, pvy, pvw, pvh, 6, this.a(-15658734), chipBorder);
+        K18.a(g, pvx, pvy, pvw, pvh, 6, 0xFF101016, chipBorder);
         K18.a(g, pvx + 8, pvy + pvh - 16, 22, 8, 2, accent);
-        K18.a(g, pvx + pvw - 26, pvy + 8, 18, 5, 2, this.a(accent, 0.6f));
+        K18.a(g, pvx + pvw - 26, pvy + 8, 18, 5, 2, 0xFF3E459A);
         K18.a(g, "Drag with T", (float)(c3 + 16), (float)(ry + rh3 - 18), 9.5f, faint, K18.a);
         K18.c(g, "Customize", (float)(c3 + cw3b - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
         return ry + rh3 + 16;
