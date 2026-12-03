@@ -138,6 +138,7 @@ extends Screen {
     static final Identifier E = K18.a("textures/gui/frame.png");
     static final Identifier F = K18.a("textures/gui/sidebar.png");
     static final Identifier G = K18.a("textures/gui/content.png");
+    static final Identifier LOGO = K18.a("textures/gui/logo.png");
     static final String[] H = new String[]{"Limelight", "Sunset", "Electric", "Nebula", "Goldrush", "Emerald", "Christmas", "Crimson"};
     static final int[][] I = new int[][]{{12122374, 15268192, 326015, 1580036}, {16646258, 16607492, 11546111, 1966632}, {3042046, 311038, 6257407, 660016}, {10374911, 13073407, 5970121, 1441842}, {16694536, 16767081, 16619528, 2824202}, {515470, 3405747, 500337, 795424}, {14826811, 3123788, 16765514, 797206}, {16660068, 16611167, 13762567, 1835017}};
     static final int J = 232;
@@ -603,9 +604,7 @@ extends Screen {
         int acc = 0xFFCE43D6;
         String pname = K20.g();
         // ---- logo ----
-        K18.a(g, 24, 25, 40, 40, 11, acc);
-        K18.a(g, 24, 25, 40, 20, 11, K18.a(-1, acc, 0.16f));
-        K18.a(g, 61328, 44.0f, 45.0f, 20.0f, -1);
+        K18.a(g, LOGO, 24, 25, 40, 40, 128, 128, this.a(-1));
         K18.a(g, "Lethal Client", 74.0f, 41.0f, 12.5f, 0xFFF0F0F5, K18.c);
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
@@ -2127,9 +2126,9 @@ extends Screen {
             K18.a(g, pls[i], px + 18.0f, (float)(hy + 76), 10.0f, fg, K18.a);
             px += (float)pw + 6.0f;
         }
-        K18.c(g, "60", (float)(hx + hw - 66), (float)(hy + 36), 32.0f, fg, K18.c);
+        K18.c(g, Integer.toString(Minecraft.getInstance().getFps()), (float)(hx + hw - 66), (float)(hy + 36), 32.0f, fg, K18.c);
         K18.a(g, "FPS", (float)(hx + hw - 60), (float)(hy + 30), 9.5f, muted, K18.a);
-        this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, 0xFFF2E6F7, 0x55CE43D6);
+        this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, 0xFFEAEAFF, 0x1AB0C4FF);
 
         // ==== row 2: MODULES + ACTIVE ====
         int my = hy + hh + 14;
@@ -2210,7 +2209,7 @@ extends Screen {
 
     private void drawFpsGraph(GuiGraphicsExtractor g, float x, float y, float w, float h, int line, int fillc) {
         long now = System.currentTimeMillis();
-        if (now - fpsLast >= 220L) {
+        if (now - fpsLast >= 200L) {
             fpsLast = now;
             int cur = Minecraft.getInstance().getFps();
             if (fpsCount < fpsHist.length) {
@@ -2220,24 +2219,37 @@ extends Screen {
                 fpsHist[fpsHist.length - 1] = cur;
             }
         }
-        K18.a(g, Math.round(x), Math.round(y + h), Math.round(w), 1, this.a(-14804444, 0.4f));
         if (fpsCount < 2) {
             return;
         }
-        int max = 1;
+        int max = 1, min = Integer.MAX_VALUE;
         for (int i = 0; i < fpsCount; ++i) {
             max = Math.max(max, fpsHist[i]);
+            min = Math.min(min, fpsHist[i]);
         }
-        float ceil = Math.max(60.0f, (float)max * 1.1f);
-        float step = w / (float)(fpsHist.length - 1);
-        float x0 = x + (float)(fpsHist.length - fpsCount) * step;
-        int bw = Math.max(1, Math.round(step) - 1);
+        float ceil = (float)max + 4.0f;
+        float floor = Math.max(0.0f, (float)min - 8.0f);
+        float range = Math.max(1.0f, ceil - floor);
+        float step = w / (float)(fpsCount - 1);
+        float lastPx = 0.0f, lastPy = 0.0f;
         for (int i = 0; i < fpsCount; ++i) {
-            float v = Math.min(1.0f, (float)fpsHist[i] / ceil);
-            float bh = Math.max(1.0f, v * h);
-            float bx = x0 + (float)i * step;
-            K18.a(g, Math.round(bx), Math.round(y + h - bh), bw, Math.round(bh), i == fpsCount - 1 ? line : fillc);
+            float px = x + (float)i * step;
+            float v = ((float)fpsHist[i] - floor) / range;
+            float py = y + h - v * h;
+            if (i > 0) {
+                int seg = Math.max(1, Math.round(px - lastPx));
+                for (int s = 0; s <= seg; ++s) {
+                    float tt = (float)s / (float)seg;
+                    float cxp = lastPx + (px - lastPx) * tt;
+                    float cyp = lastPy + (py - lastPy) * tt;
+                    K18.a(g, Math.round(cxp), Math.round(cyp), 1, Math.max(1, Math.round(y + h - cyp)), fillc);
+                    K18.a(g, Math.round(cxp), Math.round(cyp) - 1, 1, 2, line);
+                }
+            }
+            lastPx = px;
+            lastPy = py;
         }
+        K18.a(g, lastPx, lastPy, 2.5f, line);
     }
 
     private float homeChip(GuiGraphicsExtractor g, float x, float cy, int icon, String val, String label, int valColor) {
