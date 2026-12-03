@@ -2083,66 +2083,112 @@ extends Screen {
         String name = K20.g();
         int hr = java.time.LocalTime.now().getHour();
         String greet = hr < 12 ? "Good morning" : (hr < 18 ? "Good afternoon" : "Good evening");
-        K18.a(g, greet + ", " + name, 253.0f, (float)(t + 80), 20.0f, fg, K18.d);
-        K18.a(g, "Everything at a glance", 253.0f, (float)(t + 101), 11.0f, muted, K18.a);
+        int green = -12200829;
+        int chipFill = this.a(-15395813), chipBorder = this.a(-14804444, 0.35f);
+        // ---- top bar: greeting + search + lang ----
+        K18.a(g, greet + ", " + name, 241.0f, (float)(t + 78), 20.0f, fg, K18.d);
+        K18.a(g, "Everything at a glance", 241.0f, (float)(t + 99), 11.0f, muted, K18.a);
+        K18.a(g, 956, t + 66, 50, 30, 8, chipFill, chipBorder);
+        K18.a(g, 60022, 973.0f, (float)(t + 81), 12.0f, muted);
+        K18.a(g, "EN", 985.0f, (float)(t + 81), 10.0f, fg, K18.b);
+        K18.a(g, 706, t + 66, 240, 30, 8, chipFill, chipBorder);
+        K18.a(g, 60161, 722.0f, (float)(t + 81), 11.0f, faint);
+        K18.a(g, "Search for a module", 738.0f, (float)(t + 81), 10.5f, faint, K18.a);
 
         // ---- hero ----
-        int hx = 241, hy = t + 118, hw = 765, hh = 94;
-        K18.a(g, hx, hy, hw, hh, 14, cardFill, cardBorder);
-        try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 20, hy + 23, 48); } catch (Exception ignored) {}
-        K18.a(g, name, (float)(hx + 82), (float)(hy + 30), 17.0f, fg, K18.c);
+        int hx = 241, hy = t + 114, hw = 765, hh = 104;
+        K18.a(g, hx, hy, hw, hh, 14, this.a(accent, 0.14f), this.a(accent, 0.32f));
+        try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 22, hy + 26, 48); } catch (Exception ignored) {}
+        K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 6.0f, -14342875);
+        K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 4.5f, green);
+        K18.a(g, name, (float)(hx + 84), (float)(hy + 32), 17.0f, fg, K18.c);
         String date = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH));
-        K18.a(g, "Playing DonutSMP · " + date, (float)(hx + 82), (float)(hy + 50), 10.5f, muted, K18.a);
-        long[] sess = Transactions.d();
-        long profit = sess[0] - sess[1];
-        float cx = hx + 82;
-        cx = this.homeChip(g, cx, hy + 71, 61940, (profit >= 0L ? "+" : "-") + Auctions.a(Math.abs(profit)), "profit", profit >= 0L ? -12200829 : -42401);
-        cx = this.homeChip(g, cx, hy + 71, 61328, Integer.toString(K9.winStreak), "win streak", fg);
-        int fps = Minecraft.getInstance().getFps();
-        K18.c(g, Integer.toString(fps), (float)(hx + hw - 26), (float)(hy + 32), 30.0f, fg, K18.c);
-        K18.c(g, "FPS", (float)(hx + hw - 26), (float)(hy + 52), 10.0f, muted, K18.a);
-        this.drawFpsGraph(g, hx + hw - 156, hy + 62, 130.0f, 22.0f, accent, this.a(accent, 0.3f));
+        K18.a(g, "Playing DonutSMP · " + date, (float)(hx + 84), (float)(hy + 52), 10.5f, muted, K18.a);
+        String[] pls = {"Session 15s", "Today 11m", "1 day in a row"};
+        int[] pic = {60394, 60394, 61328};
+        float px = hx + 84;
+        for (int i = 0; i < 3; ++i) {
+            float tw = K18.a(pls[i], 10.0f, K18.a);
+            int pw = Math.round(26.0f + tw + 14.0f);
+            K18.a(g, Math.round(px), hy + 66, pw, 20, 6, chipFill, chipBorder);
+            K18.a(g, pic[i], px + 13.0f, (float)(hy + 76), 10.0f, muted);
+            K18.a(g, pls[i], px + 24.0f, (float)(hy + 76), 10.0f, fg, K18.a);
+            px += (float)pw + 8.0f;
+        }
+        K18.c(g, "60", (float)(hx + hw - 66), (float)(hy + 36), 32.0f, fg, K18.c);
+        K18.a(g, "FPS", (float)(hx + hw - 60), (float)(hy + 30), 9.5f, muted, K18.a);
+        this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, accent, this.a(accent, 0.3f));
 
-        // ---- modules (clean list, no boxes) ----
-        int mx = 241, my = hy + hh + 14, mw = 765, mh = 162;
+        // ==== row 2: MODULES + ACTIVE ====
+        int my = hy + hh + 14;
+        int mx = 241, mw = 490, mh = 210;
         K18.a(g, mx, my, mw, mh, 14, cardFill, cardBorder);
-        K18.a(g, "MODULES", (float)(mx + 16), (float)(my + 18), 11.0f, muted, K18.a);
-        float rcx = mx + 72, rcy = my + 92, rr = 42.0f;
-        this.homeRing(g, rcx, rcy, rr, 0.64f, accent, this.a(-12500671, 0.6f));
-        K18.b(g, "7", rcx, rcy - 4.0f, 26.0f, fg, K18.c);
-        K18.b(g, "ACTIVE", rcx, rcy + 14.0f, 8.0f, muted, K18.a);
-        String[] mods = {"Auctions", "Transactions", "HUD", "Cape", "Sky", "Mini Locker", "Utilities"};
-        C82[] mtab = {C82.AUCTION, C82.TRANSACTIONS, null, C82.CAPE, C82.SKY, C82.COSMETICS, C82.STATS};
-        int[] mic = {61328, 61940, 60081, 61082, 60022, 60237, 60081};
-        int gx0 = mx + 158, gy0 = my + 46, colW = 198, rh = 34;
+        K18.a(g, "MODULES", (float)(mx + 18), (float)(my + 22), 11.0f, muted, K18.a);
+        float rcx = mx + 80, rcy = my + 118, rr = 46.0f;
+        this.homeRing(g, rcx, rcy, rr, 0.35f, accent, this.a(-12500671, 0.6f));
+        K18.b(g, "18", rcx, rcy - 2.0f, 28.0f, fg, K18.c);
+        K18.b(g, "of 51 active", rcx, rcy + 18.0f, 8.0f, muted, K18.a);
+        String[] mods = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
+        int[] mic = {61328, 60394, 60161, 60237, 60022, 60081, 61082};
+        String[] mfr = {"7", "1/2", "", "0/3", "0/3", "15/23", "0/6"};
+        float[] mbar = {0.5f, 0.5f, 0.1f, 0.0f, 0.0f, 0.65f, 0.0f};
+        int gx0 = mx + 152, gcolW = 168, gy0 = my + 48, grh = 38;
         for (int i = 0; i < mods.length; ++i) {
-            int col = i % 3, row = i / 3;
-            int bx = gx0 + col * colW, by = gy0 + row * rh;
-            K18.a(g, mic[i], (float)(bx + 10), (float)(by + rh / 2), 13.0f, accent);
-            K18.a(g, mods[i], (float)(bx + 28), (float)(by + rh / 2), 12.0f, fg, K18.b);
-            final C82 tb = mtab[i];
-            if (tb != null) this.a(bx, by, colW - 12, rh, () -> { if (this.O != tb) this.Y = System.currentTimeMillis(); this.O = tb; N = tb; K9.ba = tb.name(); });
+            int col = i % 2, row = i / 2;
+            int bx = gx0 + col * gcolW, by = gy0 + row * grh;
+            K18.a(g, mic[i], (float)(bx + 8), (float)(by), 13.0f, accent);
+            K18.a(g, mods[i], (float)(bx + 26), (float)(by - 5), 12.0f, fg, K18.b);
+            if (!mfr[i].isEmpty()) K18.c(g, mfr[i], (float)(bx + gcolW - 14), (float)(by - 5), 9.5f, muted, K18.a);
+            K18.a(g, bx + 26, by + 9, gcolW - 44, 3, 2, this.a(-13621444, 0.8f));
+            if (mbar[i] > 0.0f) K18.a(g, bx + 26, by + 9, Math.max(3, Math.round((float)(gcolW - 44) * mbar[i])), 3, 2, accent);
         }
 
-        // ---- HUD layout ----
-        int ly = my + mh + 14, lh = 145;
-        K18.a(g, 241, ly, 765, lh, 14, cardFill, cardBorder);
-        K18.a(g, "HUD LAYOUT", 257.0f, (float)(ly + 18), 11.0f, muted, K18.a);
-        K18.a(g, "Hit Move, then drag any overlay onto your screen.", 338.0f, (float)(ly + 18), 10.0f, faint, K18.a);
-        String[] on = {"Auction ticker", "Music player", "Profit display", "FPS & stats", "Chat wheel"};
-        int[] oic = {61328, 60156, 61940, 60081, 60237};
-        K24[] od = {K15.k, K25.e, K27.d, K30.d, K61.e};
-        int rowW = 358;
-        for (int i = 0; i < od.length; ++i) {
-            final K24 d = od[i];
-            int col = i % 2, row = i / 2;
-            int bx = 257 + col * (rowW + 17), by = ly + 36 + row * 33;
-            K18.a(g, bx, by, rowW, 28, 7, this.a(-15395813));
-            K18.a(g, oic[i], (float)(bx + 15), (float)(by + 14), 12.0f, muted);
-            K18.a(g, on[i], (float)(bx + 31), (float)(by + 14), 11.5f, fg, K18.b);
-            this.a(g, bx + rowW - 72, by + 4, 62, 20, "Move", this.a(-15658734), K18.a(this.ak, -16777216, 0.15f), fg, () -> this.minecraft.gui.setScreen((Screen)new K19(this, d)));
+        int ax = mx + mw + 14, aw = 261, ah = 210;
+        K18.a(g, ax, my, aw, ah, 14, cardFill, cardBorder);
+        K18.a(g, "ACTIVE", (float)(ax + 18), (float)(my + 22), 11.0f, muted, K18.a);
+        K18.c(g, "18", (float)(ax + aw - 18), (float)(my + 22), 11.0f, muted, K18.b);
+        String[] al = {"Clean Movement", "Clouds", "FPS", "Ping", "CPS"};
+        int[] aic = {60394, 60022, 60081, 60161, 61328};
+        for (int i = 0; i < al.length; ++i) {
+            int ry0 = my + 56 + i * 29;
+            K18.a(g, aic[i], (float)(ax + 24), (float)ry0, 11.0f, accent);
+            K18.a(g, al[i], (float)(ax + 42), (float)ry0, 11.5f, fg, K18.b);
+            this.a(g, ax + aw - 52, ry0, true, (Runnable)null);
         }
-        return ly + lh + 16;
+
+        // ==== row 3: CONFIG PROFILE + FRIENDS + HUD ====
+        int ry = my + mh + 14, rh3 = 128, cw3 = 246;
+        int c1 = 241, c2 = 241 + cw3 + 14, c3 = 241 + 2 * (cw3 + 14), cw3b = 1006 - c3;
+        // config profile
+        K18.a(g, c1, ry, cw3, rh3, 14, cardFill, cardBorder);
+        K18.a(g, "CONFIG PROFILE", (float)(c1 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
+        K18.c(g, K22.a(60081), (float)(c1 + cw3 - 16), (float)(ry + 22), 13.0f, faint, K22.a);
+        K18.a(g, "Standaard", (float)(c1 + 16), (float)(ry + 52), 15.0f, fg, K18.c);
+        K18.a(g, "1 profile · saved automatically", (float)(c1 + 16), (float)(ry + 74), 9.5f, muted, K18.a);
+        K18.c(g, "Manage", (float)(c1 + cw3 - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
+        // friends
+        K18.a(g, c2, ry, cw3, rh3, 14, cardFill, cardBorder);
+        K18.a(g, "FRIENDS", (float)(c2 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
+        K18.c(g, K22.a(60237), (float)(c2 + cw3 - 16), (float)(ry + 22), 13.0f, faint, K22.a);
+        int[] favc = {-13734145, -8781057, -4039380};
+        for (int i = 0; i < 3; ++i) {
+            int fx = c2 + 18 + i * 34;
+            K18.a(g, fx, ry + 40, 30, 30, 8, this.a(favc[i], 0.85f), chipBorder);
+            K18.a(g, 60237, (float)(fx + 15), (float)(ry + 55), 13.0f, this.a(-1, 0.85f));
+        }
+        K18.a(g, "3 friends · 0 online", (float)(c2 + 18), (float)(ry + 90), 10.0f, muted, K18.a);
+        K18.c(g, "View", (float)(c2 + cw3 - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
+        // hud
+        K18.a(g, c3, ry, cw3b, rh3, 14, cardFill, cardBorder);
+        K18.a(g, "HUD", (float)(c3 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
+        K18.c(g, "15 elements", (float)(c3 + cw3b - 16), (float)(ry + 22), 9.5f, muted, K18.a);
+        int pvx = c3 + cw3b / 2 - 36, pvy = ry + 38, pvw = 72, pvh = 50;
+        K18.a(g, pvx, pvy, pvw, pvh, 6, this.a(-15658734), chipBorder);
+        K18.a(g, pvx + 8, pvy + pvh - 16, 22, 8, 2, accent);
+        K18.a(g, pvx + pvw - 26, pvy + 8, 18, 5, 2, this.a(accent, 0.6f));
+        K18.a(g, "Drag with T", (float)(c3 + 16), (float)(ry + rh3 - 18), 9.5f, faint, K18.a);
+        K18.c(g, "Customize", (float)(c3 + cw3b - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
+        return ry + rh3 + 16;
     }
 
     private static final int[] fpsHist = new int[48];
