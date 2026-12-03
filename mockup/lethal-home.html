@@ -115,14 +115,37 @@
   .ev .amt.pos{color:var(--good)} .ev .amt.neg{color:var(--accent)}
 
   /* bottom row */
-  .row3{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin-top:16px}
+  .row3{display:grid;gap:16px;grid-template-columns:1.55fr 1fr;margin-top:16px}
   .mini .big{font-family:var(--d);font-size:17px;font-weight:600;margin-top:2px}
   .mini .meta{font-size:11.5px;color:var(--faint);margin-top:3px}
   .mini .act{margin-top:14px;font-size:12px;color:var(--accent);font-weight:600;cursor:pointer}
-  .friends{display:flex;gap:-6px;margin-top:4px}
+  .friends{display:flex;margin-top:4px}
   .friends .f{width:34px;height:34px;border-radius:9px;border:2px solid var(--panel);margin-right:-8px;background:#4b3a2c}
   .friends .f:nth-child(2){background:#3a4b52}.friends .f:nth-child(3){background:#52413a}.friends .f:nth-child(4){background:#3f3a52}
-  .phone{margin-top:6px;height:46px;border-radius:10px;border:1px dashed var(--line-2);display:grid;place-items:center;color:var(--faint);font-size:11.5px}
+
+  /* HUD layout editor */
+  .editbtn{margin-left:auto;display:flex;align-items:center;gap:6px;font-family:var(--b);font-size:11.5px;font-weight:600;
+    color:var(--fg);background:var(--raise);border:1px solid var(--line-2);padding:5px 11px;border-radius:9px;cursor:pointer}
+  .editbtn svg{width:13px;height:13px}
+  .editbtn.live{background:var(--accent);border-color:var(--accent);color:#fff}
+  .screen{position:relative;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);overflow:hidden;
+    background:linear-gradient(170deg,#2a3550,#1a2336 55%,#243b2e);}
+  .screen::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 115%,rgba(0,0,0,.45),transparent)}
+  .el{position:absolute;z-index:2;display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600;color:#fff;
+    background:rgba(10,12,18,.62);border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:4px 8px;backdrop-filter:blur(2px);white-space:nowrap}
+  .el svg{width:12px;height:12px;opacity:.85}
+  .el .hcd{color:var(--good)} .el .hp{color:var(--accent)}
+  .screen.edit .el{border-style:dashed;border-color:var(--accent);cursor:grab;box-shadow:0 0 0 3px var(--accent-soft)}
+  .screen.edit .el:active{cursor:grabbing}
+  .screen.edit .hint{opacity:1}
+  .hint{position:absolute;z-index:3;left:50%;top:9px;transform:translateX(-50%);opacity:0;transition:.2s;
+    font-size:10.5px;color:#fff;background:var(--accent);padding:3px 10px;border-radius:20px;pointer-events:none}
+  .ellist{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+  .pill{display:flex;align-items:center;gap:7px;font-size:11.5px;background:rgba(255,255,255,.03);
+    border:1px solid var(--line);border-radius:8px;padding:5px 9px;cursor:pointer;user-select:none}
+  .pill svg{width:13px;height:13px;color:var(--muted)}
+  .pill .eye{margin-left:2px;width:7px;height:7px;border-radius:50%;background:var(--good)}
+  .pill.off{color:var(--faint)}.pill.off svg{color:var(--faint)}.pill.off .eye{background:var(--faint)}
 
   @media(max-width:860px){
     .app{grid-template-columns:1fr}
@@ -257,22 +280,32 @@
     </div>
 
     <div class="row3">
-      <section class="card mini">
-        <div class="ch"><h3>Config profile</h3><span class="more"><svg width="14" height="14"><use href="#i-grid"/></svg></span></div>
-        <div class="big">Default</div>
-        <div class="meta">1 profile · saved automatically</div>
-        <div class="act">Manage →</div>
+      <section class="card">
+        <div class="ch"><h3>HUD Layout</h3>
+          <button class="editbtn" id="editBtn"><svg><use href="#i-wrench"/></svg>Edit</button>
+        </div>
+        <div class="screen" id="screen">
+          <div class="hint">Drag any element to move it</div>
+          <div class="el" style="left:4%;top:7%"><svg><use href="#i-coins"/></svg>Profit <b class="hp">+42.6m</b></div>
+          <div class="el" style="left:50%;top:7%;transform:translateX(-50%)"><svg><use href="#i-gavel"/></svg>Auction · Totem · 6.5m</div>
+          <div class="el" style="right:4%;top:7%"><b>60</b> FPS</div>
+          <div class="el" style="left:4%;bottom:8%"><svg><use href="#i-note"/></svg>Now playing · 1:42</div>
+          <div class="el" style="right:4%;bottom:8%"><span class="hcd">XYZ</span> 128 64 -310</div>
+        </div>
+        <div class="ellist" id="ellist">
+          <span class="pill"><svg><use href="#i-gavel"/></svg>Auction ticker<span class="eye"></span></span>
+          <span class="pill"><svg><use href="#i-note"/></svg>Music player<span class="eye"></span></span>
+          <span class="pill"><svg><use href="#i-coins"/></svg>Session profit<span class="eye"></span></span>
+          <span class="pill"><svg><use href="#i-fire"/></svg>Win streak<span class="eye"></span></span>
+          <span class="pill"><svg><use href="#i-hud"/></svg>FPS<span class="eye"></span></span>
+          <span class="pill off"><svg><use href="#i-sky"/></svg>Coordinates<span class="eye"></span></span>
+        </div>
       </section>
       <section class="card mini">
         <div class="ch"><h3>Friends</h3><span class="more"><svg width="14" height="14"><use href="#i-users"/></svg></span></div>
         <div class="friends"><div class="f"></div><div class="f"></div><div class="f"></div><div class="f"></div></div>
         <div class="meta" style="margin-top:12px">3 friends · 0 online</div>
         <div class="act">View →</div>
-      </section>
-      <section class="card mini">
-        <div class="ch"><h3>HUD</h3><span class="more">6 elements</span></div>
-        <div class="phone">Drag with <b style="color:var(--fg);margin:0 3px">T</b> · Customize</div>
-        <div class="act">Edit layout →</div>
       </section>
     </div>
   </main>
@@ -287,4 +320,34 @@
     m.classList.toggle('act');
     const c=m.querySelector('.ct');if(c&&(c.textContent==='on'||c.textContent==='off'))c.textContent=m.classList.contains('act')?'on':'off';
   }));
+
+  // HUD layout: toggle edit mode + drag elements within the screen preview
+  const screen=document.getElementById('screen'), editBtn=document.getElementById('editBtn');
+  let editing=false;
+  editBtn.addEventListener('click',()=>{
+    editing=!editing;
+    screen.classList.toggle('edit',editing);
+    editBtn.classList.toggle('live',editing);
+    editBtn.lastChild.textContent=editing?'Done':'Edit';
+  });
+  let drag=null,ox=0,oy=0;
+  screen.querySelectorAll('.el').forEach(el=>{
+    el.addEventListener('pointerdown',e=>{
+      if(!editing)return;
+      drag=el;el.style.transform='none';
+      const r=el.getBoundingClientRect();ox=e.clientX-r.left;oy=e.clientY-r.top;
+      el.setPointerCapture(e.pointerId);e.preventDefault();
+    });
+    el.addEventListener('pointermove',e=>{
+      if(drag!==el)return;
+      const s=screen.getBoundingClientRect();
+      let x=e.clientX-s.left-ox, y=e.clientY-s.top-oy;
+      x=Math.max(0,Math.min(x,s.width-el.offsetWidth));
+      y=Math.max(0,Math.min(y,s.height-el.offsetHeight));
+      el.style.left=(x/s.width*100)+'%';el.style.top=(y/s.height*100)+'%';
+      el.style.right='auto';el.style.bottom='auto';
+    });
+    el.addEventListener('pointerup',()=>{drag=null;});
+  });
+  document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>p.classList.toggle('off')));
 </script>
