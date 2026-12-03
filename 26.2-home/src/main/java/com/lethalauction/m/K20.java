@@ -598,6 +598,7 @@ extends Screen {
     }
 
     private void a(GuiGraphicsExtractor g, float mx, float my) {
+        K18.a(g, 8, 7, 217, 503, 16, 0xFF0C0A0F);
         K18.a(g, 226, 16, 1, 484, 0xFF2A2630);
         int acc = 0xFFCE43D6;
         String pname = K20.g();
@@ -638,8 +639,11 @@ extends Screen {
         boolean active = tab != null && this.O == tab;
         boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
         if (active) {
-            K18.a(g, 24, ty - 12, 188, 24, 7, 0x14FFFFFF);
-            K18.a(g, 20, ty - 7, 3, 14, 1, acc);
+            K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(acc, 0.15f));
+            K18.a(g, 18, ty - 9, 5, 18, 2, K18.a(acc, 0.35f));
+            K18.a(g, 19, ty - 7, 3, 14, 1, acc);
+            K18.a(g, 47.0f, (float)ty, 12.0f, K18.a(acc, 0.22f));
+            K18.a(g, 47.0f, (float)ty, 9.0f, K18.a(acc, 0.12f));
         } else if (hover) {
             K18.a(g, 24, ty - 12, 188, 24, 7, 0x0DFFFFFF);
         }
