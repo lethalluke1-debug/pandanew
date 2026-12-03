@@ -1,0 +1,290 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Lethal Client Home</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: fixed left rail + main dashboard grid; hero spans, then modules beside an activity feed, then a row of client cards. Single dark "client" world. */
+  :root{
+    --bg:#0c0d11; --panel:#15161d; --panel-2:#1b1d26; --raise:#20222d;
+    --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12);
+    --fg:#ecedf3; --muted:#8a8c9b; --faint:#5e6070;
+    --accent:#ff3b5c; --accent-2:#ff7a4d; --accent-soft:rgba(255,59,92,.14);
+    --good:#35d39a; --warn:#ffce54;
+    --d:'Space Grotesk',system-ui,sans-serif; --b:'Inter',system-ui,sans-serif;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{background:var(--bg);color:var(--fg);font-family:var(--b);margin:0;
+    background-image:radial-gradient(1100px 500px at 78% -8%,rgba(255,59,92,.10),transparent 60%);}
+  .app{display:grid;grid-template-columns:230px 1fr;min-height:100%;}
+
+  /* ---- sidebar ---- */
+  .rail{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;align-self:start;height:100vh;}
+  .brand{display:flex;align-items:center;gap:10px;padding:2px 6px;}
+  .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--accent),var(--accent-2));box-shadow:0 6px 16px -6px var(--accent);}
+  .logo svg{width:19px;height:19px;color:#fff}
+  .brand b{font-family:var(--d);font-size:15px;letter-spacing:.2px;display:block;line-height:1.1}
+  .brand span{font-size:11px;color:var(--faint)}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav .grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);padding:14px 10px 6px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;color:var(--muted);
+    font-size:13.5px;font-weight:500;text-decoration:none;cursor:pointer;position:relative}
+  .nav a svg{width:17px;height:17px;flex:0 0 auto}
+  .nav a .ct{margin-left:auto;font-size:11px;color:var(--faint);background:var(--panel-2);
+    border:1px solid var(--line);padding:1px 7px;border-radius:20px}
+  .nav a:hover{background:var(--panel);color:var(--fg)}
+  .nav a.on{background:var(--accent-soft);color:#fff}
+  .nav a.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+  .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:9px;border-radius:11px;border:1px solid var(--line);background:var(--panel)}
+  .me .pfp{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6b4b36,#8a5a3c)}
+  .me b{font-size:12.5px;display:block;line-height:1.2}
+  .me span{font-size:11px;color:var(--faint)}
+
+  /* ---- main ---- */
+  .main{padding:22px 26px 34px;min-width:0}
+  .top{display:flex;align-items:center;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+  .hello h1{font-family:var(--d);font-size:23px;margin:0;font-weight:600;letter-spacing:.2px}
+  .hello p{margin:3px 0 0;color:var(--muted);font-size:13px}
+  .tools{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .search{display:flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line);
+    border-radius:11px;padding:9px 13px;color:var(--muted);font-size:12.5px;min-width:210px}
+  .search svg{width:15px;height:15px}
+  .chip{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+
+  .grid{display:grid;gap:16px;grid-template-columns:1.55fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card.span{grid-column:1 / -1}
+  .ch{display:flex;align-items:center;gap:9px;margin:0 0 14px}
+  .ch h3{font-family:var(--d);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+  .ch .more{margin-left:auto;font-size:11px;color:var(--faint)}
+
+  /* hero */
+  .hero{display:flex;align-items:center;gap:22px;background:
+    linear-gradient(120deg,rgba(255,59,92,.12),rgba(255,122,77,.05) 48%,transparent),var(--panel-2);
+    border-color:var(--line-2)}
+  .ava{position:relative;flex:0 0 auto}
+  .ava .head{width:72px;height:72px;border-radius:16px;background:
+    conic-gradient(from 210deg,#7a4e35,#9a6440,#6f4631,#7a4e35);box-shadow:0 10px 24px -10px #000;
+    image-rendering:pixelated}
+  .ava .on{position:absolute;right:-4px;bottom:-4px;width:18px;height:18px;border-radius:50%;background:var(--good);border:3px solid var(--panel-2)}
+  .who{min-width:0}
+  .who .nm{font-family:var(--d);font-size:21px;font-weight:600;display:flex;align-items:center;gap:9px}
+  .who .nm .tag{font-family:var(--b);font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--accent);
+    background:var(--accent-soft);border:1px solid rgba(255,59,92,.3);padding:2px 8px;border-radius:20px}
+  .who .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
+  .stats{display:flex;gap:10px;margin-top:13px;flex-wrap:wrap}
+  .stat{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+    border-radius:10px;padding:7px 11px}
+  .stat svg{width:14px;height:14px;color:var(--muted)}
+  .stat b{font-size:13px;font-variant-numeric:tabular-nums}
+  .stat b.pos{color:var(--good)}
+  .stat span{font-size:11px;color:var(--faint)}
+  .perf{margin-left:auto;text-align:right;flex:0 0 auto}
+  .perf .fps{font-family:var(--d);font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .perf .fps small{font-size:13px;color:var(--muted);font-weight:500;margin-left:4px}
+  .perf svg{display:block;margin-top:6px}
+
+  /* modules */
+  .mods{display:flex;gap:20px;align-items:center}
+  .ring{position:relative;flex:0 0 auto;width:132px;height:132px}
+  .ring .lbl{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+  .ring .lbl b{font-family:var(--d);font-size:30px;font-weight:700;line-height:1}
+  .ring .lbl span{font-size:10.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .mlist{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:7px;min-width:0}
+  .m{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);
+    background:rgba(255,255,255,.02);cursor:pointer}
+  .m:hover{background:var(--raise);border-color:var(--line-2)}
+  .m .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--panel-2);color:var(--muted)}
+  .m .ic svg{width:14px;height:14px}
+  .m.act .ic{background:var(--accent-soft);color:var(--accent)}
+  .m .nm{font-size:12.5px;font-weight:500}
+  .m .ct{margin-left:auto;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .m.act .ct{color:var(--good)}
+
+  /* activity */
+  .feed{display:flex;flex-direction:column;gap:2px}
+  .ev{display:flex;align-items:center;gap:11px;padding:9px 2px;border-bottom:1px solid var(--line)}
+  .ev:last-child{border-bottom:0}
+  .ev .d{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--panel-2);color:var(--muted);flex:0 0 auto}
+  .ev .d svg{width:15px;height:15px}
+  .ev .t{min-width:0}
+  .ev .t b{font-size:12.5px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev .t span{font-size:11px;color:var(--faint)}
+  .ev .amt{margin-left:auto;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .ev .amt.pos{color:var(--good)} .ev .amt.neg{color:var(--accent)}
+
+  /* bottom row */
+  .row3{display:grid;gap:16px;grid-template-columns:repeat(3,1fr);margin-top:16px}
+  .mini .big{font-family:var(--d);font-size:17px;font-weight:600;margin-top:2px}
+  .mini .meta{font-size:11.5px;color:var(--faint);margin-top:3px}
+  .mini .act{margin-top:14px;font-size:12px;color:var(--accent);font-weight:600;cursor:pointer}
+  .friends{display:flex;gap:-6px;margin-top:4px}
+  .friends .f{width:34px;height:34px;border-radius:9px;border:2px solid var(--panel);margin-right:-8px;background:#4b3a2c}
+  .friends .f:nth-child(2){background:#3a4b52}.friends .f:nth-child(3){background:#52413a}.friends .f:nth-child(4){background:#3f3a52}
+  .phone{margin-top:6px;height:46px;border-radius:10px;border:1px dashed var(--line-2);display:grid;place-items:center;color:var(--faint);font-size:11.5px}
+
+  @media(max-width:860px){
+    .app{grid-template-columns:1fr}
+    .rail{display:none}
+    .grid{grid-template-columns:1fr}
+    .row3{grid-template-columns:1fr}
+    .hero{flex-wrap:wrap}.perf{margin-left:0;text-align:left}
+    .mods{flex-direction:column;align-items:stretch}.ring{align-self:center}
+    .mlist{grid-template-columns:1fr}
+    .main{padding:18px max(16px,env(safe-area-inset-right,0px)) 30px max(16px,env(safe-area-inset-left,0px))}
+  }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></symbol>
+  <symbol id="i-gavel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6M12 6l6 6-3 3-6-6zM9 11l4 4-6 6-4-4z"/><path d="M3 21h8"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-cape" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 2 6 2 8 1l-2 16H6L4 4c2 1 5 1 8-1z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-hud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 20V9"/></symbol>
+  <symbol id="i-sky" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 7a4 4 0 0 1-5 5l-5 5 2 2 5-5a4 4 0 0 0 5-5z"/><path d="M14 7l3-3 3 3-3 3"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M16 5.5a3.2 3.2 0 0 1 0 5M18 20c0-2.6-1-4.2-3-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-2.5C9 11 11 9 12 3z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="logo"><svg><use href="#i-bolt"/></svg></div>
+      <div><b>Lethal Client</b><span>v1.0.379</span></div>
+    </div>
+    <nav class="nav">
+      <a class="on"><svg><use href="#i-home"/></svg>Home</a>
+      <div class="grp">Modules</div>
+      <a><svg><use href="#i-gavel"/></svg>Auctions<i class="ct">4</i></a>
+      <a><svg><use href="#i-coins"/></svg>Transactions<i class="ct">live</i></a>
+      <a><svg><use href="#i-note"/></svg>Music</a>
+      <a><svg><use href="#i-cape"/></svg>Cape</a>
+      <a><svg><use href="#i-box"/></svg>Mini Locker</a>
+      <a><svg><use href="#i-hud"/></svg>HUD<i class="ct">6</i></a>
+      <a><svg><use href="#i-sky"/></svg>Sky</a>
+      <a><svg><use href="#i-wrench"/></svg>Utilities</a>
+      <div class="grp">Client</div>
+      <a><svg><use href="#i-users"/></svg>Friends</a>
+      <a><svg><use href="#i-gear"/></svg>Settings</a>
+    </nav>
+    <div class="me">
+      <div class="pfp"></div>
+      <div><b>Player308</b><span>View profile</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="hello">
+        <h1>Good evening, Player308</h1>
+        <p>Everything at a glance</p>
+      </div>
+      <div class="tools">
+        <div class="search"><svg><use href="#i-search"/></svg>Search a module</div>
+        <div class="chip"><span class="dot"></span>DonutSMP</div>
+      </div>
+    </div>
+
+    <!-- hero -->
+    <section class="card hero span">
+      <div class="ava"><div class="head"></div><div class="on"></div></div>
+      <div class="who">
+        <div class="nm">Player308 <span class="tag">RANK · GOD</span></div>
+        <div class="sub">Playing DonutSMP · Thursday 3 December</div>
+        <div class="stats">
+          <div class="stat"><svg><use href="#i-clock"/></svg><b>15m</b><span>session</span></div>
+          <div class="stat"><svg><use href="#i-coins"/></svg><b class="pos">+42.6m</b><span>profit today</span></div>
+          <div class="stat"><svg><use href="#i-fire"/></svg><b>7</b><span>win streak</span></div>
+        </div>
+      </div>
+      <div class="perf">
+        <div class="fps">60<small>FPS</small></div>
+        <svg width="150" height="42" viewBox="0 0 150 42" fill="none" aria-hidden="true">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 30 L15 26 L30 31 L45 20 L60 24 L75 14 L90 19 L105 10 L120 16 L135 8 L150 12 L150 42 L0 42 Z" fill="url(#g)"/>
+          <path d="M0 30 L15 26 L30 31 L45 20 L60 24 L75 14 L90 19 L105 10 L120 16 L135 8 L150 12" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+          <circle cx="135" cy="8" r="3" fill="var(--accent)"/>
+        </svg>
+      </div>
+    </section>
+
+    <div class="grid">
+      <!-- modules -->
+      <section class="card">
+        <div class="ch"><h3>Modules</h3><span class="more">9 of 14 enabled</span></div>
+        <div class="mods">
+          <div class="ring">
+            <svg width="132" height="132" viewBox="0 0 132 132">
+              <circle cx="66" cy="66" r="56" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10"/>
+              <circle cx="66" cy="66" r="56" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="351.9" stroke-dashoffset="125.7" transform="rotate(-90 66 66)"/>
+            </svg>
+            <div class="lbl"><b>9</b><span>active</span></div>
+          </div>
+          <div class="mlist">
+            <div class="m act"><div class="ic"><svg><use href="#i-gavel"/></svg></div><div class="nm">Auctions</div><div class="ct">on</div></div>
+            <div class="m act"><div class="ic"><svg><use href="#i-coins"/></svg></div><div class="nm">Transactions</div><div class="ct">on</div></div>
+            <div class="m act"><div class="ic"><svg><use href="#i-note"/></svg></div><div class="nm">Music</div><div class="ct">on</div></div>
+            <div class="m"><div class="ic"><svg><use href="#i-cape"/></svg></div><div class="nm">Cape</div><div class="ct">off</div></div>
+            <div class="m act"><div class="ic"><svg><use href="#i-hud"/></svg></div><div class="nm">HUD</div><div class="ct">6/9</div></div>
+            <div class="m act"><div class="ic"><svg><use href="#i-sky"/></svg></div><div class="nm">Sky</div><div class="ct">on</div></div>
+            <div class="m"><div class="ic"><svg><use href="#i-box"/></svg></div><div class="nm">Mini Locker</div><div class="ct">off</div></div>
+            <div class="m act"><div class="ic"><svg><use href="#i-wrench"/></svg></div><div class="nm">Utilities</div><div class="ct">4/7</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- activity -->
+      <section class="card">
+        <div class="ch"><h3>Recent activity</h3><span class="more">today</span></div>
+        <div class="feed">
+          <div class="ev"><div class="d"><svg><use href="#i-coins"/></svg></div><div class="t"><b>Sold Netherite set</b><span>2 min ago</span></div><div class="amt pos">+18.0m</div></div>
+          <div class="ev"><div class="d"><svg><use href="#i-gavel"/></svg></div><div class="t"><b>Won auction · Totem</b><span>14 min ago</span></div><div class="amt neg">−6.5m</div></div>
+          <div class="ev"><div class="d"><svg><use href="#i-coins"/></svg></div><div class="t"><b>Payment from Xdulost</b><span>31 min ago</span></div><div class="amt pos">+2.0m</div></div>
+          <div class="ev"><div class="d"><svg><use href="#i-fire"/></svg></div><div class="t"><b>Win streak reached 7</b><span>48 min ago</span></div><div class="amt">🔥</div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="row3">
+      <section class="card mini">
+        <div class="ch"><h3>Config profile</h3><span class="more"><svg width="14" height="14"><use href="#i-grid"/></svg></span></div>
+        <div class="big">Default</div>
+        <div class="meta">1 profile · saved automatically</div>
+        <div class="act">Manage →</div>
+      </section>
+      <section class="card mini">
+        <div class="ch"><h3>Friends</h3><span class="more"><svg width="14" height="14"><use href="#i-users"/></svg></span></div>
+        <div class="friends"><div class="f"></div><div class="f"></div><div class="f"></div><div class="f"></div></div>
+        <div class="meta" style="margin-top:12px">3 friends · 0 online</div>
+        <div class="act">View →</div>
+      </section>
+      <section class="card mini">
+        <div class="ch"><h3>HUD</h3><span class="more">6 elements</span></div>
+        <div class="phone">Drag with <b style="color:var(--fg);margin:0 3px">T</b> · Customize</div>
+        <div class="act">Edit layout →</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  // make nav + modules feel alive without changing layout
+  document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{
+    e.preventDefault();document.querySelector('.nav a.on')?.classList.remove('on');a.classList.add('on');
+  }));
+  document.querySelectorAll('.m').forEach(m=>m.addEventListener('click',()=>{
+    m.classList.toggle('act');
+    const c=m.querySelector('.ct');if(c&&(c.textContent==='on'||c.textContent==='off'))c.textContent=m.classList.contains('act')?'on':'off';
+  }));
+</script>
