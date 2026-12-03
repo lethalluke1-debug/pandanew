@@ -374,11 +374,12 @@ extends Screen {
         if (Math.abs(this.P[pi] - this.Q[pi]) < 0.3f) {
             this.Q[pi] = this.P[pi];
         }
+        K18.a(g, 0, 0, this.width, this.height, 0xFF0A0A0E);
         Matrix3x2fStack p = g.pose();
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, E, 0, 0, 1036, 518, 2072, 1036, this.a(-1));
+        K18.a(g, 8, 7, 1019, 503, 16, 0xFF0E0E13, 0xFF262630);
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
@@ -605,7 +606,7 @@ extends Screen {
         if (K9.f) {
             K18.a(g, F, 8, 7, 215, 500, 430, 1000, this.a(this.an));
         } else {
-            K18.a(g, 8, 7, 215, 500, 14, 0xFF121218, 0xFF202029);
+            K18.a(g, 226, 16, 1, 484, 0xFF20202A);
         }
         int acc = 0xFF5B6EE8;
         String pname = K20.g();
