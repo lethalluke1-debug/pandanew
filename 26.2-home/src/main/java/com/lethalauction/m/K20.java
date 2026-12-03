@@ -418,7 +418,6 @@ extends Screen {
         float contentHeight = contentBottom - top;
         this.R[pi] = Math.max(0.0f, contentHeight - 454.0f + 6.0f);
         this.b(g, contentHeight, this.Q[pi]);
-        this.xmas(g);
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
         }
@@ -612,32 +611,16 @@ extends Screen {
         K18.a(g, "LETHAL", 74.0f, 45.0f, 12.0f, -1186062, K18.d);
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 61.0f, 8.5f, -8355712, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
-        K18.a(g, "MODULES", 26.0f, 105.0f, 12.5f, -7568235, K18.a);
-        int ty = 130;
-        for (C82 pg : new C82[]{C82.HOME, C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.ROOM, C82.SETTINGS}) {
-            boolean hover;
+        this.navItem(g, C82.HOME, 100, mx, my);
+        K18.a(g, "MODULES", 26.0f, 126.0f, 12.5f, -7568235, K18.a);
+        int ty = 148;
+        for (C82 pg : new C82[]{C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY}) {
             if (pg == C82.CROSSHAIR) continue;
-            boolean active = pg == this.O;
-            boolean bl = hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
-            if (active) {
-                K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
-                K18.a(g, 20, ty - 7, 3, 14, 1, this.ak);
-            } else if (hover) {
-                K18.a(g, 24, ty - 12, 188, 24, 7, 1077289536);
-            }
-            int activeColor = K18.a(this.ak, -1, 0.08f);
-            K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, 21.0f, active ? activeColor : -5924947, pg.iconFont);
-            K18.a(g, pg.label, 75.0f, (float)ty, 13.0f, active ? activeColor : -4477500, active ? K18.c : K18.b);
-            this.a(24, ty - 12, 188, 24, () -> {
-                if (this.O != pg) {
-                    this.Y = System.currentTimeMillis();
-                }
-                this.O = pg;
-                N = pg;
-                K9.ba = pg.name();
-            });
+            this.navItem(g, pg, ty, mx, my);
             ty += 24;
         }
+        K18.a(g, "CLIENT", 26.0f, 388.0f, 12.5f, -7568235, K18.a);
+        this.navItem(g, C82.SETTINGS, 410, mx, my);
         K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
@@ -646,6 +629,28 @@ extends Screen {
         K18.a(g, 191.0f, 473.0f, 7.0f, 860081279);
         K18.a(g, 191.0f, 473.0f, 4.5f, 2000931967);
         K18.a(g, 191.0f, 473.0f, 3.5f, -12333953);
+    }
+
+    private void navItem(GuiGraphicsExtractor g, C82 pg, int ty, float mx, float my) {
+        boolean active = pg == this.O;
+        boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
+        if (active) {
+            K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
+            K18.a(g, 20, ty - 7, 3, 14, 1, this.ak);
+        } else if (hover) {
+            K18.a(g, 24, ty - 12, 188, 24, 7, 1077289536);
+        }
+        int activeColor = K18.a(this.ak, -1, 0.08f);
+        K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, 21.0f, active ? activeColor : -5924947, pg.iconFont);
+        K18.a(g, pg.label, 75.0f, (float)ty, 13.0f, active ? activeColor : -4477500, active ? K18.c : K18.b);
+        this.a(24, ty - 12, 188, 24, () -> {
+            if (this.O != pg) {
+                this.Y = System.currentTimeMillis();
+            }
+            this.O = pg;
+            N = pg;
+            K9.ba = pg.name();
+        });
     }
 
     private static String g() {
@@ -2094,41 +2099,30 @@ extends Screen {
         cx = this.homeChip(g, cx, hy + 71, 61940, (profit >= 0L ? "+" : "-") + Auctions.a(Math.abs(profit)), "profit", profit >= 0L ? -12200829 : -42401);
         cx = this.homeChip(g, cx, hy + 71, 61328, Integer.toString(K9.winStreak), "win streak", fg);
         int fps = Minecraft.getInstance().getFps();
-        K18.c(g, Integer.toString(fps), (float)(hx + hw - 26), (float)(hy + 40), 34.0f, fg, K18.c);
-        K18.c(g, "FPS", (float)(hx + hw - 26), (float)(hy + 64), 10.5f, muted, K18.a);
+        K18.c(g, Integer.toString(fps), (float)(hx + hw - 26), (float)(hy + 32), 30.0f, fg, K18.c);
+        K18.c(g, "FPS", (float)(hx + hw - 26), (float)(hy + 52), 10.0f, muted, K18.a);
+        this.drawFpsGraph(g, hx + hw - 156, hy + 62, 130.0f, 22.0f, accent, this.a(accent, 0.3f));
 
-        // ---- modules ----
-        int mx = 241, my = hy + hh + 14, mw = 500, mh = 168;
+        // ---- modules (clean list, no boxes) ----
+        int mx = 241, my = hy + hh + 14, mw = 765, mh = 162;
         K18.a(g, mx, my, mw, mh, 14, cardFill, cardBorder);
         K18.a(g, "MODULES", (float)(mx + 16), (float)(my + 18), 11.0f, muted, K18.a);
-        float rcx = mx + 68, rcy = my + 96, rr = 42.0f;
+        float rcx = mx + 72, rcy = my + 92, rr = 42.0f;
         this.homeRing(g, rcx, rcy, rr, 0.64f, accent, this.a(-12500671, 0.6f));
-        K18.b(g, "9", rcx, rcy - 4.0f, 26.0f, fg, K18.c);
+        K18.b(g, "7", rcx, rcy - 4.0f, 26.0f, fg, K18.c);
         K18.b(g, "ACTIVE", rcx, rcy + 14.0f, 8.0f, muted, K18.a);
-        String[] mods = {"Auctions", "Transactions", "Music", "HUD", "Cape", "Sky", "Mini Locker", "Utilities"};
-        C82[] mtab = {C82.AUCTION, C82.TRANSACTIONS, C82.MUSIC, null, C82.CAPE, C82.SKY, C82.COSMETICS, C82.STATS};
-        int[] mic = {61328, 61940, 60156, 60081, 61082, 60022, 60237, 60081};
-        int gx0 = mx + 146, gy0 = my + 32, cw = 166, ch = 28;
-        for (int i = 0; i < 8; ++i) {
-            int col = i % 2, row = i / 2;
-            int bx = gx0 + col * (cw + 8), by = gy0 + row * (ch + 3);
-            K18.a(g, bx, by, cw, ch, 8, this.a(-15395813), -14804444);
-            K18.a(g, mic[i], (float)(bx + 15), (float)(by + ch / 2), 12.0f, muted);
-            K18.a(g, mods[i], (float)(bx + 30), (float)(by + ch / 2), 11.0f, fg, K18.b);
+        String[] mods = {"Auctions", "Transactions", "HUD", "Cape", "Sky", "Mini Locker", "Utilities"};
+        C82[] mtab = {C82.AUCTION, C82.TRANSACTIONS, null, C82.CAPE, C82.SKY, C82.COSMETICS, C82.STATS};
+        int[] mic = {61328, 61940, 60081, 61082, 60022, 60237, 60081};
+        int gx0 = mx + 158, gy0 = my + 46, colW = 198, rh = 34;
+        for (int i = 0; i < mods.length; ++i) {
+            int col = i % 3, row = i / 3;
+            int bx = gx0 + col * colW, by = gy0 + row * rh;
+            K18.a(g, mic[i], (float)(bx + 10), (float)(by + rh / 2), 13.0f, accent);
+            K18.a(g, mods[i], (float)(bx + 28), (float)(by + rh / 2), 12.0f, fg, K18.b);
             final C82 tb = mtab[i];
-            if (tb != null) this.a(bx, by, cw, ch, () -> { if (this.O != tb) this.Y = System.currentTimeMillis(); this.O = tb; N = tb; K9.ba = tb.name(); });
+            if (tb != null) this.a(bx, by, colW - 12, rh, () -> { if (this.O != tb) this.Y = System.currentTimeMillis(); this.O = tb; N = tb; K9.ba = tb.name(); });
         }
-
-        // ---- friends ----
-        int fxx = mx + mw + 14, fw = 251;
-        K18.a(g, fxx, my, fw, mh, 14, cardFill, cardBorder);
-        K18.a(g, "FRIENDS", (float)(fxx + 16), (float)(my + 18), 11.0f, muted, K18.a);
-        for (int i = 0; i < 4; ++i) {
-            int ax = fxx + 18 + i * 30;
-            K18.a(g, ax, my + 36, 28, 28, 8, this.a(-14014925 + i * 131584), -14804444);
-        }
-        K18.a(g, "3 friends · 0 online", (float)(fxx + 18), (float)(my + 84), 11.0f, muted, K18.a);
-        this.a(g, fxx + 16, my + mh - 34, fw - 32, 24, "View friends", this.a(-15395813), -13356484, fg, () -> { this.O = C82.SETTINGS; });
 
         // ---- HUD layout ----
         int ly = my + mh + 14, lh = 145;
@@ -2143,23 +2137,57 @@ extends Screen {
             final K24 d = od[i];
             int col = i % 2, row = i / 2;
             int bx = 257 + col * (rowW + 17), by = ly + 36 + row * 33;
-            K18.a(g, bx, by, rowW, 28, 7, this.a(-15395813), -14804444);
+            K18.a(g, bx, by, rowW, 28, 7, this.a(-15395813));
             K18.a(g, oic[i], (float)(bx + 15), (float)(by + 14), 12.0f, muted);
             K18.a(g, on[i], (float)(bx + 31), (float)(by + 14), 11.5f, fg, K18.b);
-            this.a(g, bx + rowW - 72, by + 4, 62, 20, "Move", this.a(-15395813), -13356484, fg, () -> this.minecraft.gui.setScreen((Screen)new K19(this, d)));
+            this.a(g, bx + rowW - 72, by + 4, 62, 20, "Move", this.a(-15658734), K18.a(this.ak, -16777216, 0.15f), fg, () -> this.minecraft.gui.setScreen((Screen)new K19(this, d)));
         }
         return ly + lh + 16;
     }
 
+    private static final int[] fpsHist = new int[48];
+    private static int fpsCount = 0;
+    private static long fpsLast = 0L;
+
+    private void drawFpsGraph(GuiGraphicsExtractor g, float x, float y, float w, float h, int line, int fillc) {
+        long now = System.currentTimeMillis();
+        if (now - fpsLast >= 220L) {
+            fpsLast = now;
+            int cur = Minecraft.getInstance().getFps();
+            if (fpsCount < fpsHist.length) {
+                fpsHist[fpsCount++] = cur;
+            } else {
+                System.arraycopy(fpsHist, 1, fpsHist, 0, fpsHist.length - 1);
+                fpsHist[fpsHist.length - 1] = cur;
+            }
+        }
+        K18.a(g, Math.round(x), Math.round(y + h), Math.round(w), 1, this.a(-14804444, 0.4f));
+        if (fpsCount < 2) {
+            return;
+        }
+        int max = 1;
+        for (int i = 0; i < fpsCount; ++i) {
+            max = Math.max(max, fpsHist[i]);
+        }
+        float ceil = Math.max(60.0f, (float)max * 1.1f);
+        float step = w / (float)(fpsHist.length - 1);
+        float x0 = x + (float)(fpsHist.length - fpsCount) * step;
+        int bw = Math.max(1, Math.round(step) - 1);
+        for (int i = 0; i < fpsCount; ++i) {
+            float v = Math.min(1.0f, (float)fpsHist[i] / ceil);
+            float bh = Math.max(1.0f, v * h);
+            float bx = x0 + (float)i * step;
+            K18.a(g, Math.round(bx), Math.round(y + h - bh), bw, Math.round(bh), i == fpsCount - 1 ? line : fillc);
+        }
+    }
+
     private float homeChip(GuiGraphicsExtractor g, float x, float cy, int icon, String val, String label, int valColor) {
-        float vw = K18.a(val, 12.0f, K18.c);
-        float lw = K18.a(label, 9.0f, K18.a);
-        float w = 24.0f + vw + 5.0f + lw + 12.0f;
-        K18.a(g, Math.round(x), Math.round(cy - 11.0f), Math.round(w), 22, 7, this.a(-15395813), -14804444);
-        K18.a(g, icon, x + 13.0f, cy, 11.0f, -8355712);
-        K18.a(g, val, x + 24.0f, cy, 12.0f, valColor, K18.c);
-        K18.a(g, label, x + 24.0f + vw + 5.0f, cy, 9.0f, -10066330, K18.a);
-        return x + w + 8.0f;
+        float vw = K18.a(val, 13.0f, K18.c);
+        float lw = K18.a(label, 9.5f, K18.a);
+        K18.a(g, icon, x + 6.0f, cy, 12.0f, -8355712);
+        K18.a(g, val, x + 18.0f, cy, 13.0f, valColor, K18.c);
+        K18.a(g, label, x + 18.0f + vw + 5.0f, cy, 9.5f, -10066330, K18.a);
+        return x + 18.0f + vw + 5.0f + lw + 22.0f;
     }
 
     private void homeRing(GuiGraphicsExtractor g, float cx, float cy, float r, float frac, int on, int off) {
