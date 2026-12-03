@@ -630,7 +630,26 @@ extends Screen {
         K18.a(g, 20, 449, 192, 50, 10, 0xFF15151C, 0xFF24242E);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
         K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, 0xFFF0F0F5, K18.c);
-        K18.a(g, "View profile", 75.0f, 484.0f, 10.5f, 0xFF8C8C9A, K18.a);
+        int sc = K20.statusColor();
+        K18.a(g, 58.0f, 485.0f, 6.0f, 0xFF15151C);
+        K18.a(g, 58.0f, 485.0f, 4.0f, sc);
+        K18.a(g, K20.statusLabel(), 75.0f, 484.0f, 10.5f, sc, K18.a);
+    }
+
+    private static int statusColor() {
+        switch (K9.status) {
+            case 1: return 0xFFF04747;
+            case 2: return 0xFF747F8D;
+            default: return 0xFF3FD17A;
+        }
+    }
+
+    private static String statusLabel() {
+        switch (K9.status) {
+            case 1: return "Do Not Disturb";
+            case 2: return "Offline";
+            default: return "Online";
+        }
     }
 
     private void navRow(GuiGraphicsExtractor g, String label, int icon, int badge, int ty, C82 tab, float mx, float my) {
@@ -2112,7 +2131,7 @@ extends Screen {
         K18.a(g, hx, hy, hw, hh, 14, 0xFF2A1A38, 0xFF4A2A58);
         try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 22, hy + 26, 48); } catch (Exception ignored) {}
         K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 6.0f, -14342875);
-        K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 4.5f, green);
+        K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 4.5f, K20.statusColor());
         K18.a(g, name, (float)(hx + 84), (float)(hy + 32), 17.0f, fg, K18.c);
         String date = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.ENGLISH));
         K18.a(g, "Playing DonutSMP · " + date, (float)(hx + 84), (float)(hy + 52), 10.5f, muted, K18.a);
@@ -4545,6 +4564,12 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         float y = this.b(event.y());
         this.aM = null;
         this.T = null;
+        if (x >= 20.0f && x < 212.0f && y >= 449.0f && y < 499.0f) {
+            K9.status = (K9.status + 1) % 3;
+            K9.b();
+            LethalAuctionClient.playClick();
+            return true;
+        }
         for (C81 h : List.copyOf(this.S)) {
             if (!h.a(x, y)) continue;
             if (h.e() != null) {
