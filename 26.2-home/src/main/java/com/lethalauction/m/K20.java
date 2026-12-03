@@ -378,12 +378,12 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, E, 0, 0, 1036, 518, 2072, 1036, this.a(-1));
+        K18.a(g, 8, 7, 1019, 503, 16, 0xFF131117, 0xFF2A2630);
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            K18.a(g, 232, 7, 795, 502, 14, this.a(-15856108));
+            K18.a(g, 232, 7, 795, 502, 14, 0xFF131117);
             if (this.O != C82.HOME) {
                 K18.a(g, 241, 48, 776, 1, 0xFF24242E);
             }
@@ -605,7 +605,7 @@ extends Screen {
         if (K9.f) {
             K18.a(g, F, 8, 7, 215, 500, 430, 1000, this.a(this.an));
         } else {
-            K18.a(g, 8, 7, 215, 500, 14, 0xFF121218, 0xFF202029);
+            K18.a(g, 226, 16, 1, 484, 0xFF2A2630);
         }
         int acc = 0xFFCE43D6;
         String pname = K20.g();
