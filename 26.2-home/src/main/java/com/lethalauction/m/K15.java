@@ -32,12 +32,41 @@ implements HudElement {
     private static final int h = 140;
     private static final long i = 5000L;
     private static final int[] j = new int[]{-45683, -10934, -12197750, -12604929, -4952833, -1, -30147};
+    public static final K24 k = new K24(){
+
+        public String a() { return "the auction ticker"; }
+
+        public float b() { return 186.0f * K9.aucScale; }
+
+        public float c() { return 66.0f * K9.aucScale; }
+
+        public float d() { return K9.aucX; }
+
+        public float e() { return K9.aucY; }
+
+        public void a(float fx, float fy) { K9.aucX = fx; K9.aucY = fy; }
+
+        public float f() { return K9.aucScale; }
+
+        public void a(float s) { K9.aucScale = Math.max(0.5f, Math.min(2.0f, s)); }
+
+        public void g() { K9.aucX = 0.5f; K9.aucY = 0.005f; K9.aucScale = 1.0f; }
+
+        public void a(GuiGraphicsExtractor gg, float x, float y) {
+            int w = Math.round(186.0f * K9.aucScale);
+            int hh = Math.round(66.0f * K9.aucScale);
+            int accent = K32.a();
+            K18.a(gg, Math.round(x), Math.round(y), w, hh, 10, -267448811, K18.a(-14014925, accent, 0.45f));
+            K18.b(gg, "Auction", x + (float)w / 2.0f, y + (float)hh / 2.0f - 6.0f, 13.0f, -1, K18.c);
+            K18.b(gg, "ticker", x + (float)w / 2.0f, y + (float)hh / 2.0f + 8.0f, 9.0f, -7695450, K18.a);
+        }
+    };
 
     /*
      * WARNING - Removed try catching itself - possible behaviour change.
      */
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker deltaTracker) {
-        if (!K37.b()) {
+        if (!K37.b() || net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof K19) {
             return;
         }
         Auctions.C66 a = Auctions.c();
@@ -53,7 +82,12 @@ implements HudElement {
             }
             Matrix3x2fStack p = g.pose();
             p.pushMatrix();
-            float x = ((float)g.guiWidth() - 186.0f) / 2.0f;
+            float ax = K15.k.a(g.guiWidth());
+            float ay0 = K15.k.b(g.guiHeight());
+            p.translate(ax, ay0);
+            p.scale(K9.aucScale);
+            p.translate(-ax, -ay0);
+            float x = ax;
             long secs = a.secondsLeft();
             long msLeft = a.ended() ? 0L : a.endsAt() - now;
             boolean low = !a.ended() && secs <= 10L;
@@ -66,7 +100,7 @@ implements HudElement {
                 }
             }
             x += (float)(Math.sin(t * 55.0f) * (double)shake) * 0.62f * 2.2f;
-            float y = 5.0f + (float)(Math.cos(t * 47.0f) * (double)shake * (double)0.8f) * 0.62f;
+            float y = ay0 + (float)(Math.cos(t * 47.0f) * (double)shake * (double)0.8f) * 0.62f;
             float rot = (float)(Math.sin(t * 38.0f) * (double)shake * (double)0.006f);
             float alpha = 1.0f;
             float pop = 1.0f;
