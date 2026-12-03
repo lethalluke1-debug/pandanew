@@ -228,6 +228,7 @@ extends Screen {
     private final K31 bo = new K31(K9.af, 40, bm);
     private final K31 bp = new K31(K9.ag, 40, bm);
     private final K31 bq = new K31(K9.au, 40, c -> c >= 32 && c != 127);
+    private final K31 friendInput = new K31("", 16, bm);
     private final K31 br = new K31(K9.at, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bs = new K31(K9.C, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bt = new K31("", 16, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
@@ -385,7 +386,7 @@ extends Screen {
         if (this.O != C82.HOME) {
             K18.a(g, 241, 48, 776, 1, 0xFF24242E);
         }
-        if (this.O != C82.HOME) {
+        if (this.O != C82.HOME && this.O != C82.FRIENDS) {
             this.a(g);
         }
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
@@ -412,6 +413,7 @@ extends Screen {
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
             case 14 -> this.renderHomeTab(g, top);
+            case 15 -> this.renderFriendsTab(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -623,7 +625,8 @@ extends Screen {
         }
         // ---- CLIENT ----
         K18.a(g, "CLIENT", 26.0f, 316.0f, 12.5f, 0xFF6C6C7A, K18.a);
-        this.navRow(g, "Friends", 60237, -1, 338, null, mx, my);
+        int fob = this.onlineFriendCount();
+        this.navRow(g, "Friends", 60237, fob > 0 ? fob : -1, 338, C82.FRIENDS, mx, my);
         this.navRow(g, "Settings", 60192, -1, 362, C82.SETTINGS, mx, my);
         // ---- profile ----
         K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
@@ -650,6 +653,104 @@ extends Screen {
             case 2: return "Offline";
             default: return "Online";
         }
+    }
+
+    private static java.util.List<String> friendList() {
+        java.util.ArrayList<String> out = new java.util.ArrayList<String>();
+        for (String s : K9.friends.split(",")) {
+            String t = s.trim();
+            if (t.isEmpty()) continue;
+            boolean dup = false;
+            for (String e : out) if (e.equalsIgnoreCase(t)) { dup = true; break; }
+            if (!dup) out.add(t);
+        }
+        return out;
+    }
+
+    private static void saveFriends(java.util.List<String> list) {
+        K9.friends = String.join(",", list);
+        K9.b();
+    }
+
+    private void addFriend() {
+        String n = this.friendInput.b.trim();
+        this.friendInput.b = "";
+        this.friendInput.c = false;
+        if (n.isEmpty()) return;
+        java.util.List<String> list = K20.friendList();
+        for (String s : list) if (s.equalsIgnoreCase(n)) return;
+        if (list.size() >= 100) return;
+        list.add(n);
+        K20.saveFriends(list);
+        LethalAuctionClient.playClick();
+    }
+
+    private void removeFriend(String name) {
+        java.util.List<String> list = K20.friendList();
+        list.removeIf(s -> s.equalsIgnoreCase(name));
+        K20.saveFriends(list);
+        LethalAuctionClient.playClick();
+    }
+
+    private static boolean isOnlineFriend(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getConnection() == null) return false;
+        try {
+            return mc.getConnection().getPlayerInfoIgnoreCase(name) != null;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    private int onlineFriendCount() {
+        int c = 0;
+        for (String s : K20.friendList()) if (K20.isOnlineFriend(s)) ++c;
+        return c;
+    }
+
+    private int renderFriendsTab(GuiGraphicsExtractor g, int t) {
+        int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
+        int accent = 0xFFCE43D6;
+        int cardFill = 0xFF16161D, cardBorder = 0xFF272730;
+        java.util.List<String> list = K20.friendList();
+        int online = 0;
+        for (String s : list) if (K20.isOnlineFriend(s)) ++online;
+        K18.a(g, "Friends", 241.0f, (float)(t + 82), 20.0f, fg, K18.d);
+        K18.a(g, list.size() + " friends · " + online + " online", 241.0f, (float)(t + 103), 11.0f, muted, K18.a);
+        int by = t + 124;
+        this.a(g, this.friendInput, 241, by, 320, 34, "Add a friend by username");
+        int abx = 569, abw = 92;
+        boolean canAdd = !this.friendInput.b.trim().isEmpty();
+        K18.a(g, abx, by, abw, 34, 8, canAdd ? accent : 0xFF2A2A38);
+        K18.b(g, "Add", (float)(abx + abw / 2), (float)(by + 17), 12.5f, canAdd ? 0xFFFFFFFF : 0xFF6C6C7A, K18.c);
+        this.a(abx, by, abw, 34, () -> this.addFriend());
+        int ly = by + 52;
+        if (list.isEmpty()) {
+            K18.a(g, 241, ly, 765, 72, 12, cardFill, cardBorder);
+            K18.b(g, "No friends yet — add someone above", 623.5f, (float)(ly + 30), 12.0f, muted, K18.b);
+            K18.b(g, "Friends show as online when they're on the same server as you", 623.5f, (float)(ly + 48), 9.5f, faint, K18.a);
+            return ly + 72 + 20;
+        }
+        int rh = 56;
+        for (int i = 0; i < list.size(); ++i) {
+            String nm = list.get(i);
+            boolean on = K20.isOnlineFriend(nm);
+            int ry = ly + i * (rh + 10);
+            K18.a(g, 241, ry, 765, rh, 12, cardFill, cardBorder);
+            int acx = 271, acy = ry + rh / 2;
+            K18.a(g, (float)acx, (float)acy, 16.0f, on ? 0xFF3A2E44 : 0xFF23232C);
+            K18.b(g, nm.substring(0, 1).toUpperCase(java.util.Locale.ROOT), (float)acx, (float)acy, 14.0f, on ? 0xFFF0E0FF : 0xFF8C8C9A, K18.c);
+            int sdc = on ? 0xFF3FD17A : 0xFF747F8D;
+            K18.a(g, (float)(acx + 11), (float)(acy + 11), 5.0f, cardFill);
+            K18.a(g, (float)(acx + 11), (float)(acy + 11), 3.5f, sdc);
+            K18.a(g, nm, 300.0f, (float)(ry + 21), 13.5f, fg, K18.c);
+            K18.a(g, on ? "Online · in your server" : "Offline", 300.0f, (float)(ry + 39), 10.0f, sdc, K18.a);
+            int rbw = 74, rx = 241 + 765 - 16 - rbw;
+            K18.a(g, rx, ry + rh / 2 - 13, rbw, 26, 8, 0xFF2A1A1E, 0xFF4A2A30);
+            K18.b(g, "Remove", (float)(rx + rbw / 2), (float)(ry + rh / 2), 10.5f, 0xFFD98A90, K18.b);
+            final String fn = nm;
+            this.a(rx, ry + rh / 2 - 13, rbw, 26, () -> this.removeFriend(fn));
+        }
+        return ly + list.size() * (rh + 10) + 20;
     }
 
     private void navRow(GuiGraphicsExtractor g, String label, int icon, int badge, int ty, C82 tab, float mx, float my) {
@@ -2201,14 +2302,31 @@ extends Screen {
         K18.a(g, c2, ry, cw3, rh3, 14, cardFill, cardBorder);
         K18.a(g, "FRIENDS", (float)(c2 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
         K18.c(g, K22.a(60237), (float)(c2 + cw3 - 16), (float)(ry + 22), 13.0f, faint, K22.a);
+        java.util.List<String> fl = K20.friendList();
+        int fon = 0;
+        for (String s : fl) if (K20.isOnlineFriend(s)) ++fon;
         int[] favc = {-13734145, -8781057, -4039380};
-        for (int i = 0; i < 3; ++i) {
-            int fx = c2 + 18 + i * 34;
-            K18.a(g, (float)(fx + 15), (float)(ry + 55), 15.0f, favc[i]);
-            K18.a(g, 60237, (float)(fx + 15), (float)(ry + 55), 13.0f, 0xE6FFFFFF);
+        if (fl.isEmpty()) {
+            K18.a(g, "No friends yet", (float)(c2 + 18), (float)(ry + 58), 13.0f, faint, K18.a);
+        } else {
+            int shown = Math.min(3, fl.size());
+            for (int i = 0; i < shown; ++i) {
+                int fx = c2 + 18 + i * 34;
+                boolean fo = K20.isOnlineFriend(fl.get(i));
+                K18.a(g, (float)(fx + 15), (float)(ry + 55), 15.0f, favc[i]);
+                K18.b(g, fl.get(i).substring(0, 1).toUpperCase(java.util.Locale.ROOT), (float)(fx + 15), (float)(ry + 55), 13.0f, 0xFFFFFFFF, K18.c);
+                K18.a(g, (float)(fx + 25), (float)(ry + 65), 4.0f, cardFill);
+                K18.a(g, (float)(fx + 25), (float)(ry + 65), 2.5f, fo ? 0xFF3FD17A : 0xFF747F8D);
+            }
         }
-        K18.a(g, "3 friends · 0 online", (float)(c2 + 18), (float)(ry + 90), 10.0f, muted, K18.a);
+        K18.a(g, fl.size() + " friends · " + fon + " online", (float)(c2 + 18), (float)(ry + 90), 10.0f, muted, K18.a);
         K18.c(g, "View", (float)(c2 + cw3 - 16), (float)(ry + rh3 - 18), 10.5f, accent, K18.b);
+        this.a(c2, ry, cw3, rh3, () -> {
+            this.Y = System.currentTimeMillis();
+            this.O = C82.FRIENDS;
+            N = C82.FRIENDS;
+            K9.ba = C82.FRIENDS.name();
+        });
         // hud
         K18.a(g, c3, ry, cw3b, rh3, 14, cardFill, cardBorder);
         K18.a(g, "HUD", (float)(c3 + 16), (float)(ry + 22), 10.0f, muted, K18.a);
@@ -4666,6 +4784,10 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
             return super.keyPressed(event);
         }
         int key = event.key();
+        if (this.aM == this.friendInput && event.isConfirmation()) {
+            this.addFriend();
+            return true;
+        }
         if (this.aM == this.bH && event.isConfirmation()) {
             this.l();
             return true;
@@ -4756,7 +4878,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
-        HOME("Home", 60081, 106);
+        HOME("Home", 60081, 106),
+        FRIENDS("Friends", 60237, 466);
 
         final String label;
         final int icon;
