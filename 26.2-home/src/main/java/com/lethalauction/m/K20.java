@@ -385,11 +385,11 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, 8, 7, 1019, 503, 16, 0xFF131117, 0xFF2A2630);
+        K18.a(g, 8, 7, 1019, 503, 16, this.a(0xFF131117, 0.07f), this.a(0xFF2A2630, 0.12f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
-        K18.a(g, 232, 7, 795, 502, 14, 0xFF131117);
+        K18.a(g, 232, 7, 795, 502, 14, this.a(0xFF141218, 0.08f));
         if (this.O != C82.HOME) {
-            K18.a(g, 241, 48, 776, 1, 0xFF24242E);
+            K18.a(g, 241, 48, 776, 1, this.a(0xFF24242E, 0.12f));
         }
         if (this.O != C82.HOME && this.O != C82.FRIENDS) {
             this.a(g);
@@ -606,8 +606,8 @@ extends Screen {
     }
 
     private void a(GuiGraphicsExtractor g, float mx, float my) {
-        K18.a(g, 8, 7, 240, 503, 16, 0xFF0C0A0F);
-        K18.a(g, 226, 16, 1, 484, 0xFF2A2630);
+        K18.a(g, 8, 7, 240, 503, 16, this.a(0xFF08070B, 0.05f));
+        K18.a(g, 226, 16, 1, 484, this.a(0xFF2A2630, 0.10f));
         String pname = K20.g();
         // ---- logo ----
         K18.a(g, LOGO, 24, 25, 40, 40, 128, 128, this.a(-1));
@@ -635,7 +635,7 @@ extends Screen {
         this.navRow(g, "Settings", 60192, K18.f, -1, ty, C82.SETTINGS, mx, my);
         // ---- profile ----
         K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
-        K18.a(g, 20, 449, 192, 50, 10, 0xFF15151C, 0xFF24242E);
+        K18.a(g, 20, 449, 192, 50, 10, this.a(0xFF15151C, 0.08f), this.a(0xFF24242E, 0.12f));
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
         K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, 0xFFF0F0F5, K18.c);
         int sc = K20.statusColor();
@@ -715,7 +715,7 @@ extends Screen {
     private int renderFriendsTab(GuiGraphicsExtractor g, int t) {
         int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
         int accent = this.ak;
-        int cardFill = 0xFF16161D, cardBorder = 0xFF272730;
+        int cardFill = this.a(0xFF16161D, 0.09f), cardBorder = this.a(0xFF272730, 0.13f);
         java.util.List<String> list = K20.friendList();
         int online = 0;
         for (String s : list) if (K20.isOnlineFriend(s)) ++online;
@@ -2295,11 +2295,11 @@ extends Screen {
 
     private int renderHomeTab(GuiGraphicsExtractor g, int t) {
         int accent = this.ak;
-        int cardFill = 0xFF16161D;
-        int cardBorder = 0xFF272730;
+        int cardFill = this.a(0xFF16161D, 0.09f);
+        int cardBorder = this.a(0xFF272730, 0.13f);
         int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
         int green = 0xFF3FD17A;
-        int chipFill = 0xFF1E1E27, chipBorder = 0xFF2E2E39;
+        int chipFill = this.a(0xFF1E1E27, 0.10f), chipBorder = this.a(0xFF2E2E39, 0.13f);
         String name = K20.g();
         int hr = java.time.LocalTime.now().getHour();
         String greet = hr < 12 ? "Good morning" : (hr < 18 ? "Good afternoon" : "Good evening");
@@ -2312,7 +2312,7 @@ extends Screen {
 
         // ---- hero ----
         int hx = 241, hy = t + 114, hw = 765, hh = 104;
-        K18.a(g, hx, hy, hw, hh, 14, 0xFF2A1A38, 0xFF4A2A58);
+        K18.a(g, hx, hy, hw, hh, 14, this.a(0xFF1B1920, 0.26f), this.a(0xFF322E3C, 0.34f));
         try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 22, hy + 26, 48); } catch (Exception ignored) {}
         K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 6.0f, -14342875);
         K18.a(g, (float)(hx + 22 + 40), (float)(hy + 26 + 40), 4.5f, K20.statusColor());
