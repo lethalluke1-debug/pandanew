@@ -124,7 +124,12 @@ implements HudElement {
             p.scale(0.62f);
             K18.h = alpha;
             try {
-                if (a.ended()) {
+                int style = K9.auctionDisplay;
+                if (style == 1) {
+                    this.showcase(g, a, t, secs, now, won, low);
+                } else if (style == 2) {
+                    this.billboard(g, a, t, secs, now, won, low);
+                } else if (a.ended()) {
                     this.a(g, a, t, now, won, alpha);
                 } else {
                     this.a(g, a, t, secs, low);
@@ -266,6 +271,143 @@ implements HudElement {
         K18.a(g, Math.round(x), 35, w, 22, 11, fill);
         K18.b(g, text, x + (float)w / 2.0f, 46.5f, 12.0f, color, K18.b);
         return w;
+    }
+
+    private void itemBox(GuiGraphicsExtractor g, Auctions.C66 a, float t, float cx, float cy, float scale) {
+        float bob = (float)Math.sin((double)t * 2.4) * 4.0f;
+        float tilt = (float)Math.sin((double)t * 1.7) * 0.1f;
+        K18.a(g, Math.round(cx - 11.0f), Math.round(cy + 15.0f), 22, 4, 2, K18.a(-16777216, 0.35f - bob * 0.01f));
+        Matrix3x2fStack p = g.pose();
+        p.pushMatrix();
+        p.translate(cx, cy + bob);
+        p.rotate(tilt);
+        p.scale(scale);
+        if (a.hasSecondItem()) {
+            p.scale(0.66f);
+            g.item(a.item(), -16, -16);
+            g.item(a.item2(), 0, 0);
+        } else {
+            g.item(a.item(), -8, -8);
+        }
+        p.popMatrix();
+    }
+
+    private void showcase(GuiGraphicsExtractor g, Auctions.C66 a, float t, long secs, long now, boolean won, boolean low) {
+        int accent = K32.a();
+        int light = K32.d();
+        boolean ended = a.ended();
+        int glowCol = low ? -45730 : accent;
+        K18.a(g, -3, -3, 306, 112, 16, K18.a(glowCol, low ? 0.26f + 0.12f * K15.a(t, 4.0f) : 0.16f));
+        K18.a(g, 0, 0, 300, 106, 14, -267448811, K18.a(-14014925, accent, 0.5f));
+        int caseX = 8, caseY = 8, caseW = 92, caseH = 90;
+        K18.a(g, caseX, caseY, caseW, caseH, 12, K18.a(accent, 0.07f), K18.a(accent, 0.55f));
+        K18.a(g, (float)caseX + (float)caseW / 2.0f, (float)caseY + 34.0f, 26.0f, K18.a(accent, 0.18f));
+        K18.a(g, (float)caseX + (float)caseW / 2.0f, (float)caseY + 34.0f, 16.0f, K18.a(light, 0.16f));
+        K18.a(g, caseX + 20, caseY + 66, caseW - 40, 10, 3, K18.a(-16777216, 0.45f));
+        K18.a(g, caseX + 16, caseY + 72, caseW - 32, 6, 2, K18.a(accent, 0.3f));
+        K18.a(g, caseX + 8, caseY + 6, caseW - 16, 3, 1, K18.a(-1, 0.12f));
+        this.itemBox(g, a, t, (float)caseX + (float)caseW / 2.0f, (float)caseY + 34.0f, 2.3f);
+        if (a.quantity() > 1 && !a.hasSecondItem()) {
+            K18.c(g, "x" + a.quantity(), (float)(caseX + caseW) - 6.0f, (float)(caseY + caseH) - 10.0f, 10.0f, -1, K18.c);
+        }
+        float ix = 112.0f;
+        K18.a(g, won ? "AUCTION WON" : (ended ? "AUCTION ENDED" : "ON DISPLAY"), ix, 20.0f, 9.0f, K18.a(accent, light, 0.4f), K18.c);
+        String title = a.hasBid() ? a.topBidder() : (ended ? "No winner" : "No bids yet");
+        K18.a(g, title, ix, 38.0f, 15.0f, -789515, K18.c);
+        String money;
+        int moneyCol;
+        if (ended && won) {
+            money = "Sold " + K15.a(a.topBid());
+            moneyCol = -12197750;
+        } else if (a.hasBid()) {
+            money = "Bid " + K15.a(a.topBid());
+            moneyCol = light;
+        } else if (a.minimumBid() > 0L) {
+            money = "Min " + K15.a(a.minimumBid());
+            moneyCol = -6513498;
+        } else {
+            money = "No minimum";
+            moneyCol = -6513498;
+        }
+        K18.a(g, money, ix, 58.0f, 12.0f, moneyCol, K18.b);
+        if (!ended) {
+            String time = Auctions.b(secs);
+            int tw = Math.round(K18.a(time, 13.0f, K18.c) + 20.0f);
+            K18.a(g, 300 - tw - 10, 14, tw, 26, 13, low ? -14020844 : K18.a(-15395813, accent, 0.25f), low ? -45730 : K18.a(-13356484, accent, 0.3f));
+            K18.b(g, time, 300.0f - (float)tw / 2.0f - 10.0f, 27.0f, 13.0f, low ? -45730 : -1, K18.c);
+        }
+        if (a.totalWorth() > 0L) {
+            String worth = "Worth " + K15.a(a.totalWorth());
+            int ww = Math.round(K18.a(worth, 10.5f, K18.c) + 16.0f);
+            K18.a(g, Math.round(ix), 72, ww, 17, 8, K32.c());
+            K18.b(g, worth, ix + (float)ww / 2.0f, 80.5f, 10.5f, -1, K18.c);
+        }
+        if (!ended) {
+            float frac = a.progressLeft();
+            K18.a(g, 112, 94, 178, 4, 2, -14409172);
+            int fw = Math.round(178.0f * frac);
+            if (fw > 0) {
+                K18.a(g, 112, 94, Math.max(4, fw), 4, 2, low ? -45730 : accent);
+            }
+        }
+        K18.c(g, "Lethal Client", 294.0f, 99.0f, 8.5f, -9541000, K18.b);
+    }
+
+    private void billboard(GuiGraphicsExtractor g, Auctions.C66 a, float t, long secs, long now, boolean won, boolean low) {
+        int accent = K32.a();
+        int light = K32.d();
+        boolean ended = a.ended();
+        float sway = (float)Math.sin((double)t * 1.4) * 1.2f;
+        K18.a(g, 70, 84, 7, 22, 2, -13421773);
+        K18.a(g, 223, 84, 7, 22, 2, -13421773);
+        Matrix3x2fStack p = g.pose();
+        p.pushMatrix();
+        p.translate(150.0f, 44.0f);
+        p.rotate(sway * 0.01f);
+        p.translate(-150.0f, -44.0f);
+        int hb = low ? -45730 : accent;
+        K18.a(g, 6, 0, 288, 90, 12, K18.a(hb, 0.1f));
+        K18.a(g, 8, 2, 284, 86, 11, -267448811, K18.a(-14014925, accent, 0.5f));
+        K18.a(g, 8, 2, 284, 24, 11, K18.a(hb, ended ? 0.5f : 0.82f));
+        K18.a(g, 12, 25, 276, 2, K18.a(-1, 0.1f));
+        String head = won ? "AUCTION WON" : (ended ? "AUCTION ENDED" : "LIVE AUCTION");
+        if (!ended) {
+            float pulse = 0.4f + 0.6f * K15.a(t, 5.0f);
+            K18.a(g, 24.0f, 14.0f, 3.5f, K18.a(-1, pulse));
+            K18.a(g, head, 34.0f, 14.0f, 11.0f, -1, K18.c);
+            String time = Auctions.b(secs);
+            K18.c(g, time, 284.0f, 14.0f, 12.0f, -1, K18.c);
+        } else {
+            K18.a(g, head, 20.0f, 14.0f, 11.0f, -1, K18.c);
+        }
+        K18.a(g, 16, 34, 48, 48, 9, -15987951, -14014925);
+        this.itemBox(g, a, t, 40.0f, 58.0f, 1.9f);
+        if (a.quantity() > 1 && !a.hasSecondItem()) {
+            K18.c(g, "x" + a.quantity(), 62.0f, 78.0f, 9.0f, -1, K18.c);
+        }
+        float ix = 74.0f;
+        String title = a.hasBid() ? a.topBidder() : (ended ? "No winner" : "No bids yet");
+        K18.a(g, title, ix, 42.0f, 14.0f, -789515, K18.c);
+        String money;
+        int moneyCol;
+        if (ended && won) {
+            money = K15.a(a.topBid());
+            moneyCol = -12197750;
+        } else if (a.hasBid()) {
+            money = K15.a(a.topBid());
+            moneyCol = light;
+        } else if (a.minimumBid() > 0L) {
+            money = "Min " + K15.a(a.minimumBid());
+            moneyCol = light;
+        } else {
+            money = "Open bid";
+            moneyCol = -6513498;
+        }
+        K18.a(g, money, ix, 64.0f, 18.0f, moneyCol, K18.c);
+        if (a.totalWorth() > 0L) {
+            K18.c(g, "Worth " + K15.a(a.totalWorth()), 284.0f, 78.0f, 9.5f, -9541000, K18.b);
+        }
+        p.popMatrix();
     }
 
     private void a(GuiGraphicsExtractor g, long sinceEnd, long seed) {

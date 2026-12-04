@@ -117,6 +117,7 @@ public final class K9 {
     public static int winStreak = 0;
     public static int status = 0;
     public static String friends = "";
+    public static int auctionDisplay = 0;
     public static String starredShoes = "";
     public static String aG = "";
     public static String aH = "";
@@ -306,6 +307,7 @@ public final class K9 {
             winStreakOn = Boolean.parseBoolean(p.getProperty("winStreakOn", "false"));
             try { winStreak = Integer.parseInt(p.getProperty("winStreak", "0")); } catch (Exception ex) { winStreak = 0; }
             try { status = Integer.parseInt(p.getProperty("status", "0")); } catch (Exception ex) { status = 0; }
+            try { auctionDisplay = Integer.parseInt(p.getProperty("auctionDisplay", "0")); } catch (Exception ex) { auctionDisplay = 0; }
             friends = p.getProperty("friends", "");
             starredShoes = p.getProperty("starredShoes", "");
             aS = K9.a(K9.a(p.getProperty("sbScale"), 1.0f), 0.5f, 1.5f);
@@ -447,6 +449,7 @@ public final class K9 {
         p.setProperty("winStreakOn", Boolean.toString(winStreakOn));
         p.setProperty("winStreak", Integer.toString(winStreak));
         p.setProperty("status", Integer.toString(status));
+        p.setProperty("auctionDisplay", Integer.toString(auctionDisplay));
         p.setProperty("friends", friends);
         p.setProperty("starredShoes", starredShoes);
         p.setProperty("sbScale", Float.toString(aS));

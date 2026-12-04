@@ -1085,7 +1085,7 @@ extends Screen {
             return;
         }
         boolean busy = Auctions.d() != null;
-        int ry = 96, rh = 54, gap = 4, max = 7, shown = 0;
+        int ry = 96, rh = 54, gap = 4, max = 6, shown = 0;
         for (Auctions.C66 a : recent) {
             if (shown >= max) break;
             boolean live = !a.ended();
@@ -1130,6 +1130,23 @@ extends Screen {
         }
         if (recent.size() > max) {
             K18.b(g, "+" + (recent.size() - max) + " older", (float)(fx + fw / 2), (float)(ry + 8), 9.0f, -8156275, K18.a);
+        }
+        K18.a(g, (float)(fx + 12), 466.0f, 3.0f, this.ak);
+        K18.a(g, "Auction display", (float)(fx + 21), 466.0f, 10.0f, -789515, K18.c);
+        String[] st = new String[]{"Classic", "Case", "Sign"};
+        int segGap = 4;
+        int segW = (fw - 14 - segGap * 2) / 3;
+        int py = 478;
+        for (int si = 0; si < 3; ++si) {
+            int sx = fx + 7 + si * (segW + segGap);
+            boolean on = K9.auctionDisplay == si;
+            K18.a(g, sx, py, segW, 22, 6, on ? this.al : this.a(-15724264), on ? this.ak : -15002078);
+            K18.b(g, st[si], (float)sx + (float)segW / 2.0f, (float)py + 11.0f, 9.5f, on ? this.am : -8156275, K18.c);
+            int fi = si;
+            this.a(sx, py, segW, 22, () -> {
+                K9.auctionDisplay = fi;
+                K9.b();
+            });
         }
     }
 
