@@ -69,6 +69,9 @@ implements HudElement {
         if (!K37.b() || net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof K19) {
             return;
         }
+        if (K9.auctionDisplay != 0) {
+            return;
+        }
         Auctions.C66 a = Auctions.c();
         if (a != null) {
             float k;
