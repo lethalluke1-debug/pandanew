@@ -53,6 +53,15 @@ import com.lethalauction.m.K37;
 import com.lethalauction.m.K38;
 import com.lethalauction.m.K51;
 import com.lethalauction.m.K9;
+import com.lethalauction.m.K32;
+import com.lethalauction.auction.Auctions;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemDisplayContext;
+import org.joml.Quaternionf;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -883,6 +892,156 @@ public final class K12 {
                 u.a(ctx.submitNodeCollector());
             }
             catch (Throwable throwable) {}
+        }
+    }
+
+    // ===== In-world auction display (Showcase / Billboard) =====
+    public static void auc(LevelRenderContext ctx) {
+        try {
+            int style = K9.auctionDisplay;
+            if (style == 0) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return;
+            Auctions.C66 a = Auctions.d();
+            if (a == null || a.item() == null || a.item().isEmpty()) return;
+            long now = System.currentTimeMillis();
+            float t = (float)(now % 100000L) / 1000.0f;
+            float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            Vec3 ppos = mc.player.getPosition(pt);
+            Vec3 cam = mc.gameRenderer.mainCamera().position();
+            Quaternionf face = mc.gameRenderer.mainCamera().rotation();
+            float bob = (float)Math.sin((double)t * 1.6) * 0.045f;
+            double baseY = ppos.y + (mc.player.isCrouching() ? 2.1 : 2.45) + (double)bob;
+            double dx = ppos.x - cam.x;
+            double dy = baseY - cam.y;
+            double dz = ppos.z - cam.z;
+            SubmitNodeCollector col = ctx.submitNodeCollector();
+            Font font = mc.font;
+            PoseStack ps = ctx.poseStack();
+            ps.pushPose();
+            ps.translate((float)dx, (float)dy, (float)dz);
+            if (style == 1) {
+                K12.aucShowcase(col, ps, mc, font, a, t, face);
+            } else {
+                ps.pushPose();
+                ps.mulPose((Quaternionfc)face);
+                K12.aucBillboard(col, ps, mc, font, a);
+                ps.popPose();
+            }
+            ps.popPose();
+        }
+        catch (Throwable throwable) {
+            // never break world render
+        }
+        finally {
+            try {
+                u.a(ctx.submitNodeCollector());
+            }
+            catch (Throwable throwable) {}
+        }
+    }
+
+    private static int aucAcc() {
+        return K32.a() & 0xFFFFFF;
+    }
+
+    private static void aucItem(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Auctions.C66 a, ItemDisplayContext ctxt) {
+        try {
+            ItemStackRenderState st = new ItemStackRenderState();
+            mc.getItemModelResolver().updateForTopItem(st, a.item(), ctxt, mc.level, mc.player, 0);
+            if (!st.isEmpty()) {
+                st.submit(ps, col, 0xF000F0, OverlayTexture.NO_OVERLAY, 0);
+            }
+        }
+        catch (Throwable throwable) {}
+    }
+
+    private static void aucLine(SubmitNodeCollector col, PoseStack ps, Font font, float tx, float ty, float px, String s, int argb) {
+        if (s == null || s.isEmpty()) return;
+        FormattedCharSequence seq = Component.literal((String)s).getVisualOrderText();
+        float w = font.width(seq);
+        ps.pushPose();
+        ps.translate(tx, ty, 0.012f);
+        ps.scale(-px, -px, px);
+        col.submitText(ps, -w / 2.0f, -4.0f, seq, false, Font.DisplayMode.NORMAL, 0xF000F0, argb, 0, 0);
+        ps.popPose();
+    }
+
+    private static String aucMoney(Auctions.C66 a) {
+        if (a.hasBid()) return Auctions.a(a.topBid());
+        if (a.minimumBid() > 0L) return "Min " + Auctions.a(a.minimumBid());
+        return "No bids yet";
+    }
+
+    private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, Auctions.C66 a, float t, Quaternionf face) {
+        int acc = K12.aucAcc();
+        int dark = 0x15121C;
+        int rim = 0x0C0A12;
+        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
+        VertexConsumer prop = u.a(RenderTypes.entityCutout((Identifier)K10.a));
+        // base platform + trims
+        K12.a(prop, m, -0.42f, 0.0f, -0.42f, 0.42f, 0.07f, 0.42f, rim);
+        K12.a(prop, m, -0.38f, 0.07f, -0.38f, 0.38f, 0.12f, 0.38f, dark);
+        K12.a(prop, m, -0.4f, 0.12f, -0.4f, 0.4f, 0.15f, 0.4f, acc);
+        // pedestal column
+        K12.a(prop, m, -0.12f, 0.15f, -0.12f, 0.12f, 0.5f, 0.12f, dark);
+        K12.a(prop, m, -0.2f, 0.5f, -0.2f, 0.2f, 0.56f, 0.2f, acc);
+        // glass case frame: 4 corner posts
+        float cp = 0.3f, ct = 0.025f, top = 1.34f;
+        K12.a(prop, m, cp - ct, 0.56f, cp - ct, cp + ct, top, cp + ct, acc);
+        K12.a(prop, m, -cp - ct, 0.56f, cp - ct, -cp + ct, top, cp + ct, acc);
+        K12.a(prop, m, cp - ct, 0.56f, -cp - ct, cp + ct, top, -cp + ct, acc);
+        K12.a(prop, m, -cp - ct, 0.56f, -cp - ct, -cp + ct, top, -cp + ct, acc);
+        // top ring
+        K12.a(prop, m, -cp - ct, top - ct, -cp - ct, cp + ct, top + ct, cp + ct, acc);
+        K12.a(prop, m, -0.22f, top, -0.22f, 0.22f, top + 0.06f, 0.22f, acc);
+        // floating item, spinning
+        ps.pushPose();
+        ps.translate(0.0f, 0.92f, 0.0f);
+        ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
+        ps.scale(0.62f, 0.62f, 0.62f);
+        K12.aucItem(col, ps, mc, a, ItemDisplayContext.GROUND);
+        ps.popPose();
+        // text above, facing camera
+        ps.pushPose();
+        ps.translate(0.0f, 1.56f, 0.0f);
+        ps.mulPose((Quaternionfc)face);
+        K12.aucLine(col, ps, font, 0.0f, 0.0f, 0.021f, a.title(), 0xFFFFFFFF);
+        K12.aucLine(col, ps, font, 0.0f, -0.17f, 0.024f, K12.aucMoney(a), 0xFF000000 | acc);
+        if (!a.ended()) {
+            K12.aucLine(col, ps, font, 0.0f, -0.33f, 0.018f, Auctions.b(a.secondsLeft()), 0xFFC8C8D4);
+        }
+        ps.popPose();
+    }
+
+    private static void aucBillboard(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, Auctions.C66 a) {
+        int acc = K12.aucAcc();
+        int dark = 0x15121C;
+        int rim = 0x0A0812;
+        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
+        VertexConsumer prop = u.a(RenderTypes.entityCutout((Identifier)K10.a));
+        // back panel + frame
+        K12.a(prop, m, -0.98f, -0.46f, -0.015f, 0.98f, 0.46f, 0.015f, rim);
+        K12.a(prop, m, -0.95f, -0.43f, 0.015f, 0.95f, 0.43f, 0.03f, dark);
+        // accent frame edges
+        K12.a(prop, m, -0.98f, 0.43f, 0.02f, 0.98f, 0.46f, 0.035f, acc);
+        K12.a(prop, m, -0.98f, -0.46f, 0.02f, 0.98f, -0.43f, 0.035f, acc);
+        K12.a(prop, m, -0.98f, -0.46f, 0.02f, -0.95f, 0.46f, 0.035f, acc);
+        K12.a(prop, m, 0.95f, -0.46f, 0.02f, 0.98f, 0.46f, 0.035f, acc);
+        // header bar
+        K12.a(prop, m, -0.95f, 0.26f, 0.03f, 0.95f, 0.43f, 0.04f, acc);
+        // item on the left
+        ps.pushPose();
+        ps.translate(-0.56f, -0.05f, 0.08f);
+        ps.scale(0.52f, 0.52f, 0.52f);
+        K12.aucItem(col, ps, mc, a, ItemDisplayContext.FIXED);
+        ps.popPose();
+        // text
+        K12.aucLine(col, ps, font, 0.0f, 0.325f, 0.016f, a.ended() ? "AUCTION ENDED" : "LIVE AUCTION", 0xFF000000 | (a.ended() ? 0x999999 : 0xFFFFFF));
+        K12.aucLine(col, ps, font, 0.26f, 0.1f, 0.016f, a.title(), 0xFFFFFFFF);
+        K12.aucLine(col, ps, font, 0.26f, -0.08f, 0.03f, K12.aucMoney(a), 0xFF000000 | acc);
+        if (!a.ended()) {
+            K12.aucLine(col, ps, font, 0.26f, -0.3f, 0.02f, "⏱ " + Auctions.b(a.secondsLeft()), 0xFFC8C8D4);
         }
     }
 
