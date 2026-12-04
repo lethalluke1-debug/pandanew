@@ -146,7 +146,7 @@ extends Screen {
     static final int L = 1027;
     static final int M = 508;
     private static C82 N = K20.b();
-    private C82 O = C82.HOME;
+    private C82 O = N;
     private final float[] P = new float[C82.values().length];
     private final float[] Q = new float[C82.values().length];
     private final float[] R = new float[C82.values().length];
