@@ -160,7 +160,7 @@ public final class K9 {
                 return;
             }
             try {
-                b = Integer.parseInt(p.getProperty("preset", Integer.toString(2)));
+                b = Integer.parseInt(p.getProperty("preset", Integer.toString(6)));
                 if (b < 0) {
                     b = 2;
                 }

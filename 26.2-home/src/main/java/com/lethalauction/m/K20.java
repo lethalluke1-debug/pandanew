@@ -603,26 +603,31 @@ extends Screen {
     private void a(GuiGraphicsExtractor g, float mx, float my) {
         K18.a(g, 8, 7, 240, 503, 16, 0xFF0C0A0F);
         K18.a(g, 226, 16, 1, 484, 0xFF2A2630);
-        int acc = 0xFFCE43D6;
         String pname = K20.g();
         // ---- logo ----
         K18.a(g, LOGO, 24, 25, 40, 40, 128, 128, this.a(-1));
         K18.a(g, "Lethal Client", 74.0f, 41.0f, 12.5f, 0xFFF0F0F5, K18.c);
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
-        // ---- Home ----
-        C82[] nav = {C82.HOME, C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.CROSSHAIR, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.ROOM, C82.FRIENDS, C82.SETTINGS};
-        int[] navIc = {60081, 61328, 60394, 61940, 60161, 61082, 60237, 60156, 61929, 60478, 60022, 61201, 60022, 60237, 60237, 60192};
-        int ty = 96;
-        for (int i = 0; i < nav.length; ++i) {
-            int badge = -1;
-            if (nav[i] == C82.FRIENDS) {
-                int fo = this.onlineFriendCount();
-                badge = fo > 0 ? fo : -1;
-            }
-            this.navRow(g, nav[i].label, navIc[i], badge, ty, nav[i], mx, my);
+        // ---- Home (own section) ----
+        this.navRow(g, "Home", 60081, K22.a, -1, 104, C82.HOME, mx, my);
+        // ---- MODULES ----
+        K18.a(g, "MODULES", 26.0f, 134.0f, 12.5f, 0xFF6C6C7A, K18.a);
+        C82[] mods = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY};
+        int[] modsIc = {61328, 61940, 60161, 61082, 60426, 60156, 61929, 60224, 61201, 60022};
+        Identifier[] modsFt = {K18.f, K22.a, K18.f, K18.f, K22.a, K18.f, K22.a, K18.f, K18.f, K22.a};
+        int ty = 156;
+        for (int i = 0; i < mods.length; ++i) {
+            this.navRow(g, mods[i].label, modsIc[i], modsFt[i], -1, ty, mods[i], mx, my);
             ty += 22;
         }
+        // ---- CLIENT ----
+        K18.a(g, "CLIENT", 26.0f, (float)(ty + 6), 12.5f, 0xFF6C6C7A, K18.a);
+        ty += 28;
+        int fo = this.onlineFriendCount();
+        this.navRow(g, "Friends", 60402, K18.f, fo > 0 ? fo : -1, ty, C82.FRIENDS, mx, my);
+        ty += 22;
+        this.navRow(g, "Settings", 60192, K18.f, -1, ty, C82.SETTINGS, mx, my);
         // ---- profile ----
         K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
         K18.a(g, 20, 449, 192, 50, 10, 0xFF15151C, 0xFF24242E);
@@ -704,7 +709,7 @@ extends Screen {
 
     private int renderFriendsTab(GuiGraphicsExtractor g, int t) {
         int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
-        int accent = 0xFFCE43D6;
+        int accent = this.ak;
         int cardFill = 0xFF16161D, cardBorder = 0xFF272730;
         java.util.List<String> list = K20.friendList();
         int online = 0;
@@ -748,8 +753,8 @@ extends Screen {
         return ly + list.size() * (rh + 10) + 20;
     }
 
-    private void navRow(GuiGraphicsExtractor g, String label, int icon, int badge, int ty, C82 tab, float mx, float my) {
-        int acc = 0xFFCE43D6;
+    private void navRow(GuiGraphicsExtractor g, String label, int icon, Identifier iconFont, int badge, int ty, C82 tab, float mx, float my) {
+        int acc = this.ak;
         boolean active = tab != null && this.O == tab;
         boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
         if (active) {
@@ -763,7 +768,7 @@ extends Screen {
         }
         int ic = active ? acc : 0xFF8C8C9A;
         int tc = active ? 0xFFF5F5FA : 0xFFAFAFBC;
-        K18.a(g, icon, 47.0f, (float)ty, 19.0f, ic);
+        K18.b(g, new String(Character.toChars(icon)), 47.0f, (float)ty, 18.0f, ic, iconFont);
         K18.a(g, label, 72.0f, (float)ty, 13.0f, tc, active ? K18.c : K18.b);
         if (badge >= 0) {
             String bs = Integer.toString(badge);
@@ -2206,7 +2211,7 @@ extends Screen {
     }
 
     private int renderHomeTab(GuiGraphicsExtractor g, int t) {
-        int accent = 0xFFCE43D6;
+        int accent = this.ak;
         int cardFill = 0xFF16161D;
         int cardBorder = 0xFF272730;
         int fg = 0xFFF0F0F5, muted = 0xFF8C8C9A, faint = 0xFF5E5E6B;
@@ -2219,7 +2224,7 @@ extends Screen {
         K18.a(g, greet + ", " + name, 241.0f, (float)(t + 78), 20.0f, fg, K18.d);
         K18.a(g, "Everything at a glance", 241.0f, (float)(t + 99), 11.0f, muted, K18.a);
         float sw = K18.a("Search for a module", 10.5f, K18.a);
-        K18.a(g, 60161, 1006.0f - sw - 16.0f, (float)(t + 81), 11.0f, faint);
+        K18.a(g, 60188, 1006.0f - sw - 16.0f, (float)(t + 81), 11.0f, faint);
         K18.c(g, "Search for a module", 1006.0f, (float)(t + 81), 10.5f, faint, K18.a);
 
         // ---- hero ----
@@ -2255,14 +2260,15 @@ extends Screen {
         K18.b(g, "18", rcx, rcy - 2.0f, 28.0f, fg, K18.c);
         K18.b(g, "of 51 active", rcx, rcy + 18.0f, 8.0f, muted, K18.a);
         String[] mods = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
-        int[] mic = {61328, 60394, 60161, 60237, 60022, 60081, 61082};
+        int[] mic = {61746, 60546, 60058, 60237, 60022, 60041, 60426};
+        Identifier[] micF = {K18.f, K18.f, K18.f, K22.a, K22.a, K18.f, K22.a};
         String[] mfr = {"7", "1/2", "", "0/3", "0/3", "15/23", "0/6"};
         float[] mbar = {0.5f, 0.5f, 0.1f, 0.0f, 0.0f, 0.65f, 0.0f};
         int gx0 = mx + 168, gcolW = 196, gy0 = my + 54, grh = 50;
         for (int i = 0; i < mods.length; ++i) {
             int col = i % 3, row = i / 3;
             int bx = gx0 + col * gcolW, by = gy0 + row * grh;
-            K18.a(g, mic[i], (float)(bx + 8), (float)(by), 13.0f, accent);
+            K18.b(g, new String(Character.toChars(mic[i])), (float)(bx + 8), (float)(by), 13.0f, accent, micF[i]);
             K18.a(g, mods[i], (float)(bx + 26), (float)(by - 5), 12.0f, fg, K18.b);
             if (!mfr[i].isEmpty()) K18.c(g, mfr[i], (float)(bx + gcolW - 18), (float)(by - 5), 9.5f, muted, K18.a);
             K18.a(g, bx + 26, by + 9, gcolW - 48, 3, 2, 0xFF2A2A36);
