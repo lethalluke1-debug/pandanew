@@ -611,23 +611,18 @@ extends Screen {
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
         // ---- Home ----
-        this.navRow(g, "Home", 60081, -1, 104, C82.HOME, mx, my);
-        // ---- MODULES ----
-        K18.a(g, "MODULES", 26.0f, 126.0f, 12.5f, 0xFF6C6C7A, K18.a);
-        String[] ml = {"Combat", "Movement", "Visuals", "Player", "World", "HUD", "Skin"};
-        int[] mi = {61328, 60394, 60161, 60237, 60022, 61201, 61082};
-        int[] mb = {-1, 1, 1, -1, -1, 15, -1};
-        C82[] mt = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.SKY, C82.STATS, C82.COSMETICS};
-        int ty = 148;
-        for (int i = 0; i < ml.length; ++i) {
-            this.navRow(g, ml[i], mi[i], mb[i], ty, mt[i], mx, my);
-            ty += 24;
+        C82[] nav = {C82.HOME, C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.CROSSHAIR, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.ROOM, C82.FRIENDS, C82.SETTINGS};
+        int[] navIc = {60081, 61328, 60394, 61940, 60161, 61082, 60237, 60156, 61929, 60478, 60022, 61201, 60022, 60237, 60237, 60192};
+        int ty = 96;
+        for (int i = 0; i < nav.length; ++i) {
+            int badge = -1;
+            if (nav[i] == C82.FRIENDS) {
+                int fo = this.onlineFriendCount();
+                badge = fo > 0 ? fo : -1;
+            }
+            this.navRow(g, nav[i].label, navIc[i], badge, ty, nav[i], mx, my);
+            ty += 22;
         }
-        // ---- CLIENT ----
-        K18.a(g, "CLIENT", 26.0f, 316.0f, 12.5f, 0xFF6C6C7A, K18.a);
-        int fob = this.onlineFriendCount();
-        this.navRow(g, "Friends", 60237, fob > 0 ? fob : -1, 338, C82.FRIENDS, mx, my);
-        this.navRow(g, "Settings", 60192, -1, 362, C82.SETTINGS, mx, my);
         // ---- profile ----
         K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
         K18.a(g, 20, 449, 192, 50, 10, 0xFF15151C, 0xFF24242E);
@@ -2250,9 +2245,9 @@ extends Screen {
         K18.a(g, "FPS", (float)(hx + hw - 60), (float)(hy + 30), 9.5f, muted, K18.a);
         this.drawFpsGraph(g, hx + hw - 186, hy + 58, 162.0f, 30.0f, 0xFFEAEAFF, 0x1AB0C4FF);
 
-        // ==== row 2: MODULES + ACTIVE ====
+        // ==== row 2: MODULES ====
         int my = hy + hh + 14;
-        int mx = 241, mw = 490, mh = 210;
+        int mx = 241, mw = 765, mh = 210;
         K18.a(g, mx, my, mw, mh, 14, cardFill, cardBorder);
         K18.a(g, "MODULES", (float)(mx + 18), (float)(my + 22), 11.0f, muted, K18.a);
         float rcx = mx + 80, rcy = my + 118, rr = 46.0f;
@@ -2263,29 +2258,15 @@ extends Screen {
         int[] mic = {61328, 60394, 60161, 60237, 60022, 60081, 61082};
         String[] mfr = {"7", "1/2", "", "0/3", "0/3", "15/23", "0/6"};
         float[] mbar = {0.5f, 0.5f, 0.1f, 0.0f, 0.0f, 0.65f, 0.0f};
-        int gx0 = mx + 152, gcolW = 168, gy0 = my + 48, grh = 38;
+        int gx0 = mx + 168, gcolW = 196, gy0 = my + 54, grh = 50;
         for (int i = 0; i < mods.length; ++i) {
-            int col = i % 2, row = i / 2;
+            int col = i % 3, row = i / 3;
             int bx = gx0 + col * gcolW, by = gy0 + row * grh;
             K18.a(g, mic[i], (float)(bx + 8), (float)(by), 13.0f, accent);
             K18.a(g, mods[i], (float)(bx + 26), (float)(by - 5), 12.0f, fg, K18.b);
-            if (!mfr[i].isEmpty()) K18.c(g, mfr[i], (float)(bx + gcolW - 14), (float)(by - 5), 9.5f, muted, K18.a);
-            K18.a(g, bx + 26, by + 9, gcolW - 44, 3, 2, 0xFF2A2A36);
-            if (mbar[i] > 0.0f) K18.a(g, bx + 26, by + 9, Math.max(3, Math.round((float)(gcolW - 44) * mbar[i])), 3, 2, accent);
-        }
-
-        int ax = mx + mw + 14, aw = 261, ah = 210;
-        K18.a(g, ax, my, aw, ah, 14, cardFill, cardBorder);
-        K18.a(g, "ACTIVE", (float)(ax + 18), (float)(my + 22), 11.0f, muted, K18.a);
-        K18.c(g, "18", (float)(ax + aw - 18), (float)(my + 22), 11.0f, muted, K18.b);
-        String[] al = {"Clean Movement", "Clouds", "FPS", "Ping", "CPS"};
-        int[] aic = {60394, 60022, 60081, 60161, 61328};
-        for (int i = 0; i < al.length; ++i) {
-            int ry0 = my + 56 + i * 29;
-            K18.a(g, aic[i], (float)(ax + 24), (float)ry0, 11.0f, muted);
-            K18.a(g, al[i], (float)(ax + 42), (float)ry0, 11.5f, fg, K18.b);
-            K18.a(g, ax + aw - 56, ry0 - 8, 32, 16, 8, accent);
-            K18.a(g, (float)(ax + aw - 56 + 24), (float)ry0, 6.0f, -1);
+            if (!mfr[i].isEmpty()) K18.c(g, mfr[i], (float)(bx + gcolW - 18), (float)(by - 5), 9.5f, muted, K18.a);
+            K18.a(g, bx + 26, by + 9, gcolW - 48, 3, 2, 0xFF2A2A36);
+            if (mbar[i] > 0.0f) K18.a(g, bx + 26, by + 9, Math.max(3, Math.round((float)(gcolW - 48) * mbar[i])), 3, 2, accent);
         }
 
         // ==== row 3: CONFIG PROFILE + FRIENDS + HUD ====
