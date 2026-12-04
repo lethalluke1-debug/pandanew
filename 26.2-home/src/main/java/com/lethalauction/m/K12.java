@@ -918,16 +918,10 @@ public final class K12 {
             SubmitNodeCollector col = ctx.submitNodeCollector();
             Font font = mc.font;
             PoseStack ps = ctx.poseStack();
+            if (style != 1) return;
             ps.pushPose();
             ps.translate((float)dx, (float)dy, (float)dz);
-            if (style == 1) {
-                K12.aucShowcase(col, ps, mc, font, a, t, face);
-            } else {
-                ps.pushPose();
-                ps.mulPose((Quaternionfc)face);
-                K12.aucBillboard(col, ps, mc, font, a);
-                ps.popPose();
-            }
+            K12.aucShowcase(col, ps, mc, font, a, t, face);
             ps.popPose();
         }
         catch (Throwable throwable) {
@@ -1012,37 +1006,6 @@ public final class K12 {
             K12.aucLine(col, ps, font, 0.0f, -0.33f, 0.018f, Auctions.b(a.secondsLeft()), 0xFFC8C8D4);
         }
         ps.popPose();
-    }
-
-    private static void aucBillboard(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, Auctions.C66 a) {
-        int acc = K12.aucAcc();
-        int dark = 0x15121C;
-        int rim = 0x0A0812;
-        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
-        VertexConsumer prop = u.a(RenderTypes.entityCutout((Identifier)K10.a));
-        // back panel + frame
-        K12.a(prop, m, -0.98f, -0.46f, -0.015f, 0.98f, 0.46f, 0.015f, rim);
-        K12.a(prop, m, -0.95f, -0.43f, 0.015f, 0.95f, 0.43f, 0.03f, dark);
-        // accent frame edges
-        K12.a(prop, m, -0.98f, 0.43f, 0.02f, 0.98f, 0.46f, 0.035f, acc);
-        K12.a(prop, m, -0.98f, -0.46f, 0.02f, 0.98f, -0.43f, 0.035f, acc);
-        K12.a(prop, m, -0.98f, -0.46f, 0.02f, -0.95f, 0.46f, 0.035f, acc);
-        K12.a(prop, m, 0.95f, -0.46f, 0.02f, 0.98f, 0.46f, 0.035f, acc);
-        // header bar
-        K12.a(prop, m, -0.95f, 0.26f, 0.03f, 0.95f, 0.43f, 0.04f, acc);
-        // item on the left
-        ps.pushPose();
-        ps.translate(-0.56f, -0.05f, 0.08f);
-        ps.scale(0.52f, 0.52f, 0.52f);
-        K12.aucItem(col, ps, mc, a, ItemDisplayContext.FIXED);
-        ps.popPose();
-        // text
-        K12.aucLine(col, ps, font, 0.0f, 0.325f, 0.016f, a.ended() ? "AUCTION ENDED" : "LIVE AUCTION", 0xFF000000 | (a.ended() ? 0x999999 : 0xFFFFFF));
-        K12.aucLine(col, ps, font, 0.26f, 0.1f, 0.016f, a.title(), 0xFFFFFFFF);
-        K12.aucLine(col, ps, font, 0.26f, -0.08f, 0.03f, K12.aucMoney(a), 0xFF000000 | acc);
-        if (!a.ended()) {
-            K12.aucLine(col, ps, font, 0.26f, -0.3f, 0.02f, "⏱ " + Auctions.b(a.secondsLeft()), 0xFFC8C8D4);
-        }
     }
 
     // ===== Worn shoes on the plushie's feet =====

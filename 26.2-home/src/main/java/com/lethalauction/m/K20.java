@@ -937,10 +937,7 @@ extends Screen {
         if (!hovered.isEmpty()) {
             g.setTooltipForNextFrame(this.font, hovered.getHoverName(), this.aX, this.aY);
         }
-        Matrix3x2fStack fpose = g.pose();
-        fpose.pushMatrix();
-        fpose.translate(-175.0f, 0.0f);
-        this.ox = -175;
+        this.renderDisplayPicker(g);
         K18.a(g, 652, 58, 361, 82, 12, cardFill, cardBorder);
         if (!this.aJ) {
             K18.a(g, 664, 69, 60, 60, 10, this.a(-15987951));
@@ -974,14 +971,6 @@ extends Screen {
                 this.aL = ItemStack.EMPTY;
                 this.aK = 0;
             });
-        }
-        this.b(g);
-        if (this.aI) {
-            int rr = this.b(g, t);
-            this.ox = 0;
-            fpose.popMatrix();
-            this.renderAuctionFeed(g);
-            return rr;
         }
         long bid = Auctions.e(this.ax.b);
         int qty = K20.b(this.ay.b);
@@ -1020,7 +1009,7 @@ extends Screen {
         Object hint = null;
         int hintColor = -5001030;
         if (System.currentTimeMillis() < this.aZ) {
-            hint = "Auction started — see the feed →";
+            hint = "Auction started!";
             hintColor = this.am;
         } else if (System.currentTimeMillis() < this.ba) {
             hint = "Auction cancelled.";
@@ -1033,10 +1022,10 @@ extends Screen {
             hint = "Total worth: " + Auctions.a(total);
         }
         if (hint != null) {
-            K18.b(g, (String)hint, 832.5f, 409.0f, 12.0f, hintColor, K18.b);
+            K18.b(g, (String)hint, 832.5f, 402.0f, 12.0f, hintColor, K18.b);
         }
         if (ready) {
-            this.a(g, 652, 420, 361, 32, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            this.a(g, 652, 412, 361, 30, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
                 if (this.aJ) {
                     Auctions.a(this.aQ, qty, each, this.aL, qty2, each2, bid, secs, this.aB.b.trim());
                 } else {
@@ -1047,106 +1036,66 @@ extends Screen {
                 this.k();
             });
         } else {
-            K18.a(g, 652, 420, 361, 32, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Start Auction", 832.5f, 436.5f, 12.5f, -10593178, K18.c);
+            K18.a(g, 652, 412, 361, 30, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Start Auction", 832.5f, 427.0f, 12.5f, -10593178, K18.c);
         }
         Auctions.C66 running = Auctions.d();
+        List<Auctions.C66> hist = Auctions.f();
+        boolean canRedo = running == null && !hist.isEmpty();
+        if (canRedo) {
+            Auctions.C66 last = hist.get(0);
+            this.a(g, 652, 446, 361, 30, "Redo Last Auction", this.a(-15395813), K18.a(-13356484, this.ak, 0.4f), -789515, () -> Auctions.a(last));
+        } else {
+            K18.a(g, 652, 446, 361, 30, 6, this.a(-15395813), -14474966);
+            K18.b(g, running != null ? "Auction in progress" : "Redo Last Auction", 832.5f, 461.0f, 12.0f, -10593178, K18.c);
+        }
         if (running != null) {
-            this.a(g, 652, 462, 361, 32, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
+            this.a(g, 652, 480, 361, 28, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
                 running.cancel();
                 this.ba = System.currentTimeMillis() + 3000L;
                 this.aZ = 0L;
             });
         } else {
-            this.a(g, 652, 462, 361, 32, "Cancel", this.a(-15395813), -13356484, -789515, this::k);
+            this.a(g, 652, 480, 361, 28, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
         }
-        this.ox = 0;
-        fpose.popMatrix();
-        this.renderAuctionFeed(g);
         return t + 452;
     }
 
-    private void renderAuctionFeed(GuiGraphicsExtractor g) {
-        int fx = 850, fw = 163;
+    private void renderDisplayPicker(GuiGraphicsExtractor g) {
+        if (K9.auctionDisplay > 1) {
+            K9.auctionDisplay = 0;
+        }
+        int fx = 477, fw = 160;
         int cardFill = this.a(this.a(-15462119, 0.07f));
         int cardBorder = this.a(-14804444, 0.12f);
-        List<Auctions.C66> recent = Auctions.f();
         K18.a(g, fx, 58, fw, 447, 12, cardFill, cardBorder);
         K18.a(g, (float)(fx + 12), 76.0f, 3.5f, this.ak);
-        K18.a(g, "Your auctions", (float)(fx + 21), 76.0f, 12.0f, -789515, K18.c);
-        if (!recent.isEmpty()) {
-            float cw = K18.a("Clear", 9.5f, K18.b);
-            K18.c(g, "Clear", (float)(fx + fw - 12), 76.0f, 9.5f, -8156275, K18.b);
-            this.a(fx + fw - 12 - Math.round(cw) - 4, 68, Math.round(cw) + 8, 16, Auctions::g);
-        }
-        if (recent.isEmpty()) {
-            K18.b(g, "No auctions yet", (float)(fx + fw / 2), 160.0f, 11.0f, -789515, K18.c);
-            K18.b(g, "Start one on the left", (float)(fx + fw / 2), 178.0f, 9.0f, -8156275, K18.a);
-            return;
-        }
-        boolean busy = Auctions.d() != null;
-        int ry = 96, rh = 54, gap = 4, max = 6, shown = 0;
-        for (Auctions.C66 a : recent) {
-            if (shown >= max) break;
-            boolean live = !a.ended();
-            K18.a(g, fx + 7, ry, fw - 14, rh, 9, this.a(-15724264), -15002078);
-            if (live) {
-                K18.a(g, fx + 8, ry + 10, 3, rh - 20, 1, this.ak);
+        K18.a(g, "Display", (float)(fx + 21), 76.0f, 13.0f, -789515, K18.c);
+        K18.a(g, "How your auction shows", (float)(fx + 14), 97.0f, 10.0f, -8156275, K18.a);
+        String[] names = new String[]{"Original", "Showcase"};
+        String[] subs = new String[]{"On-screen ticker", "Glass case in the world"};
+        int ox0 = fx + 12, ow = fw - 24, oy = 118, oh = 66, og = 10;
+        for (int i = 0; i < 2; ++i) {
+            int oyy = oy + i * (oh + og);
+            boolean on = K9.auctionDisplay == i;
+            K18.a(g, ox0, oyy, ow, oh, 10, on ? this.a(-15330020, 0.25f) : this.a(-15724264), on ? this.ak : -15002078);
+            if (on) {
+                K18.a(g, ox0 + 7, oyy + 12, 3, oh - 24, 1, this.ak);
             }
-            K18.a(g, fx + 16, ry + 9, 32, 32, 7, this.a(-15987951));
-            Matrix3x2fStack pose = g.pose();
-            pose.pushMatrix();
-            pose.translate((float)(fx + 22), (float)(ry + 15));
-            pose.scale(1.3f);
-            g.item(a.item(), 0, 0);
-            pose.popMatrix();
-            String name = K20.a(a.title(), (float)(fw - 62), 11.0f, K18.c);
-            K18.a(g, name, (float)(fx + 54), (float)(ry + 17), 11.0f, -789515, K18.c);
-            int statusColor;
-            String status;
-            if (live) {
-                status = Auctions.c(a.secondsLeft());
-                statusColor = this.am;
-            } else if (a.cancelled()) {
-                status = "Cancelled";
-                statusColor = -30059;
-            } else if (a.hasBid()) {
-                status = "Sold " + Auctions.a(a.topBid());
-                statusColor = -12197750;
-            } else {
-                status = "Ended";
-                statusColor = -6513498;
-            }
-            String qty = a.hasSecondItem() ? "x" + a.quantity() + "+x" + a.quantity2() : "x" + a.quantity();
-            K18.a(g, K20.a(qty + "  ·  " + status, (float)(fw - 90), 9.0f, K18.a), (float)(fx + 54), (float)(ry + 33), 9.0f, statusColor, K18.a);
-            if (!live && !busy) {
-                K18.a(g, fx + fw - 34, ry + 16, 22, 22, 6, this.al);
-                K18.a(g, 60181, (float)(fx + fw - 23), (float)(ry + 27), 11.0f, this.am);
-                Auctions.C66 fa = a;
-                this.a(fx + fw - 34, ry + 16, 22, 22, () -> Auctions.a(fa));
-            }
-            ry += rh + gap;
-            ++shown;
-        }
-        if (recent.size() > max) {
-            K18.b(g, "+" + (recent.size() - max) + " older", (float)(fx + fw / 2), (float)(ry + 8), 9.0f, -8156275, K18.a);
-        }
-        K18.a(g, (float)(fx + 12), 466.0f, 3.0f, this.ak);
-        K18.a(g, "Auction display", (float)(fx + 21), 466.0f, 10.0f, -789515, K18.c);
-        String[] st = new String[]{"Classic", "Case", "Sign"};
-        int segGap = 4;
-        int segW = (fw - 14 - segGap * 2) / 3;
-        int py = 478;
-        for (int si = 0; si < 3; ++si) {
-            int sx = fx + 7 + si * (segW + segGap);
-            boolean on = K9.auctionDisplay == si;
-            K18.a(g, sx, py, segW, 22, 6, on ? this.al : this.a(-15724264), on ? this.ak : -15002078);
-            K18.b(g, st[si], (float)sx + (float)segW / 2.0f, (float)py + 11.0f, 9.5f, on ? this.am : -8156275, K18.c);
-            int fi = si;
-            this.a(sx, py, segW, 22, () -> {
+            K18.a(g, names[i], (float)(ox0 + 16), (float)(oyy + 25), 13.5f, on ? -1 : -789515, K18.c);
+            K18.a(g, K20.a(subs[i], (float)(ow - 24), 9.5f, K18.a), (float)(ox0 + 16), (float)(oyy + 45), 9.5f, on ? this.am : -8156275, K18.a);
+            int fi = i;
+            this.a(ox0, oyy, ow, oh, () -> {
                 K9.auctionDisplay = fi;
                 K9.b();
             });
+        }
+        int ny = oy + 2 * (oh + og) + 10;
+        K18.a(g, ox0, ny, ow, 112, 10, this.a(-15987951), -15002078);
+        K18.a(g, "Showcase", (float)(ox0 + 12), (float)(ny + 20), 11.0f, this.am, K18.c);
+        String[] note = new String[]{"A glass display case", "floats above your head", "while an auction is live.", "The item spins inside", "with price + timer."};
+        for (int i = 0; i < note.length; ++i) {
+            K18.a(g, note[i], (float)(ox0 + 12), (float)(ny + 38 + i * 14), 9.5f, -6513498, K18.a);
         }
     }
 
@@ -1195,7 +1144,7 @@ extends Screen {
         Object hint = null;
         int hintColor = -5001030;
         if (System.currentTimeMillis() < this.aZ) {
-            hint = "Auction started — see the feed →";
+            hint = "Auction started!";
             hintColor = this.am;
         } else if (System.currentTimeMillis() < this.ba) {
             hint = "Auction cancelled.";
