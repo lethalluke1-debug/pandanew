@@ -911,7 +911,9 @@ public final class K12 {
             Vec3 cam = mc.gameRenderer.mainCamera().position();
             Quaternionf face = mc.gameRenderer.mainCamera().rotation();
             float bob = (float)Math.sin((double)t * 1.6) * 0.045f;
-            double baseY = ppos.y + (mc.player.isCrouching() ? 2.1 : 2.45) + (double)bob;
+            float sc = Math.max(0.3f, Math.min(3.0f, K9.aucDispScale));
+            float hgt = Math.max(0.0f, Math.min(4.0f, K9.aucDispHeight));
+            double baseY = ppos.y + (mc.player.isCrouching() ? 1.45 : 1.8) + (double)hgt + (double)bob;
             double dx = ppos.x - cam.x;
             double dy = baseY - cam.y;
             double dz = ppos.z - cam.z;
@@ -921,6 +923,7 @@ public final class K12 {
             if (style != 1) return;
             ps.pushPose();
             ps.translate((float)dx, (float)dy, (float)dz);
+            ps.scale(sc, sc, sc);
             K12.aucShowcase(col, ps, mc, font, a, t, face);
             ps.popPose();
         }

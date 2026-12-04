@@ -1091,12 +1091,47 @@ extends Screen {
             });
         }
         int ny = oy + 2 * (oh + og) + 10;
-        K18.a(g, ox0, ny, ow, 112, 10, this.a(-15987951), -15002078);
-        K18.a(g, "Showcase", (float)(ox0 + 12), (float)(ny + 20), 11.0f, this.am, K18.c);
-        String[] note = new String[]{"A glass display case", "floats above your head", "while an auction is live.", "The item spins inside", "with price + timer."};
-        for (int i = 0; i < note.length; ++i) {
-            K18.a(g, note[i], (float)(ox0 + 12), (float)(ny + 38 + i * 14), 9.5f, -6513498, K18.a);
+        if (K9.auctionDisplay != 1) {
+            K18.a(g, ox0, ny, ow, 112, 10, this.a(-15987951), -15002078);
+            String[] note = new String[]{"Pick Showcase to", "place a glass case in", "the world above you.", "Then adjust its", "height and size here."};
+            for (int i = 0; i < note.length; ++i) {
+                K18.a(g, note[i], (float)(ox0 + 12), (float)(ny + 22 + i * 15), 9.5f, -6513498, K18.a);
+            }
+            return;
         }
+        K18.a(g, ox0, ny, ow, 112, 10, this.a(-15987951), -15002078);
+        K18.a(g, (float)(ox0 + 12), (float)(ny + 18), 2.5f, this.ak);
+        K18.a(g, "Adjust showcase", (float)(ox0 + 20), (float)(ny + 18), 10.5f, -789515, K18.c);
+        this.aucStepper(g, ox0, ny + 40, ow, "Height", String.format("%.1f", (double)K9.aucDispHeight), () -> {
+            K9.aucDispHeight = Math.max(0.0f, K9.aucDispHeight - 0.15f);
+            K9.b();
+        }, () -> {
+            K9.aucDispHeight = Math.min(4.0f, K9.aucDispHeight + 0.15f);
+            K9.b();
+        });
+        this.aucStepper(g, ox0, ny + 72, ow, "Size", String.format("%.1f", (double)K9.aucDispScale), () -> {
+            K9.aucDispScale = Math.max(0.3f, K9.aucDispScale - 0.1f);
+            K9.b();
+        }, () -> {
+            K9.aucDispScale = Math.min(3.0f, K9.aucDispScale + 0.1f);
+            K9.b();
+        });
+    }
+
+    private void aucStepper(GuiGraphicsExtractor g, int x, int y, int w, String label, String value, Runnable minus, Runnable plus) {
+        K18.a(g, label, (float)(x + 12), (float)(y + 11), 11.0f, -1842200, K18.b);
+        int bw = 20, h = 22;
+        int plusX = x + w - 12 - bw;
+        int minusX = plusX - bw - 28;
+        int valX = minusX + bw;
+        K18.a(g, minusX, y, bw, h, 6, this.a(-15395813), -13356484);
+        K18.b(g, "−", (float)minusX + (float)bw / 2.0f, (float)y + (float)h / 2.0f, 13.0f, -789515, K18.c);
+        this.a(minusX, y, bw, h, minus);
+        K18.a(g, valX, y, 28, h, 6, this.a(-15724264), -15002078);
+        K18.b(g, value, (float)valX + 14.0f, (float)y + (float)h / 2.0f, 11.0f, -1, K18.c);
+        K18.a(g, plusX, y, bw, h, 6, this.al, this.ak);
+        K18.b(g, "+", (float)plusX + (float)bw / 2.0f, (float)y + (float)h / 2.0f, 13.0f, this.am, K18.c);
+        this.a(plusX, y, bw, h, plus);
     }
 
     private void b(GuiGraphicsExtractor g) {

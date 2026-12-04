@@ -47,6 +47,8 @@ public final class K9 {
     public static float aucX = 0.5f;
     public static float aucY = 0.005f;
     public static float aucScale = 1.0f;
+    public static float aucDispHeight = 0.65f;
+    public static float aucDispScale = 1.0f;
     public static boolean y = false;
     public static boolean z = true;
     public static boolean A = true;
@@ -264,6 +266,8 @@ public final class K9 {
                 aucX = Float.parseFloat(p.getProperty("auctionX", "0.5"));
                 aucY = Float.parseFloat(p.getProperty("auctionY", "0.005"));
                 aucScale = Float.parseFloat(p.getProperty("auctionScale", "1.0"));
+                try { aucDispHeight = Float.parseFloat(p.getProperty("auctionDispHeight", "0.65")); } catch (Exception ex) { aucDispHeight = 0.65f; }
+                try { aucDispScale = Float.parseFloat(p.getProperty("auctionDispScale", "1.0")); } catch (Exception ex) { aucDispScale = 1.0f; }
                 D = Float.parseFloat(p.getProperty("statsX", "0.01"));
                 E = Float.parseFloat(p.getProperty("statsY", "0.02"));
                 F = Float.parseFloat(p.getProperty("statsScale", "1.0"));
@@ -379,6 +383,8 @@ public final class K9 {
         p.setProperty("auctionX", Float.toString(aucX));
         p.setProperty("auctionY", Float.toString(aucY));
         p.setProperty("auctionScale", Float.toString(aucScale));
+        p.setProperty("auctionDispHeight", Float.toString(aucDispHeight));
+        p.setProperty("auctionDispScale", Float.toString(aucDispScale));
         p.setProperty("profitScale", Float.toString(x));
         p.setProperty("statsHud", Boolean.toString(y));
         p.setProperty("statsFps", Boolean.toString(z));
