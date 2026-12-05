@@ -918,7 +918,7 @@ public final class K12 {
                 money = K12.aucMoney(a);
                 timer = a.ended() ? null : Auctions.b(a.secondsLeft());
             } else {
-                item = null; // empty case while editing -- no placeholder item
+                item = K12.aucPreviewItem(mc); // sample item so the case isn't empty while editing
                 title = "Auction Showcase";
                 money = "Preview";
                 timer = null;
