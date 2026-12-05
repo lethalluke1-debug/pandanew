@@ -9,15 +9,17 @@ import net.minecraft.client.gui.screens.Screen;
 import org.joml.Matrix3x2fStack;
 
 /**
- * Glance overlay: the watch raised onto your real first-person view, anchored to
- * the lower corner (your wrist). View-only; double-tap the Watch key to open the
- * full clickable screen (K63). Slides up/down and never pauses the game.
+ * The watch on your real first-person view. When enabled it always sits small on
+ * your wrist (lower corner); tapping the Watch key "raises your arm" and enlarges
+ * it into view (glance). Double-tap the key to open the full clickable screen
+ * (K63). View-only here; never pauses the game.
  */
 public class K65 implements HudElement {
 
     private static boolean raised = false;
     private static long changeAt = 0L;
-    private static final long ANIM = 190L;
+    private static final long ANIM = 200L;
+    private static final float REST = 0.52f; // scale when resting on the wrist
 
     public static boolean isRaised() { return raised; }
     public static void setRaised(boolean v) {
@@ -27,13 +29,14 @@ public class K65 implements HudElement {
     }
     public static void toggle() { setRaised(!raised); }
 
-    private static int acc() { return 0xFF000000 | (K32.a() & 0xFFFFFF); }
+    private static int acc() {
+        try { return 0xFF000000 | (K32.a() & 0xFFFFFF); } catch (Throwable t) { return 0xFF3B82F6; }
+    }
 
     private static float progress() {
         long dt = System.currentTimeMillis() - changeAt;
         float f = Math.max(0.0f, Math.min(1.0f, (float) dt / (float) ANIM));
-        // ease-out
-        f = 1.0f - (1.0f - f) * (1.0f - f);
+        f = 1.0f - (1.0f - f) * (1.0f - f); // ease-out
         return raised ? f : 1.0f - f;
     }
 
@@ -44,71 +47,73 @@ public class K65 implements HudElement {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.player == null) return;
             if (mc.gui.hud.isHidden()) return;
-            Screen sc = mc.gui.screen();
-            if (sc != null) return; // full screen (K63) or any menu open
-            float prog = progress();
-            if (prog <= 0.001f) return;
-            draw(g, prog);
+            if (mc.gui.screen() != null) return; // any menu / the full screen (K63) is open
+            draw(g);
         } catch (Throwable t) {}
     }
 
-    private void draw(GuiGraphicsExtractor g, float prog) {
+    private void draw(GuiGraphicsExtractor g) {
         int sw = g.guiWidth();
         int sh = g.guiHeight();
         int style = K9.watchStyle;
-        boolean right = K9.watchArm == 1;
+        boolean right = K9.watchArm != 0;
+        float prog = progress();
 
-        // face geometry (compact)
+        // full (raised) face geometry
         int fw, fh, fr;
-        if (style == 1) { fw = 134; fh = 134; fr = 67; }
-        else if (style == 2) { fw = 140; fh = 104; fr = 10; }
-        else { fw = 122; fh = 152; fr = 28; }
+        if (style == 1) { fw = 136; fh = 136; fr = 68; }
+        else if (style == 2) { fw = 142; fh = 106; fr = 10; }
+        else { fw = 124; fh = 154; fr = 28; }
 
-        int margin = 18;
+        int margin = 16;
         int fx = right ? sw - margin - fw : margin;
-        // sit the watch low; arm runs off the bottom edge
-        int fy = sh - fh - 46;
+        int fy = sh - fh - 40;
 
-        // slide up from below
-        float slide = (1.0f - prog) * (fh + 90);
+        // scale about the bottom outer corner (the wrist), so it grows up from there
+        float scale = REST + (1.0f - REST) * prog;
+        float pivotX = right ? (fx + fw) : fx;
+        float pivotY = fy + fh;
 
         Matrix3x2fStack p = g.pose();
         p.pushMatrix();
-        p.translate(0.0f, slide);
+        p.translate(pivotX, pivotY);
+        p.scale(scale);
+        p.translate(-pivotX, -pivotY);
 
-        drawArm(g, fx, fy, fw, fh, sh, right);
+        drawArm(g, fx, fy, fw, fh, sh);
         drawFace(g, fx, fy, fw, fh, fr, style);
 
         int pad = style == 2 ? 12 : 16;
         int ax = fx + pad, ay = fy + pad, aw = fw - pad * 2, ah = fh - pad * 2;
-        switch (K9.watchApp) {
-            case 1 -> appMusic(g, ax, ay, aw, ah, style);
-            case 2 -> appStats(g, ax, ay, aw, ah);
-            case 3 -> appMoney(g, ax, ay, aw, ah);
-            default -> appClock(g, ax, ay, aw, ah, style);
-        }
+        try {
+            switch (K9.watchApp) {
+                case 1 -> appMusic(g, ax, ay, aw, ah, style);
+                case 2 -> appStats(g, ax, ay, aw, ah);
+                case 3 -> appMoney(g, ax, ay, aw, ah);
+                default -> appClock(g, ax, ay, aw, ah, style);
+            }
+        } catch (Throwable t) {}
 
-        // hint under the watch
-        K18.b(g, "double-tap to open", fx + fw / 2.0f, fy + fh + 10.0f, 7.5f, 0x66FFFFFF, K18.a);
+        if (prog > 0.5f) {
+            K18.b(g, "double-tap to open", fx + fw / 2.0f, fy + fh + 10.0f, 7.5f, (int) (0x66 * ((prog - 0.5f) * 2.0f)) << 24 | 0xFFFFFF, K18.a);
+        }
 
         p.popMatrix();
     }
 
     // ---- arm + band ----
-    private void drawArm(GuiGraphicsExtractor g, int fx, int fy, int fw, int fh, int sh, boolean right) {
+    private void drawArm(GuiGraphicsExtractor g, int fx, int fy, int fw, int fh, int sh) {
         int armW = fw + 34;
         int armX = fx + fw / 2 - armW / 2;
         int top = fy + fh / 2;
-        int bottom = sh + 24;
+        int bottom = sh + 60;
         int skin = 0xFFE7B892;
         K18.a(g, armX, top, armW, bottom - top, 24, skin);
         K18.a(g, armX, top, 8, bottom - top, 0, 0x33000000);
         K18.a(g, armX + armW - 8, top, 8, bottom - top, 0, 0x33000000);
-        // sleeve accent lower down
         int sleeveY = fy + fh + 30;
         K18.a(g, armX - 5, sleeveY, armW + 10, bottom - sleeveY, 16, acc());
         K18.a(g, armX - 5, sleeveY, armW + 10, 8, 0, 0x30FFFFFF);
-        // straps above & below the face
         int bandW = fw - 30;
         K18.a(g, fx + fw / 2 - bandW / 2, fy - 16, bandW, 28, 8, 0xFF1A1A22);
         K18.a(g, fx + fw / 2 - bandW / 2, fy + fh - 12, bandW, 32, 8, 0xFF1A1A22);
