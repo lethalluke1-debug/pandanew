@@ -912,16 +912,19 @@ public final class K12 {
             String title;
             String money;
             String timer;
+            String bidder;
             if (live) {
                 item = a.item();
                 title = a.title();
                 money = K12.aucMoney(a);
                 timer = a.ended() ? null : Auctions.b(a.secondsLeft());
+                bidder = a.hasBid() ? a.topBidder() : null;
             } else {
                 item = K12.aucPreviewItem(mc); // sample item so the case isn't empty while editing
                 title = "Auction Showcase";
                 money = "Preview";
                 timer = null;
+                bidder = null;
             }
             if (!K9.aucPlaced && !aucEditing) {
                 K12.placeShowcaseAt(mc.player.blockPosition().below());
@@ -930,12 +933,11 @@ public final class K12 {
             float t = (float)(now % 100000L) / 1000.0f;
             Vec3 cam = mc.gameRenderer.mainCamera().position();
             Quaternionf face = mc.gameRenderer.mainCamera().rotation();
-            float bob = (float)Math.sin((double)t * 1.6) * 0.03f;
             float sc = 1.2f;
-            // anchor: top of a world block, static (no head jitter). While editing it follows where you aim.
+            // anchor: top of a world block, fully static (no bob here, so the case/top never shakes).
             BlockPos anchor = aucEditing ? K12.aucAimBlock(mc) : new BlockPos(K9.aucBlockX, K9.aucBlockY, K9.aucBlockZ);
             double ax = (double)anchor.getX() + 0.5;
-            double ay = (double)(anchor.getY() + 1) + (double)bob;
+            double ay = anchor.getY() + 1;
             double az = (double)anchor.getZ() + 0.5;
             double dx = ax - cam.x;
             double dy = ay - cam.y;
@@ -946,7 +948,7 @@ public final class K12 {
             ps.pushPose();
             ps.translate((float)dx, (float)dy, (float)dz);
             ps.scale(sc, sc, sc);
-            K12.aucShowcase(col, ps, mc, font, item, title, money, timer, t, face);
+            K12.aucShowcase(col, ps, mc, font, item, title, money, timer, bidder, t, face);
             if (aucEditing) {
                 ps.pushPose();
                 ps.translate(0.0f, 1.78f, 0.0f);
@@ -978,17 +980,21 @@ public final class K12 {
         K9.b();
     }
 
-    // The block the showcase sits on while editing: the block you look at, else a few blocks ahead.
+    // The block the showcase sits on while editing: kept CLOSE -- ~2 blocks in front of you at
+    // your feet. Uses the block you aim at only when it is nearby, so it never ends up far away.
     public static BlockPos aucAimBlock(Minecraft mc) {
         try {
-            HitResult hr = mc.hitResult;
-            if (hr instanceof BlockHitResult && hr.getType() != HitResult.Type.MISS) {
-                return ((BlockHitResult)hr).getBlockPos();
-            }
             if (mc.player != null) {
+                HitResult hr = mc.hitResult;
+                if (hr instanceof BlockHitResult && hr.getType() != HitResult.Type.MISS) {
+                    BlockPos bp = ((BlockHitResult)hr).getBlockPos();
+                    if (bp.distToCenterSqr(mc.player.getX(), mc.player.getY(), mc.player.getZ()) <= 25.0) {
+                        return bp;
+                    }
+                }
                 Vec3 look = mc.player.getLookAngle();
-                double fx = mc.player.getX() + look.x * 3.0;
-                double fz = mc.player.getZ() + look.z * 3.0;
+                double fx = mc.player.getX() + look.x * 2.0;
+                double fz = mc.player.getZ() + look.z * 2.0;
                 return new BlockPos((int)Math.floor(fx), (int)Math.floor(mc.player.getY()) - 1, (int)Math.floor(fz));
             }
         }
@@ -1082,7 +1088,7 @@ public final class K12 {
         }
     }
 
-    private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, ItemStack item, String title, String money, String timer, float t, Quaternionf face) {
+    private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, ItemStack item, String title, String money, String timer, String bidder, float t, Quaternionf face) {
         int acc = K12.aucAcc();
         int dark = 0x15121C;
         int rim = 0x0C0A12;
@@ -1110,25 +1116,76 @@ public final class K12 {
         K12.a(prop, m, -cp - ct, by0, -cp - ct, cp + ct, by1, -cp + ct, acc); // back
         K12.a(prop, m, -cp - ct, by0, -cp - ct, -cp + ct, by1, cp + ct, acc); // left (full z)
         K12.a(prop, m, cp - ct, by0, -cp - ct, cp + ct, by1, cp + ct, acc); // right (full z)
-        // floating item, spinning -- GROUND context sizes blocks sanely (no giant shimmer)
+        // floating item -- only the ITEM bobs/spins (the case itself is static, so the top never shakes)
         if (item != null && !item.isEmpty()) {
+            float ib = (float)Math.sin((double)t * 1.6) * 0.04f;
             ps.pushPose();
-            ps.translate(0.0f, 0.86f, 0.0f);
+            ps.translate(0.0f, 0.86f + ib, 0.0f);
             ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
             ps.scale(1.2f, 1.2f, 1.2f);
             K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
             ps.popPose();
         }
-        // text above, facing camera
+        // hologram info card, floating above the case, facing the camera
         ps.pushPose();
-        ps.translate(0.0f, 1.56f, 0.0f);
+        ps.translate(0.0f, 1.62f, 0.0f);
         ps.mulPose((Quaternionfc)face);
-        K12.aucLine(col, ps, font, 0.0f, 0.0f, 0.021f, title, 0xFFFFFFFF);
-        K12.aucLine(col, ps, font, 0.0f, -0.17f, 0.024f, money, 0xFF000000 | acc);
-        if (timer != null) {
-            K12.aucLine(col, ps, font, 0.0f, -0.33f, 0.018f, timer, 0xFFC8C8D4);
-        }
+        K12.aucHologram(col, ps, font, title, money, timer, bidder, acc);
         ps.popPose();
+    }
+
+    // Flat camera-facing quad (double-winding so culling keeps the side facing you).
+    private static void aucQuad(VertexConsumer vc, Matrix4f m, float x0, float y0, float x1, float y1, float z, int argb) {
+        int a = argb >>> 24;
+        int r = argb >> 16 & 0xFF;
+        int g = argb >> 8 & 0xFF;
+        int bl = argb & 0xFF;
+        Vector3f p = new Vector3f();
+        Vector3f n = new Vector3f();
+        m.transformDirection(0.0f, 0.0f, 1.0f, n);
+        n.normalize();
+        float[][] c = new float[][]{{x0, y0, z}, {x1, y0, z}, {x1, y1, z}, {x0, y1, z}};
+        int[][] tris = new int[][]{{0, 1, 2}, {0, 2, 3}, {0, 2, 1}, {0, 3, 2}};
+        for (int[] tri : tris) {
+            for (int k = 0; k < 3; ++k) {
+                float[] v = c[tri[k]];
+                m.transformPosition(v[0], v[1], v[2], p);
+                vc.addVertex(p.x, p.y, p.z).setColor(r, g, bl, a).setUv(0.5f, 0.5f).setUv1(0, 10).setUv2(240, 240).setNormal(n.x, n.y, n.z);
+            }
+        }
+    }
+
+    // Floating auction "card": dark panel + accent bar + the item name, price, timer and top bidder.
+    private static void aucHologram(SubmitNodeCollector col, PoseStack ps, Font font, String title, String money, String timer, String bidder, int acc) {
+        java.util.List<String> lines = new java.util.ArrayList<String>();
+        java.util.List<Integer> cols = new java.util.ArrayList<Integer>();
+        java.util.List<Float> sz = new java.util.ArrayList<Float>();
+        lines.add(title == null ? "" : title); cols.add(0xFFFFFFFF); sz.add(0.020f);
+        lines.add(money == null ? "" : money); cols.add(0xFF000000 | acc); sz.add(0.024f);
+        if (timer != null && !timer.isEmpty()) { lines.add("⏱ " + timer); cols.add(0xFFC8C8D4); sz.add(0.016f); }
+        if (bidder != null && !bidder.isEmpty()) { lines.add("by " + bidder); cols.add(0xFFB0B0BC); sz.add(0.015f); }
+        int n = lines.size();
+        float pad = 0.10f;
+        float lineH = 0.17f;
+        float maxw = 0.4f;
+        for (int i = 0; i < n; ++i) {
+            float w = font.width(Component.literal((String)lines.get(i)).getVisualOrderText()) * sz.get(i);
+            if (w > maxw) maxw = w;
+        }
+        float cw = maxw + pad * 2.0f;
+        float ch = (float)n * lineH + pad * 2.0f;
+        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
+        VertexConsumer vc = u.a(RenderTypes.entitySolid((Identifier)K10.a));
+        // panel (dark) + accent top bar + thin accent border behind it
+        K12.aucQuad(vc, m, -cw / 2.0f - 0.02f, -ch / 2.0f - 0.02f, cw / 2.0f + 0.02f, ch / 2.0f + 0.02f, -0.006f, 0xFF000000 | acc);
+        K12.aucQuad(vc, m, -cw / 2.0f, -ch / 2.0f, cw / 2.0f, ch / 2.0f, -0.004f, 0xFF15121C);
+        K12.aucQuad(vc, m, -cw / 2.0f, ch / 2.0f - 0.05f, cw / 2.0f, ch / 2.0f, -0.003f, 0xFF000000 | acc);
+        // text lines, top to bottom
+        float ty = ch / 2.0f - pad - lineH * 0.5f;
+        for (int i = 0; i < n; ++i) {
+            K12.aucLine(col, ps, font, 0.0f, ty, sz.get(i), (String)lines.get(i), cols.get(i));
+            ty -= lineH;
+        }
     }
 
     // ===== Worn shoes on the plushie's feet =====
