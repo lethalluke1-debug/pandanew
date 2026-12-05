@@ -905,9 +905,9 @@ public final class K12 {
             if (style != 1) return;
             Auctions.C66 a = Auctions.d();
             boolean live = a != null && a.item() != null && !a.item().isEmpty();
-            // Not editing and nothing running -> nothing to show.
-            if (!live && !aucEditing) return;
-            // Build what to display: the live auction, or a preview while editing.
+            // Show the stand whenever it is placed, being edited, or an auction is live.
+            if (!live && !aucEditing && !K9.aucPlaced) return;
+            // Build what to display: the live auction, or an idle/preview stand otherwise.
             ItemStack item;
             String title;
             String money;
@@ -920,9 +920,9 @@ public final class K12 {
                 timer = a.ended() ? null : Auctions.b(a.secondsLeft());
                 bidder = a.hasBid() ? a.topBidder() : null;
             } else {
-                item = K12.aucPreviewItem(mc); // sample item so the case isn't empty while editing
+                item = K12.aucPreviewItem(mc); // sample item so the case isn't empty
                 title = "Auction Showcase";
-                money = "Preview";
+                money = aucEditing ? "Preview" : "No active auction";
                 timer = null;
                 bidder = null;
             }
