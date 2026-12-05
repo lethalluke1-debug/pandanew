@@ -4308,7 +4308,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         int cardBorder = this.a(-14804444, 0.12f);
         K18.b(g, K22.a(60081), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
         K18.a(g, "Watch", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "A smartwatch on your wrist. Press the Watch key (default H) to raise your arm and open it - apps for the clock, music, your stats and wallet.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        K18.a(g, "A smartwatch on your wrist. Tap the Watch key (default H) to glance at it on your arm; double-tap to open the full screen and control music. Apps: clock, music, stats, wallet.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 122;
         // Enable
         K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);

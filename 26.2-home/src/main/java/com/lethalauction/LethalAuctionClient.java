@@ -127,6 +127,7 @@ implements ClientModInitializer {
     private static KeyMapping showcasePlace;
     private static KeyMapping fullbright;
     private static KeyMapping watchKey;
+    private static long lastWatchPress = 0L;
 
     public static KeyMapping roomPlace() {
         return roomPlace;
@@ -230,6 +231,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"watch"), (HudElement)new com.lethalauction.m.K65());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
@@ -344,8 +346,17 @@ implements ClientModInitializer {
                 K9.b();
             }
             while (watchKey.consumeClick()) {
-                if (K9.watchEnabled) {
+                if (!K9.watchEnabled) continue;
+                long nowW = System.currentTimeMillis();
+                if (nowW - lastWatchPress < 350L) {
+                    // double-tap: open the full clickable screen
+                    com.lethalauction.m.K65.setRaised(false);
                     mc.gui.setScreen((Screen)new com.lethalauction.m.K63());
+                    lastWatchPress = 0L;
+                } else {
+                    // single tap: raise / lower the glance overlay on your arm
+                    com.lethalauction.m.K65.toggle();
+                    lastWatchPress = nowW;
                 }
             }
             while (openMenu.consumeClick()) {
