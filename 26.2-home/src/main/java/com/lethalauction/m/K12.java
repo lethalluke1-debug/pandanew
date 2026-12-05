@@ -905,7 +905,7 @@ public final class K12 {
             Auctions.C66 a = Auctions.d();
             if (style != 1) return;
             if (a == null || a.item() == null || a.item().isEmpty()) return;
-            if (!K9.aucPlaced) {
+            if (!K9.aucPlaced && !aucEditing) {
                 K12.placeShowcaseAt(mc.player.blockPosition().below());
             }
             long now = System.currentTimeMillis();
@@ -913,23 +913,29 @@ public final class K12 {
             Vec3 cam = mc.gameRenderer.mainCamera().position();
             Quaternionf face = mc.gameRenderer.mainCamera().rotation();
             float bob = (float)Math.sin((double)t * 1.6) * 0.03f;
-            float sc = Math.max(0.3f, Math.min(3.0f, K9.aucDispScale));
-            float hgt = Math.max(-1.0f, Math.min(6.0f, K9.aucDispHeight));
-            // anchor: top surface of the placed block, static in the world (no head jitter)
-            double ax = (double)K9.aucBlockX + 0.5;
-            double ay = (double)(K9.aucBlockY + 1) + (double)hgt + (double)bob;
-            double az = (double)K9.aucBlockZ + 0.5;
+            float sc = 1.2f;
+            // anchor: top of a world block, static (no head jitter). While editing it follows where you aim.
+            BlockPos anchor = aucEditing ? K12.aucAimBlock(mc) : new BlockPos(K9.aucBlockX, K9.aucBlockY, K9.aucBlockZ);
+            double ax = (double)anchor.getX() + 0.5;
+            double ay = (double)(anchor.getY() + 1) + (double)bob;
+            double az = (double)anchor.getZ() + 0.5;
             double dx = ax - cam.x;
             double dy = ay - cam.y;
             double dz = az - cam.z;
             SubmitNodeCollector col = ctx.submitNodeCollector();
             Font font = mc.font;
             PoseStack ps = ctx.poseStack();
-            if (style != 1) return;
             ps.pushPose();
             ps.translate((float)dx, (float)dy, (float)dz);
             ps.scale(sc, sc, sc);
             K12.aucShowcase(col, ps, mc, font, a, t, face);
+            if (aucEditing) {
+                ps.pushPose();
+                ps.translate(0.0f, 1.78f, 0.0f);
+                ps.mulPose((Quaternionfc)face);
+                K12.aucLine(col, ps, font, 0.0f, 0.0f, 0.02f, "Editing — press B to place", 0xFF000000 | K12.aucAcc());
+                ps.popPose();
+            }
             ps.popPose();
         }
         catch (Throwable throwable) {
@@ -943,6 +949,8 @@ public final class K12 {
         }
     }
 
+    public static boolean aucEditing = false;
+
     public static void placeShowcaseAt(BlockPos bp) {
         if (bp == null) return;
         K9.aucBlockX = bp.getX();
@@ -952,15 +960,33 @@ public final class K12 {
         K9.b();
     }
 
-    // Keybind: place the showcase on top of the block you are looking at.
-    public static void placeShowcaseLook(Minecraft mc) {
+    // The block the showcase sits on while editing: the block you look at, else a few blocks ahead.
+    public static BlockPos aucAimBlock(Minecraft mc) {
         try {
-            if (mc.player == null) return;
             HitResult hr = mc.hitResult;
             if (hr instanceof BlockHitResult && hr.getType() != HitResult.Type.MISS) {
-                K12.placeShowcaseAt(((BlockHitResult)hr).getBlockPos());
+                return ((BlockHitResult)hr).getBlockPos();
+            }
+            if (mc.player != null) {
+                Vec3 look = mc.player.getLookAngle();
+                double fx = mc.player.getX() + look.x * 3.0;
+                double fz = mc.player.getZ() + look.z * 3.0;
+                return new BlockPos((int)Math.floor(fx), (int)Math.floor(mc.player.getY()) - 1, (int)Math.floor(fz));
+            }
+        }
+        catch (Throwable throwable) {}
+        return new BlockPos(K9.aucBlockX, K9.aucBlockY, K9.aucBlockZ);
+    }
+
+    // Keybind B: toggle edit (follow your aim), press again to lock it in place.
+    public static void showcaseEditKey(Minecraft mc) {
+        try {
+            if (K9.auctionDisplay != 1 || mc.player == null) return;
+            if (aucEditing) {
+                K12.placeShowcaseAt(K12.aucAimBlock(mc));
+                aucEditing = false;
             } else {
-                K12.placeShowcaseAt(mc.player.blockPosition().below());
+                aucEditing = true;
             }
         }
         catch (Throwable throwable) {}

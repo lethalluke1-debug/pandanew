@@ -330,7 +330,7 @@ implements ClientModInitializer {
                 K62.place(mc);
             }
             while (showcasePlace.consumeClick()) {
-                K12.placeShowcaseLook(mc);
+                K12.showcaseEditKey(mc);
             }
             while (fullbright.consumeClick()) {
                 K9.T = !K9.T;

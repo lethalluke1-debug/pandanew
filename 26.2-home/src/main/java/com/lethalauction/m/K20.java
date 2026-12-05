@@ -937,7 +937,6 @@ extends Screen {
         if (!hovered.isEmpty()) {
             g.setTooltipForNextFrame(this.font, hovered.getHoverName(), this.aX, this.aY);
         }
-        this.renderShowcaseEditor(g);
         K18.a(g, 652, 58, 361, 82, 12, cardFill, cardBorder);
         if (!this.aJ) {
             K18.a(g, 664, 69, 60, 60, 10, this.a(-15987951));
@@ -1026,18 +1025,27 @@ extends Screen {
         }
         K18.a(g, "In-world display", 664.0f, 406.0f, 12.0f, -1842200, K18.b);
         boolean showcase = K9.auctionDisplay == 1;
-        K18.a(g, 806, 400, 207, 22, 6, this.a(-15724264), this.a(-14804444, 0.25f));
-        K18.a(g, showcase ? "Showcase (in world)" : "Original (on-screen)", 816.0f, 411.0f, 11.0f, -789515, K18.c);
-        K18.a(g, 998, 409, 7, 1, this.am);
-        K18.a(g, 999, 410, 5, 1, this.am);
-        K18.a(g, 1000, 411, 3, 1, this.am);
-        this.a(806, 400, 207, 22, () -> {
+        K18.a(g, 806, 400, 140, 22, 6, this.a(-15724264), this.a(-14804444, 0.25f));
+        K18.a(g, showcase ? "Showcase (in world)" : "Original (on-screen)", 816.0f, 411.0f, 10.5f, -789515, K18.c);
+        K18.a(g, 931, 409, 7, 1, this.am);
+        K18.a(g, 932, 410, 5, 1, this.am);
+        K18.a(g, 933, 411, 3, 1, this.am);
+        this.a(806, 400, 140, 22, () -> {
             K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
             if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
                 K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
             }
             K9.b();
         });
+        if (showcase) {
+            this.a(g, 950, 400, 63, 22, "Edit", this.a(-15724264), this.ak, this.am, () -> {
+                K12.aucEditing = true;
+                this.minecraft.gui.setScreen(null);
+            });
+        } else {
+            K18.a(g, 950, 400, 63, 22, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Edit", 981.5f, 411.0f, 10.5f, -10593178, K18.c);
+        }
         if (ready) {
             this.a(g, 652, 430, 361, 28, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
                 if (this.aJ) {
@@ -1073,72 +1081,6 @@ extends Screen {
             this.a(g, 837, 462, 176, 26, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
         }
         return t + 452;
-    }
-
-    private void renderShowcaseEditor(GuiGraphicsExtractor g) {
-        if (K9.auctionDisplay > 1) {
-            K9.auctionDisplay = 0;
-        }
-        int fx = 477, fw = 160;
-        int cardFill = this.a(this.a(-15462119, 0.07f));
-        int cardBorder = this.a(-14804444, 0.12f);
-        int ox0 = fx + 12, ow = fw - 24;
-        K18.a(g, fx, 58, fw, 447, 12, cardFill, cardBorder);
-        K18.a(g, (float)(fx + 12), 76.0f, 3.5f, this.ak);
-        K18.a(g, "Showcase", (float)(fx + 21), 76.0f, 13.0f, -789515, K18.c);
-        if (K9.auctionDisplay != 1) {
-            K18.a(g, ox0, 94, ow, 132, 10, this.a(-15987951), -15002078);
-            String[] off = new String[]{"The in-world glass", "case is turned off.", "", "Turn it on with the", "\"In-world display\"", "dropdown in the", "auction form →"};
-            for (int i = 0; i < off.length; ++i) {
-                K18.a(g, off[i], (float)(ox0 + 12), (float)(110 + i * 15), 9.5f, -6513498, K18.a);
-            }
-            return;
-        }
-        K18.a(g, ox0, 94, ow, 100, 10, this.a(-15987951), -15002078);
-        K18.a(g, "Placement", (float)(ox0 + 12), 110.0f, 10.5f, this.am, K18.c);
-        String loc = K9.aucPlaced ? ("Block " + K9.aucBlockX + ", " + K9.aucBlockY + ", " + K9.aucBlockZ) : "Not placed yet";
-        K18.a(g, K20.a(loc, (float)(ow - 20), 9.5f, K18.b), (float)(ox0 + 12), 128.0f, 9.5f, -789515, K18.b);
-        K18.a(g, "Aim at a block and", (float)(ox0 + 12), 145.0f, 9.0f, -8156275, K18.a);
-        K18.a(g, "press B to move it.", (float)(ox0 + 12), 157.0f, 9.0f, -8156275, K18.a);
-        this.a(g, ox0 + 6, 170, ow - 12, 16, "Place at me", this.a(-15724264), this.ak, -789515, () -> {
-            if (this.minecraft.player != null) {
-                K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
-            }
-        });
-        int ny = 204;
-        K18.a(g, ox0, ny, ow, 112, 10, this.a(-15987951), -15002078);
-        K18.a(g, (float)(ox0 + 12), (float)(ny + 18), 2.5f, this.ak);
-        K18.a(g, "Adjust", (float)(ox0 + 20), (float)(ny + 18), 10.5f, -789515, K18.c);
-        this.aucStepper(g, ox0, ny + 40, ow, "Lift", String.format("%.2f", (double)K9.aucDispHeight), () -> {
-            K9.aucDispHeight = Math.max(-1.0f, K9.aucDispHeight - 0.25f);
-            K9.b();
-        }, () -> {
-            K9.aucDispHeight = Math.min(6.0f, K9.aucDispHeight + 0.25f);
-            K9.b();
-        });
-        this.aucStepper(g, ox0, ny + 72, ow, "Size", String.format("%.1f", (double)K9.aucDispScale), () -> {
-            K9.aucDispScale = Math.max(0.3f, K9.aucDispScale - 0.1f);
-            K9.b();
-        }, () -> {
-            K9.aucDispScale = Math.min(3.0f, K9.aucDispScale + 0.1f);
-            K9.b();
-        });
-    }
-
-    private void aucStepper(GuiGraphicsExtractor g, int x, int y, int w, String label, String value, Runnable minus, Runnable plus) {
-        K18.a(g, label, (float)(x + 12), (float)(y + 11), 11.0f, -1842200, K18.b);
-        int bw = 20, h = 22;
-        int plusX = x + w - 12 - bw;
-        int minusX = plusX - bw - 28;
-        int valX = minusX + bw;
-        K18.a(g, minusX, y, bw, h, 6, this.a(-15395813), -13356484);
-        K18.b(g, "−", (float)minusX + (float)bw / 2.0f, (float)y + (float)h / 2.0f, 13.0f, -789515, K18.c);
-        this.a(minusX, y, bw, h, minus);
-        K18.a(g, valX, y, 28, h, 6, this.a(-15724264), -15002078);
-        K18.b(g, value, (float)valX + 14.0f, (float)y + (float)h / 2.0f, 11.0f, -1, K18.c);
-        K18.a(g, plusX, y, bw, h, 6, this.al, this.ak);
-        K18.b(g, "+", (float)plusX + (float)bw / 2.0f, (float)y + (float)h / 2.0f, 13.0f, this.am, K18.c);
-        this.a(plusX, y, bw, h, plus);
     }
 
     private void b(GuiGraphicsExtractor g) {
