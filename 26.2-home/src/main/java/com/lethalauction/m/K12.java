@@ -922,7 +922,7 @@ public final class K12 {
             } else {
                 item = K12.aucPreviewItem(mc); // sample item so the case isn't empty
                 title = "Auction Showcase";
-                money = aucEditing ? "Preview" : "No active auction";
+                money = aucEditing ? "Preview" : "Idle";
                 timer = null;
                 bidder = null;
             }
@@ -1160,14 +1160,14 @@ public final class K12 {
         java.util.List<String> lines = new java.util.ArrayList<String>();
         java.util.List<Integer> cols = new java.util.ArrayList<Integer>();
         java.util.List<Float> sz = new java.util.ArrayList<Float>();
-        lines.add(title == null ? "" : title); cols.add(0xFFFFFFFF); sz.add(0.020f);
-        lines.add(money == null ? "" : money); cols.add(0xFF000000 | acc); sz.add(0.024f);
-        if (timer != null && !timer.isEmpty()) { lines.add("⏱ " + timer); cols.add(0xFFC8C8D4); sz.add(0.016f); }
-        if (bidder != null && !bidder.isEmpty()) { lines.add("by " + bidder); cols.add(0xFFB0B0BC); sz.add(0.015f); }
+        lines.add(title == null ? "" : title); cols.add(0xFFFFFFFF); sz.add(0.0085f);
+        lines.add(money == null ? "" : money); cols.add(0xFF000000 | acc); sz.add(0.011f);
+        if (timer != null && !timer.isEmpty()) { lines.add("⏱ " + timer); cols.add(0xFFC8C8D4); sz.add(0.0075f); }
+        if (bidder != null && !bidder.isEmpty()) { lines.add("by " + bidder); cols.add(0xFFB0B0BC); sz.add(0.007f); }
         int n = lines.size();
-        float pad = 0.10f;
-        float lineH = 0.17f;
-        float maxw = 0.4f;
+        float pad = 0.06f;
+        float lineH = 0.14f;
+        float maxw = 0.25f;
         for (int i = 0; i < n; ++i) {
             float w = font.width(Component.literal((String)lines.get(i)).getVisualOrderText()) * sz.get(i);
             if (w > maxw) maxw = w;
@@ -1176,11 +1176,12 @@ public final class K12 {
         float ch = (float)n * lineH + pad * 2.0f;
         Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
         VertexConsumer vc = u.a(RenderTypes.entitySolid((Identifier)K10.a));
-        // panel (dark) + accent top bar + thin accent border behind it
-        K12.aucQuad(vc, m, -cw / 2.0f - 0.02f, -ch / 2.0f - 0.02f, cw / 2.0f + 0.02f, ch / 2.0f + 0.02f, -0.006f, 0xFF000000 | acc);
-        K12.aucQuad(vc, m, -cw / 2.0f, -ch / 2.0f, cw / 2.0f, ch / 2.0f, -0.004f, 0xFF15121C);
-        K12.aucQuad(vc, m, -cw / 2.0f, ch / 2.0f - 0.05f, cw / 2.0f, ch / 2.0f, -0.003f, 0xFF000000 | acc);
-        // text lines, top to bottom
+        // Panel sits BEHIND the text. Text is at z=0.012 and -z points toward the camera,
+        // so the panel quads use LARGER z (further away) than the text.
+        K12.aucQuad(vc, m, -cw / 2.0f - 0.018f, -ch / 2.0f - 0.018f, cw / 2.0f + 0.018f, ch / 2.0f + 0.018f, 0.024f, 0xFF000000 | acc); // border
+        K12.aucQuad(vc, m, -cw / 2.0f, -ch / 2.0f, cw / 2.0f, ch / 2.0f, 0.020f, 0xFF15121C); // panel
+        K12.aucQuad(vc, m, -cw / 2.0f, ch / 2.0f - 0.04f, cw / 2.0f, ch / 2.0f, 0.016f, 0xFF000000 | acc); // top bar
+        // text lines, top to bottom (in front of the panel)
         float ty = ch / 2.0f - pad - lineH * 0.5f;
         for (int i = 0; i < n; ++i) {
             K12.aucLine(col, ps, font, 0.0f, ty, sz.get(i), (String)lines.get(i), cols.get(i));
