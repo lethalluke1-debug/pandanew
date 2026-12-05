@@ -4314,7 +4314,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Enable watch", 257.0f, (float)(y + 18), 12.5f, -789515, K18.c);
         K18.a(g, "Show the watch and enable its keybind.", 257.0f, (float)(y + 35), 10.0f, -5001030, K18.a);
-        this.a(g, 960, y + 25, K9.watchEnabled, (java.util.function.Consumer<Boolean>)(v -> { K9.watchEnabled = v; K9.b(); }));
+        this.a(g, 960, y + 25, K9.watchEnabled, () -> { K9.watchEnabled = !K9.watchEnabled; K9.b(); });
         y += 62;
         // Open key
         K18.a(g, 241, y, 765, 44, 10, cardFill, cardBorder);

@@ -19,7 +19,7 @@ public class K65 implements HudElement {
     private static boolean raised = false;
     private static long changeAt = 0L;
     private static final long ANIM = 200L;
-    private static final float REST = 0.52f; // scale when resting on the wrist
+    private static final float REST = 0.72f; // scale when resting on the wrist
 
     public static boolean isRaised() { return raised; }
     public static void setRaised(boolean v) {
@@ -67,7 +67,7 @@ public class K65 implements HudElement {
 
         int margin = 16;
         int fx = right ? sw - margin - fw : margin;
-        int fy = sh - fh - 40;
+        int fy = sh - fh - 70;
 
         // scale about the bottom outer corner (the wrist), so it grows up from there
         float scale = REST + (1.0f - REST) * prog;
