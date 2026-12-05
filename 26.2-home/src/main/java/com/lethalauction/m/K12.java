@@ -1084,12 +1084,12 @@ public final class K12 {
         K12.a(prop, m, -cp - ct, ry, -cp - ct, cp + ct, top, -cp + ct, acc); // back
         K12.a(prop, m, -cp - ct, ry, -cp - ct, -cp + ct, top, cp + ct, acc); // left
         K12.a(prop, m, cp - ct, ry, -cp - ct, cp + ct, top, cp + ct, acc); // right
-        // floating item, spinning -- sized to sit inside the open frame
+        // floating item, spinning -- GROUND context sizes blocks sanely (no giant shimmer)
         ps.pushPose();
-        ps.translate(0.0f, 0.9f, 0.0f);
+        ps.translate(0.0f, 0.86f, 0.0f);
         ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
-        ps.scale(0.8f, 0.8f, 0.8f);
-        K12.aucItem(col, ps, mc, item, ItemDisplayContext.FIXED);
+        ps.scale(1.2f, 1.2f, 1.2f);
+        K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
         ps.popPose();
         // text above, facing camera
         ps.pushPose();
