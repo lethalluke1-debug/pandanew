@@ -1072,21 +1072,20 @@ public final class K12 {
         // pedestal column
         K12.a(prop, m, -0.12f, 0.15f, -0.12f, 0.12f, 0.5f, 0.12f, dark);
         K12.a(prop, m, -0.2f, 0.5f, -0.2f, 0.2f, 0.56f, 0.2f, acc);
-        // glass case frame: 4 corner posts
-        float cp = 0.3f, ct = 0.025f, top = 1.34f;
+        // glass case frame: 4 thick corner posts (thicker = no flicker)
+        float cp = 0.32f, ct = 0.04f, top = 1.3f;
         K12.a(prop, m, cp - ct, 0.56f, cp - ct, cp + ct, top, cp + ct, acc);
         K12.a(prop, m, -cp - ct, 0.56f, cp - ct, -cp + ct, top, cp + ct, acc);
         K12.a(prop, m, cp - ct, 0.56f, -cp - ct, cp + ct, top, -cp + ct, acc);
         K12.a(prop, m, -cp - ct, 0.56f, -cp - ct, -cp + ct, top, -cp + ct, acc);
-        // top ring
-        K12.a(prop, m, -cp - ct, top - ct, -cp - ct, cp + ct, top + ct, cp + ct, acc);
-        K12.a(prop, m, -0.22f, top, -0.22f, 0.22f, top + 0.06f, 0.22f, acc);
-        // floating item, spinning
+        // solid top cap (replaces thin ring)
+        K12.a(prop, m, -cp - ct, top, -cp - ct, cp + ct, top + 0.08f, cp + ct, acc);
+        // floating item, spinning -- FIXED context keeps blocks and flat items the same size
         ps.pushPose();
-        ps.translate(0.0f, 0.92f, 0.0f);
+        ps.translate(0.0f, 0.9f, 0.0f);
         ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
-        ps.scale(2.0f, 2.0f, 2.0f);
-        K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
+        ps.scale(1.1f, 1.1f, 1.1f);
+        K12.aucItem(col, ps, mc, item, ItemDisplayContext.FIXED);
         ps.popPose();
         // text above, facing camera
         ps.pushPose();
