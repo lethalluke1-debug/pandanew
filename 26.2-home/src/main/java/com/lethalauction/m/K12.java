@@ -902,9 +902,27 @@ public final class K12 {
             if (style == 0) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
-            Auctions.C66 a = Auctions.d();
             if (style != 1) return;
-            if (a == null || a.item() == null || a.item().isEmpty()) return;
+            Auctions.C66 a = Auctions.d();
+            boolean live = a != null && a.item() != null && !a.item().isEmpty();
+            // Not editing and nothing running -> nothing to show.
+            if (!live && !aucEditing) return;
+            // Build what to display: the live auction, or a preview while editing.
+            ItemStack item;
+            String title;
+            String money;
+            String timer;
+            if (live) {
+                item = a.item();
+                title = a.title();
+                money = K12.aucMoney(a);
+                timer = a.ended() ? null : Auctions.b(a.secondsLeft());
+            } else {
+                item = K12.aucPreviewItem(mc);
+                title = "Auction Showcase";
+                money = "Preview";
+                timer = null;
+            }
             if (!K9.aucPlaced && !aucEditing) {
                 K12.placeShowcaseAt(mc.player.blockPosition().below());
             }
@@ -928,7 +946,7 @@ public final class K12 {
             ps.pushPose();
             ps.translate((float)dx, (float)dy, (float)dz);
             ps.scale(sc, sc, sc);
-            K12.aucShowcase(col, ps, mc, font, a, t, face);
+            K12.aucShowcase(col, ps, mc, font, item, title, money, timer, t, face);
             if (aucEditing) {
                 ps.pushPose();
                 ps.translate(0.0f, 1.78f, 0.0f);
@@ -996,10 +1014,27 @@ public final class K12 {
         return K32.a() & 0xFFFFFF;
     }
 
-    private static void aucItem(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Auctions.C66 a, ItemDisplayContext ctxt) {
+    // A placeholder item to show in the case while editing with no live auction.
+    private static ItemStack aucPreviewItem(Minecraft mc) {
+        try {
+            java.util.List<Auctions.C66> hist = Auctions.f();
+            if (hist != null && !hist.isEmpty()) {
+                Auctions.C66 last = hist.get(0);
+                if (last != null && last.item() != null && !last.item().isEmpty()) return last.item();
+            }
+            if (mc.player != null) {
+                ItemStack hand = mc.player.getMainHandItem();
+                if (hand != null && !hand.isEmpty()) return hand;
+            }
+        }
+        catch (Throwable throwable) {}
+        return new ItemStack(net.minecraft.world.item.Items.CHEST);
+    }
+
+    private static void aucItem(SubmitNodeCollector col, PoseStack ps, Minecraft mc, ItemStack item, ItemDisplayContext ctxt) {
         try {
             ItemStackRenderState st = new ItemStackRenderState();
-            mc.getItemModelResolver().updateForTopItem(st, a.item(), ctxt, mc.level, mc.player, 0);
+            mc.getItemModelResolver().updateForTopItem(st, item, ctxt, mc.level, mc.player, 0);
             if (!st.isEmpty()) {
                 st.submit(ps, col, 0xF000F0, OverlayTexture.NO_OVERLAY, 0);
             }
@@ -1024,7 +1059,7 @@ public final class K12 {
         return "No bids yet";
     }
 
-    private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, Auctions.C66 a, float t, Quaternionf face) {
+    private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, ItemStack item, String title, String money, String timer, float t, Quaternionf face) {
         int acc = K12.aucAcc();
         int dark = 0x15121C;
         int rim = 0x0C0A12;
@@ -1051,16 +1086,16 @@ public final class K12 {
         ps.translate(0.0f, 0.92f, 0.0f);
         ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
         ps.scale(2.0f, 2.0f, 2.0f);
-        K12.aucItem(col, ps, mc, a, ItemDisplayContext.GROUND);
+        K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
         ps.popPose();
         // text above, facing camera
         ps.pushPose();
         ps.translate(0.0f, 1.56f, 0.0f);
         ps.mulPose((Quaternionfc)face);
-        K12.aucLine(col, ps, font, 0.0f, 0.0f, 0.021f, a.title(), 0xFFFFFFFF);
-        K12.aucLine(col, ps, font, 0.0f, -0.17f, 0.024f, K12.aucMoney(a), 0xFF000000 | acc);
-        if (!a.ended()) {
-            K12.aucLine(col, ps, font, 0.0f, -0.33f, 0.018f, Auctions.b(a.secondsLeft()), 0xFFC8C8D4);
+        K12.aucLine(col, ps, font, 0.0f, 0.0f, 0.021f, title, 0xFFFFFFFF);
+        K12.aucLine(col, ps, font, 0.0f, -0.17f, 0.024f, money, 0xFF000000 | acc);
+        if (timer != null) {
+            K12.aucLine(col, ps, font, 0.0f, -0.33f, 0.018f, timer, 0xFFC8C8D4);
         }
         ps.popPose();
     }
