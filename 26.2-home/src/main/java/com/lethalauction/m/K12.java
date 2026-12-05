@@ -1065,25 +1065,20 @@ public final class K12 {
         int rim = 0x0C0A12;
         Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
         VertexConsumer prop = u.a(RenderTypes.entityCutout((Identifier)K10.a));
+        // NOTE: every box OVERLAPS its neighbour slightly (never shares an exact face plane),
+        // otherwise coplanar faces z-fight and the surface "bugs out".
         // base platform + trims
-        K12.a(prop, m, -0.42f, 0.0f, -0.42f, 0.42f, 0.07f, 0.42f, rim);
-        K12.a(prop, m, -0.38f, 0.07f, -0.38f, 0.38f, 0.12f, 0.38f, dark);
-        K12.a(prop, m, -0.4f, 0.12f, -0.4f, 0.4f, 0.15f, 0.4f, acc);
+        K12.a(prop, m, -0.42f, 0.0f, -0.42f, 0.42f, 0.09f, 0.42f, rim);
+        K12.a(prop, m, -0.40f, 0.07f, -0.40f, 0.40f, 0.16f, 0.40f, acc);
         // pedestal column
-        K12.a(prop, m, -0.12f, 0.15f, -0.12f, 0.12f, 0.5f, 0.12f, dark);
-        K12.a(prop, m, -0.2f, 0.5f, -0.2f, 0.2f, 0.56f, 0.2f, acc);
-        // glass case frame: OPEN top -- 4 corner posts + thin top rails (item stays visible)
+        K12.a(prop, m, -0.12f, 0.14f, -0.12f, 0.12f, 0.52f, 0.12f, dark);
+        K12.a(prop, m, -0.20f, 0.50f, -0.20f, 0.20f, 0.58f, 0.20f, acc);
+        // glass case frame: 4 full-height corner posts, OPEN top, no overlapping rails
         float cp = 0.32f, ct = 0.035f, top = 1.3f;
-        K12.a(prop, m, cp - ct, 0.56f, cp - ct, cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.56f, cp - ct, -cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, cp - ct, 0.56f, -cp - ct, cp + ct, top, -cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.56f, -cp - ct, -cp + ct, top, -cp + ct, acc);
-        // thin top rails forming an open square (no solid lid)
-        float ry = top - ct;
-        K12.a(prop, m, -cp - ct, ry, cp - ct, cp + ct, top, cp + ct, acc); // front
-        K12.a(prop, m, -cp - ct, ry, -cp - ct, cp + ct, top, -cp + ct, acc); // back
-        K12.a(prop, m, -cp - ct, ry, -cp - ct, -cp + ct, top, cp + ct, acc); // left
-        K12.a(prop, m, cp - ct, ry, -cp - ct, cp + ct, top, cp + ct, acc); // right
+        K12.a(prop, m, cp - ct, 0.14f, cp - ct, cp + ct, top, cp + ct, acc);
+        K12.a(prop, m, -cp - ct, 0.14f, cp - ct, -cp + ct, top, cp + ct, acc);
+        K12.a(prop, m, cp - ct, 0.14f, -cp - ct, cp + ct, top, -cp + ct, acc);
+        K12.a(prop, m, -cp - ct, 0.14f, -cp - ct, -cp + ct, top, -cp + ct, acc);
         // floating item, spinning -- GROUND context sizes blocks sanely (no giant shimmer)
         if (item != null && !item.isEmpty()) {
             ps.pushPose();
