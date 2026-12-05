@@ -1059,26 +1059,56 @@ public final class K12 {
         return "No bids yet";
     }
 
+    // Solid box with ONE outward face per side (no coplanar duplicate -> no z-fighting on big faces).
+    private static void aucBox(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
+        int r = rgb >> 16 & 0xFF;
+        int g = rgb >> 8 & 0xFF;
+        int bl = rgb & 0xFF;
+        float[][] c = new float[][]{{x0, y0, z0}, {x0, y0, z1}, {x0, y1, z0}, {x0, y1, z1}, {x1, y0, z0}, {x1, y0, z1}, {x1, y1, z0}, {x1, y1, z1}};
+        Vector3f p = new Vector3f();
+        Vector3f n = new Vector3f();
+        for (int f = 0; f < 6; ++f) {
+            int[] q = E[f];
+            m.transformDirection(F[f][0], F[f][1], F[f][2], n);
+            n.normalize();
+            int[][] tris = new int[][]{{q[0], q[1], q[2]}, {q[0], q[2], q[3]}};
+            for (int[] tri : tris) {
+                for (int k = 0; k < 3; ++k) {
+                    float[] v = c[tri[k]];
+                    m.transformPosition(v[0], v[1], v[2], p);
+                    vc.addVertex(p.x, p.y, p.z).setColor(r, g, bl, 255).setUv(0.5f, 0.5f).setUv1(0, 10).setUv2(240, 240).setNormal(n.x, n.y, n.z);
+                }
+            }
+        }
+    }
+
     private static void aucShowcase(SubmitNodeCollector col, PoseStack ps, Minecraft mc, Font font, ItemStack item, String title, String money, String timer, float t, Quaternionf face) {
         int acc = K12.aucAcc();
         int dark = 0x15121C;
         int rim = 0x0C0A12;
+        int colr = 0x2A2536;
         Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
         VertexConsumer prop = u.a(RenderTypes.entityCutout((Identifier)K10.a));
-        // NOTE: every box OVERLAPS its neighbour slightly (never shares an exact face plane),
-        // otherwise coplanar faces z-fight and the surface "bugs out".
+        // aucBox = single outward face per side (NOT the shared double-winding helper, which
+        // z-fights on big flat faces). Every box also OVERLAPS its neighbour (never shares a plane).
         // base platform + trims
-        K12.a(prop, m, -0.42f, 0.0f, -0.42f, 0.42f, 0.09f, 0.42f, rim);
-        K12.a(prop, m, -0.40f, 0.07f, -0.40f, 0.40f, 0.16f, 0.40f, acc);
+        K12.aucBox(prop, m, -0.42f, 0.0f, -0.42f, 0.42f, 0.09f, 0.42f, rim);
+        K12.aucBox(prop, m, -0.40f, 0.07f, -0.40f, 0.40f, 0.16f, 0.40f, acc);
         // pedestal column
-        K12.a(prop, m, -0.12f, 0.14f, -0.12f, 0.12f, 0.52f, 0.12f, dark);
-        K12.a(prop, m, -0.20f, 0.50f, -0.20f, 0.20f, 0.58f, 0.20f, acc);
-        // glass case frame: 4 full-height corner posts, OPEN top, no overlapping rails
+        K12.aucBox(prop, m, -0.12f, 0.14f, -0.12f, 0.12f, 0.52f, 0.12f, colr);
+        K12.aucBox(prop, m, -0.20f, 0.50f, -0.20f, 0.20f, 0.58f, 0.20f, acc);
+        // glass case frame: 4 full-height corner posts
         float cp = 0.32f, ct = 0.035f, top = 1.3f;
-        K12.a(prop, m, cp - ct, 0.14f, cp - ct, cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.14f, cp - ct, -cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, cp - ct, 0.14f, -cp - ct, cp + ct, top, -cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.14f, -cp - ct, -cp + ct, top, -cp + ct, acc);
+        K12.aucBox(prop, m, cp - ct, 0.14f, cp - ct, cp + ct, top, cp + ct, acc);
+        K12.aucBox(prop, m, -cp - ct, 0.14f, cp - ct, -cp + ct, top, cp + ct, acc);
+        K12.aucBox(prop, m, cp - ct, 0.14f, -cp - ct, cp + ct, top, -cp + ct, acc);
+        K12.aucBox(prop, m, -cp - ct, 0.14f, -cp - ct, -cp + ct, top, -cp + ct, acc);
+        // top frame: 4 edge bars (open centre so the item shows through), each overlaps into the posts
+        float by0 = top - 0.1f, by1 = top + 0.02f;
+        K12.aucBox(prop, m, -cp - ct, by0, cp - ct, cp + ct, by1, cp + ct, acc); // front
+        K12.aucBox(prop, m, -cp - ct, by0, -cp - ct, cp + ct, by1, -cp + ct, acc); // back
+        K12.aucBox(prop, m, -cp - ct, by0, -cp - ct, -cp + ct, by1, cp + ct, acc); // left (full z)
+        K12.aucBox(prop, m, cp - ct, by0, -cp - ct, cp + ct, by1, cp + ct, acc); // right (full z)
         // floating item, spinning -- GROUND context sizes blocks sanely (no giant shimmer)
         if (item != null && !item.isEmpty()) {
             ps.pushPose();
