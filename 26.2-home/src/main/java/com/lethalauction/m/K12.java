@@ -1072,19 +1072,23 @@ public final class K12 {
         // pedestal column
         K12.a(prop, m, -0.12f, 0.15f, -0.12f, 0.12f, 0.5f, 0.12f, dark);
         K12.a(prop, m, -0.2f, 0.5f, -0.2f, 0.2f, 0.56f, 0.2f, acc);
-        // glass case frame: 4 thick corner posts (thicker = no flicker)
-        float cp = 0.32f, ct = 0.04f, top = 1.3f;
+        // glass case frame: OPEN top -- 4 corner posts + thin top rails (item stays visible)
+        float cp = 0.32f, ct = 0.035f, top = 1.3f;
         K12.a(prop, m, cp - ct, 0.56f, cp - ct, cp + ct, top, cp + ct, acc);
         K12.a(prop, m, -cp - ct, 0.56f, cp - ct, -cp + ct, top, cp + ct, acc);
         K12.a(prop, m, cp - ct, 0.56f, -cp - ct, cp + ct, top, -cp + ct, acc);
         K12.a(prop, m, -cp - ct, 0.56f, -cp - ct, -cp + ct, top, -cp + ct, acc);
-        // solid top cap (replaces thin ring)
-        K12.a(prop, m, -cp - ct, top, -cp - ct, cp + ct, top + 0.08f, cp + ct, acc);
-        // floating item, spinning -- FIXED context keeps blocks and flat items the same size
+        // thin top rails forming an open square (no solid lid)
+        float ry = top - ct;
+        K12.a(prop, m, -cp - ct, ry, cp - ct, cp + ct, top, cp + ct, acc); // front
+        K12.a(prop, m, -cp - ct, ry, -cp - ct, cp + ct, top, -cp + ct, acc); // back
+        K12.a(prop, m, -cp - ct, ry, -cp - ct, -cp + ct, top, cp + ct, acc); // left
+        K12.a(prop, m, cp - ct, ry, -cp - ct, cp + ct, top, cp + ct, acc); // right
+        // floating item, spinning -- sized to sit inside the open frame
         ps.pushPose();
         ps.translate(0.0f, 0.9f, 0.0f);
         ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
-        ps.scale(1.1f, 1.1f, 1.1f);
+        ps.scale(0.8f, 0.8f, 0.8f);
         K12.aucItem(col, ps, mc, item, ItemDisplayContext.FIXED);
         ps.popPose();
         // text above, facing camera
