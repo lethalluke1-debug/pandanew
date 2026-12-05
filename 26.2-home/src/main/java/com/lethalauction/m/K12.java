@@ -903,20 +903,25 @@ public final class K12 {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.level == null) return;
             Auctions.C66 a = Auctions.d();
+            if (style != 1) return;
             if (a == null || a.item() == null || a.item().isEmpty()) return;
+            if (!K9.aucPlaced) {
+                K12.placeShowcaseAt(mc.player.blockPosition().below());
+            }
             long now = System.currentTimeMillis();
             float t = (float)(now % 100000L) / 1000.0f;
-            float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-            Vec3 ppos = mc.player.getPosition(pt);
             Vec3 cam = mc.gameRenderer.mainCamera().position();
             Quaternionf face = mc.gameRenderer.mainCamera().rotation();
-            float bob = (float)Math.sin((double)t * 1.6) * 0.045f;
+            float bob = (float)Math.sin((double)t * 1.6) * 0.03f;
             float sc = Math.max(0.3f, Math.min(3.0f, K9.aucDispScale));
-            float hgt = Math.max(0.0f, Math.min(4.0f, K9.aucDispHeight));
-            double baseY = ppos.y + (mc.player.isCrouching() ? 1.45 : 1.8) + (double)hgt + (double)bob;
-            double dx = ppos.x - cam.x;
-            double dy = baseY - cam.y;
-            double dz = ppos.z - cam.z;
+            float hgt = Math.max(-1.0f, Math.min(6.0f, K9.aucDispHeight));
+            // anchor: top surface of the placed block, static in the world (no head jitter)
+            double ax = (double)K9.aucBlockX + 0.5;
+            double ay = (double)(K9.aucBlockY + 1) + (double)hgt + (double)bob;
+            double az = (double)K9.aucBlockZ + 0.5;
+            double dx = ax - cam.x;
+            double dy = ay - cam.y;
+            double dz = az - cam.z;
             SubmitNodeCollector col = ctx.submitNodeCollector();
             Font font = mc.font;
             PoseStack ps = ctx.poseStack();
@@ -936,6 +941,29 @@ public final class K12 {
             }
             catch (Throwable throwable) {}
         }
+    }
+
+    public static void placeShowcaseAt(BlockPos bp) {
+        if (bp == null) return;
+        K9.aucBlockX = bp.getX();
+        K9.aucBlockY = bp.getY();
+        K9.aucBlockZ = bp.getZ();
+        K9.aucPlaced = true;
+        K9.b();
+    }
+
+    // Keybind: place the showcase on top of the block you are looking at.
+    public static void placeShowcaseLook(Minecraft mc) {
+        try {
+            if (mc.player == null) return;
+            HitResult hr = mc.hitResult;
+            if (hr instanceof BlockHitResult && hr.getType() != HitResult.Type.MISS) {
+                K12.placeShowcaseAt(((BlockHitResult)hr).getBlockPos());
+            } else {
+                K12.placeShowcaseAt(mc.player.blockPosition().below());
+            }
+        }
+        catch (Throwable throwable) {}
     }
 
     private static int aucAcc() {
@@ -996,7 +1024,7 @@ public final class K12 {
         ps.pushPose();
         ps.translate(0.0f, 0.92f, 0.0f);
         ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
-        ps.scale(0.62f, 0.62f, 0.62f);
+        ps.scale(2.0f, 2.0f, 2.0f);
         K12.aucItem(col, ps, mc, a, ItemDisplayContext.GROUND);
         ps.popPose();
         // text above, facing camera

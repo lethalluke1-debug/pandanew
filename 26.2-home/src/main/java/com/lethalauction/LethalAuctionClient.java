@@ -124,6 +124,7 @@ implements ClientModInitializer {
     private static KeyMapping openMenu;
     private static KeyMapping figureWaypoint;
     private static KeyMapping roomPlace;
+    private static KeyMapping showcasePlace;
     private static KeyMapping fullbright;
 
     public static KeyMapping roomPlace() {
@@ -256,6 +257,7 @@ implements ClientModInitializer {
         K40.b = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.zoom", InputConstants.Type.KEYSYM, 67, CATEGORY));
         figureWaypoint = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.waypoint", InputConstants.Type.KEYSYM, 86, CATEGORY));
         roomPlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.room", InputConstants.Type.KEYSYM, 78, CATEGORY));
+        showcasePlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.showcase", InputConstants.Type.KEYSYM, 66, CATEGORY));
         fullbright = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.fullbright", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> K35.a(command));
         // Win streak: typing /win adds one, /lose (or /loss) resets it. Handled
@@ -326,6 +328,9 @@ implements ClientModInitializer {
             }
             while (roomPlace.consumeClick()) {
                 K62.place(mc);
+            }
+            while (showcasePlace.consumeClick()) {
+                K12.placeShowcaseLook(mc);
             }
             while (fullbright.consumeClick()) {
                 K9.T = !K9.T;
