@@ -918,7 +918,7 @@ public final class K12 {
                 money = K12.aucMoney(a);
                 timer = a.ended() ? null : Auctions.b(a.secondsLeft());
             } else {
-                item = K12.aucPreviewItem(mc);
+                item = null; // empty case while editing -- no placeholder item
                 title = "Auction Showcase";
                 money = "Preview";
                 timer = null;
@@ -1085,12 +1085,14 @@ public final class K12 {
         K12.a(prop, m, -cp - ct, ry, -cp - ct, -cp + ct, top, cp + ct, acc); // left
         K12.a(prop, m, cp - ct, ry, -cp - ct, cp + ct, top, cp + ct, acc); // right
         // floating item, spinning -- GROUND context sizes blocks sanely (no giant shimmer)
-        ps.pushPose();
-        ps.translate(0.0f, 0.86f, 0.0f);
-        ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
-        ps.scale(1.2f, 1.2f, 1.2f);
-        K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
-        ps.popPose();
+        if (item != null && !item.isEmpty()) {
+            ps.pushPose();
+            ps.translate(0.0f, 0.86f, 0.0f);
+            ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
+            ps.scale(1.2f, 1.2f, 1.2f);
+            K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
+            ps.popPose();
+        }
         // text above, facing camera
         ps.pushPose();
         ps.translate(0.0f, 1.56f, 0.0f);
