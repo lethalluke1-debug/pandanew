@@ -419,6 +419,7 @@ extends Screen {
             case 7 -> this.k(g, top);
             case 14 -> this.renderHomeTab(g, top);
             case 15 -> this.renderFriendsTab(g, top);
+            case 16 -> this.renderWatchTab(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -618,9 +619,9 @@ extends Screen {
         this.navRow(g, "Home", 60081, K22.a, -1, 104, C82.HOME, mx, my);
         // ---- MODULES ----
         K18.a(g, "MODULES", 26.0f, 134.0f, 12.5f, 0xFF6C6C7A, K18.a);
-        C82[] mods = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY};
-        int[] modsIc = {61328, 61940, 60161, 61082, 60426, 60156, 61929, 60224, 61201, 60022};
-        Identifier[] modsFt = {K18.f, K22.a, K18.f, K18.f, K22.a, K18.f, K22.a, K18.f, K18.f, K22.a};
+        C82[] mods = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.WATCH};
+        int[] modsIc = {61328, 61940, 60161, 61082, 60426, 60156, 61929, 60224, 61201, 60022, 60081};
+        Identifier[] modsFt = {K18.f, K22.a, K18.f, K18.f, K22.a, K18.f, K22.a, K18.f, K18.f, K22.a, K22.a};
         int ty = 156;
         for (int i = 0; i < mods.length; ++i) {
             this.navRow(g, mods[i].label, modsIc[i], modsFt[i], -1, ty, mods[i], mx, my);
@@ -4301,6 +4302,77 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         p.popMatrix();
     }
 
+    private int renderWatchTab(GuiGraphicsExtractor g, int t) {
+        int head = K18.a(this.ak, -1, 0.05f);
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        K18.b(g, K22.a(60081), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Watch", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "A smartwatch on your wrist. Press the Watch key (default H) to raise your arm and open it - apps for the clock, music, your stats and wallet.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        int y = t + 122;
+        // Enable
+        K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
+        K18.a(g, "Enable watch", 257.0f, (float)(y + 18), 12.5f, -789515, K18.c);
+        K18.a(g, "Show the watch and enable its keybind.", 257.0f, (float)(y + 35), 10.0f, -5001030, K18.a);
+        this.a(g, 960, y + 25, K9.watchEnabled, (java.util.function.Consumer<Boolean>)(v -> { K9.watchEnabled = v; K9.b(); }));
+        y += 62;
+        // Open key
+        K18.a(g, 241, y, 765, 44, 10, cardFill, cardBorder);
+        K18.a(g, "Open key", 257.0f, (float)(y + 26), 12.5f, -789515, K18.c);
+        this.a(g, 886, y + 10, LethalAuctionClient.watchKey());
+        y += 54;
+        // Face style
+        K18.a(g, "Face style", 243.0f, (float)(y + 8), 12.5f, -789515, K18.c);
+        y += 26;
+        String[] styles = {"Apple Watch", "Round", "Classic digital"};
+        int cols = 3, gap = 10;
+        int cw = (765 - gap * (cols - 1)) / cols;
+        int ch = 92;
+        for (int i = 0; i < 3; ++i) {
+            int cx = 241 + i * (cw + gap);
+            boolean sel = K9.watchStyle == i;
+            K18.a(g, cx, y, cw, ch, 10, this.a(this.a(-16053235, 0.05f)), sel ? this.ak : cardBorder);
+            float pcx = cx + cw / 2.0f, pcy = y + 38;
+            int pc = sel ? this.ak : 0xFF2A2A34;
+            if (i == 1) { K18.a(g, pcx, pcy, 20.0f, 0xFF2B2B34); K18.a(g, pcx, pcy, 17.0f, 0xFF08080C); }
+            else if (i == 2) { K18.a(g, (int)(pcx - 22), (int)(pcy - 15), 44, 30, 4, 0xFF26301F, pc); }
+            else { K18.a(g, (int)(pcx - 18), (int)(pcy - 22), 36, 44, 10, 0xFF08080C, pc); }
+            K18.b(g, styles[i], cx + cw / 2.0f, (float)(y + ch - 16), 11.0f, sel ? -1 : -789515, K18.b);
+            int idx = i;
+            this.a(cx, y, cw, ch, () -> { K9.watchStyle = idx; K9.b(); });
+        }
+        y += ch + 12;
+        // Wrist
+        K18.a(g, 241, y, 765, 46, 10, cardFill, cardBorder);
+        K18.a(g, "Wrist", 257.0f, (float)(y + 27), 12.5f, -789515, K18.c);
+        String[] arms = {"Left", "Right"};
+        for (int i = 0; i < 2; ++i) {
+            boolean sel = K9.watchArm == i;
+            int bx = 820 + i * 94;
+            int idx = i;
+            this.a(g, bx, y + 11, 84, 24, arms[i], sel ? this.al : this.a(-15395813), sel ? this.ak : -13356484, sel ? this.am : -3947581, () -> { K9.watchArm = idx; K9.b(); });
+        }
+        y += 56;
+        // Default app
+        K18.a(g, 241, y, 765, 46, 10, cardFill, cardBorder);
+        K18.a(g, "Default app", 257.0f, (float)(y + 27), 12.5f, -789515, K18.c);
+        String[] apps = {"Clock", "Music", "Fit", "Wallet"};
+        for (int i = 0; i < 4; ++i) {
+            boolean sel = K9.watchApp == i;
+            int bx = 640 + i * 90;
+            int idx = i;
+            this.a(g, bx, y + 11, 80, 24, apps[i], sel ? this.al : this.a(-15395813), sel ? this.ak : -13356484, sel ? this.am : -3947581, () -> { K9.watchApp = idx; K9.b(); });
+        }
+        y += 56;
+        // Music volume
+        K18.a(g, 241, y, 765, 46, 10, cardFill, cardBorder);
+        K18.a(g, "Music volume", 257.0f, (float)(y + 27), 12.5f, -789515, K18.c);
+        this.a(g, 724, y + 22, 230, K9.watchMusicVol, (java.util.function.Consumer<Float>)(v -> K64.setVolume(v)));
+        K18.c(g, Math.round(K9.watchMusicVol * 100.0f) + "%", 1006.0f, (float)(y + 27), 12.0f, -789515, K18.c);
+        y += 56;
+        return y + 10;
+    }
+
     private int u(GuiGraphicsExtractor g, int t) {
         int head = K18.a(this.ak, -1, 0.05f);
         int cardFill = this.a(this.a(-15462119, 0.07f));
@@ -4910,7 +4982,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
         HOME("Home", 60081, 106),
-        FRIENDS("Friends", 60237, 466);
+        FRIENDS("Friends", 60237, 466),
+        WATCH("Watch", 60081, 490, K22.a);
 
         final String label;
         final int icon;

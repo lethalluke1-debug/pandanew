@@ -126,9 +126,14 @@ implements ClientModInitializer {
     private static KeyMapping roomPlace;
     private static KeyMapping showcasePlace;
     private static KeyMapping fullbright;
+    private static KeyMapping watchKey;
 
     public static KeyMapping roomPlace() {
         return roomPlace;
+    }
+
+    public static KeyMapping watchKey() {
+        return watchKey;
     }
 
     // Win streak: add one (with a +1 popup and a win chime) or reset to zero
@@ -259,6 +264,7 @@ implements ClientModInitializer {
         roomPlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.room", InputConstants.Type.KEYSYM, 78, CATEGORY));
         showcasePlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.showcase", InputConstants.Type.KEYSYM, 66, CATEGORY));
         fullbright = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.fullbright", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
+        watchKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.watch", InputConstants.Type.KEYSYM, 72, CATEGORY));
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> K35.a(command));
         // Win streak: typing /win adds one, /lose (or /loss) resets it. Handled
         // client-side and not sent to the server.
@@ -321,6 +327,7 @@ implements ClientModInitializer {
             K40.a(mc);
             K46.a(mc);
             K55.s();
+            com.lethalauction.m.K64.tick();
             K38.a(mc);
             K12.d(mc);
             while (figureWaypoint.consumeClick()) {
@@ -335,6 +342,11 @@ implements ClientModInitializer {
             while (fullbright.consumeClick()) {
                 K9.T = !K9.T;
                 K9.b();
+            }
+            while (watchKey.consumeClick()) {
+                if (K9.watchEnabled) {
+                    mc.gui.setScreen((Screen)new com.lethalauction.m.K63());
+                }
             }
             while (openMenu.consumeClick()) {
                 if (K37.a() && K37.k()) {

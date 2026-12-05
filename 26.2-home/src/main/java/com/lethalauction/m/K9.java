@@ -53,6 +53,13 @@ public final class K9 {
     public static int aucBlockX = 0;
     public static int aucBlockY = 0;
     public static int aucBlockZ = 0;
+    // ===== Smartwatch =====
+    public static boolean watchEnabled = true;
+    public static int watchStyle = 0;      // 0 = Apple (rounded square), 1 = Round, 2 = Classic digital
+    public static int watchArm = 0;        // 0 = left wrist, 1 = right wrist
+    public static int watchApp = 0;        // default app: 0 clock, 1 music, 2 stats, 3 money
+    public static float watchMusicVol = 0.8f;
+    public static int watchMusicTrack = 0;
     public static boolean y = false;
     public static boolean z = true;
     public static boolean A = true;
@@ -276,6 +283,12 @@ public final class K9 {
                 try { aucBlockX = Integer.parseInt(p.getProperty("auctionBlockX", "0")); } catch (Exception ex) { aucBlockX = 0; }
                 try { aucBlockY = Integer.parseInt(p.getProperty("auctionBlockY", "0")); } catch (Exception ex) { aucBlockY = 0; }
                 try { aucBlockZ = Integer.parseInt(p.getProperty("auctionBlockZ", "0")); } catch (Exception ex) { aucBlockZ = 0; }
+                watchEnabled = "true".equals(p.getProperty("watchEnabled", "true"));
+                try { watchStyle = Integer.parseInt(p.getProperty("watchStyle", "0")); } catch (Exception ex) { watchStyle = 0; }
+                try { watchArm = Integer.parseInt(p.getProperty("watchArm", "0")); } catch (Exception ex) { watchArm = 0; }
+                try { watchApp = Integer.parseInt(p.getProperty("watchApp", "0")); } catch (Exception ex) { watchApp = 0; }
+                try { watchMusicVol = Float.parseFloat(p.getProperty("watchMusicVol", "0.8")); } catch (Exception ex) { watchMusicVol = 0.8f; }
+                try { watchMusicTrack = Integer.parseInt(p.getProperty("watchMusicTrack", "0")); } catch (Exception ex) { watchMusicTrack = 0; }
                 D = Float.parseFloat(p.getProperty("statsX", "0.01"));
                 E = Float.parseFloat(p.getProperty("statsY", "0.02"));
                 F = Float.parseFloat(p.getProperty("statsScale", "1.0"));
@@ -397,6 +410,12 @@ public final class K9 {
         p.setProperty("auctionBlockX", Integer.toString(aucBlockX));
         p.setProperty("auctionBlockY", Integer.toString(aucBlockY));
         p.setProperty("auctionBlockZ", Integer.toString(aucBlockZ));
+        p.setProperty("watchEnabled", Boolean.toString(watchEnabled));
+        p.setProperty("watchStyle", Integer.toString(watchStyle));
+        p.setProperty("watchArm", Integer.toString(watchArm));
+        p.setProperty("watchApp", Integer.toString(watchApp));
+        p.setProperty("watchMusicVol", Float.toString(watchMusicVol));
+        p.setProperty("watchMusicTrack", Integer.toString(watchMusicTrack));
         p.setProperty("profitScale", Float.toString(x));
         p.setProperty("statsHud", Boolean.toString(y));
         p.setProperty("statsFps", Boolean.toString(z));
