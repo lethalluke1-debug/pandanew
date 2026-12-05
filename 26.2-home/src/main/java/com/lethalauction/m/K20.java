@@ -864,7 +864,7 @@ extends Screen {
     }
 
     private boolean a(float x, float y) {
-        return x >= 247.0f && x < 458.0f && y >= 128.0f && y < 497.0f;
+        return x >= 247.0f && x < 625.0f && y >= 128.0f && y < 497.0f;
     }
 
     private int a(GuiGraphicsExtractor g, int t) {
@@ -872,16 +872,16 @@ extends Screen {
         int cardFill = this.a(this.a(-15462119, 0.07f));
         int cardBorder = this.a(-14804444, 0.12f);
         List<ItemStack> list = this.i();
-        K18.a(g, 235, 58, 230, 447, 12, cardFill, cardBorder);
+        K18.a(g, 235, 58, 402, 447, 12, cardFill, cardBorder);
         K18.a(g, 254.0f, 76.0f, 3.5f, this.ak);
         K18.a(g, "New Auction", 263.0f, 76.0f, 13.5f, -789515, K18.c);
-        K18.c(g, list.size() + (list.size() == 1 ? " item" : " items"), 458.0f, 76.0f, 11.0f, -5001030, K18.a);
-        this.a(g, this.aw, 247, 92, 211, 28, "Search items...");
-        K18.a(g, 247, 128, 211, 369, 10, this.a(-15987951), -14541270);
+        K18.c(g, list.size() + (list.size() == 1 ? " item" : " items"), 625.0f, 76.0f, 11.0f, -5001030, K18.a);
+        this.a(g, this.aw, 247, 92, 378, 28, "Search items...");
+        K18.a(g, 247, 128, 378, 369, 10, this.a(-15987951), -14541270);
         int x0 = 255;
         int y0 = 136;
         int viewH = 353;
-        int rows = (list.size() + 5 - 1) / 5;
+        int rows = (list.size() + 9 - 1) / 9;
         int contentH = Math.max(0, rows * 41 - 3);
         this.aT = Math.max(0, contentH - viewH);
         this.aS = Math.max(0.0f, Math.min(this.aT, this.aS));
@@ -892,13 +892,13 @@ extends Screen {
         int scrollPx = Math.round(this.aR);
         int gridTop = 130;
         int gridBottom = 495;
-        g.enableScissor(248, gridTop, 458, gridBottom);
+        g.enableScissor(248, gridTop, 625, gridBottom);
         int firstRow = Math.max(0, (scrollPx - 8) / 41);
         int lastRow = Math.min(rows - 1, (scrollPx + viewH + 8) / 41 + 1);
         ItemStack hovered = ItemStack.EMPTY;
         for (int row = firstRow; row <= lastRow; ++row) {
             int i;
-            for (int col = 0; col < 5 && (i = row * 5 + col) < list.size(); ++col) {
+            for (int col = 0; col < 9 && (i = row * 9 + col) < list.size(); ++col) {
                 boolean hover;
                 ItemStack stack = list.get(i);
                 int cx = x0 + col * 41;
@@ -927,12 +927,12 @@ extends Screen {
         }
         g.disableScissor();
         if (list.isEmpty()) {
-            K18.b(g, "No items match", 353.0f, 168.0f, 11.0f, -5001030, K18.a);
+            K18.b(g, "No items match", 436.0f, 168.0f, 11.0f, -5001030, K18.a);
         }
         if (this.aT > 0.0f) {
             float thumbH = Math.max(24.0f, (float)viewH * (float)viewH / (float)contentH);
             int ty = Math.round(136.0f + ((float)viewH - thumbH) * (this.aR / this.aT));
-            K18.a(g, 453, ty, 3, Math.round(thumbH), 1, K18.a(this.ak, 0.75f));
+            K18.a(g, 620, ty, 3, Math.round(thumbH), 1, K18.a(this.ak, 0.75f));
         }
         if (!hovered.isEmpty()) {
             g.setTooltipForNextFrame(this.font, hovered.getHoverName(), this.aX, this.aY);
@@ -978,30 +978,30 @@ extends Screen {
         int qty2 = K20.b(this.aC.b);
         long l = each2 = this.aG.b.isBlank() ? 0L : Auctions.e(this.aG.b);
         if (!this.aJ) {
-            K18.a(g, "Minimum bid", 664.0f, 178.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ax, 652, 188, 361, 32, "e.g. 10k");
-            K18.a(g, "Quantity", 664.0f, 238.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ay, 652, 248, 174, 32, "1");
-            K18.a(g, "Timer (sec)", 851.0f, 238.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.az, 839, 248, 174, 32, "60");
-            K18.a(g, "Worth of one item", 664.0f, 298.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aA, 652, 308, 361, 32, "Optional");
+            K18.a(g, "Minimum bid", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
+            K18.a(g, "Quantity", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ay, 652, 222, 174, 30, "1");
+            K18.a(g, "Timer (sec)", 851.0f, 212.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.az, 839, 222, 174, 30, "60");
+            K18.a(g, "Worth of one item", 664.0f, 266.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.aA, 652, 276, 361, 30, "Optional");
         } else {
-            K18.a(g, "Minimum bid (for both)", 664.0f, 178.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ax, 652, 188, 361, 32, "e.g. 10k");
-            K18.a(g, "Qty item 1", 664.0f, 238.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ay, 652, 248, 113, 32, "1");
-            K18.a(g, "Qty item 2", 788.0f, 238.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aC, 776, 248, 113, 32, "1");
-            K18.a(g, "Timer (sec)", 912.0f, 238.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.az, 900, 248, 113, 32, "60");
-            K18.a(g, "Worth of one (item 1)", 664.0f, 298.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aA, 652, 308, 174, 32, "Optional");
-            K18.a(g, "Worth of one (item 2)", 851.0f, 298.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aG, 839, 308, 174, 32, "Optional");
+            K18.a(g, "Minimum bid (for both)", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
+            K18.a(g, "Qty item 1", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ay, 652, 222, 113, 30, "1");
+            K18.a(g, "Qty item 2", 788.0f, 212.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.aC, 776, 222, 113, 30, "1");
+            K18.a(g, "Timer (sec)", 912.0f, 212.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.az, 900, 222, 113, 30, "60");
+            K18.a(g, "Worth of one (item 1)", 664.0f, 266.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.aA, 652, 276, 174, 30, "Optional");
+            K18.a(g, "Worth of one (item 2)", 851.0f, 266.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.aG, 839, 276, 174, 30, "Optional");
         }
-        K18.a(g, "Note on the auction card", 664.0f, 346.0f, 12.5f, -1842200, K18.b);
-        this.a(g, this.aB, 652, 356, 361, 28, "e.g. Pay over = I keep");
+        K18.a(g, "Note on the auction card", 664.0f, 320.0f, 12.5f, -1842200, K18.b);
+        this.a(g, this.aB, 652, 330, 361, 28, "e.g. Pay over = I keep");
         boolean secondOk = !this.aJ || !this.aL.isEmpty() && qty2 > 0 && each2 >= 0L;
         boolean ready = !this.aQ.isEmpty() && bid > 0L && qty > 0 && secs > 0 && each >= 0L && secondOk;
         long total = each * (long)qty + (this.aJ ? each2 * (long)qty2 : 0L);
@@ -1021,33 +1021,44 @@ extends Screen {
             hint = "Total worth: " + Auctions.a(total);
         }
         if (hint != null) {
-            K18.a(g, (String)hint, 664.0f, 393.0f, 11.0f, hintColor, K18.b);
+            K18.a(g, (String)hint, 664.0f, 368.0f, 11.0f, hintColor, K18.b);
         }
-        K18.a(g, "In-world display", 664.0f, 406.0f, 12.0f, -1842200, K18.b);
+        K18.a(g, "In-world display", 664.0f, 388.0f, 12.0f, -1842200, K18.b);
         boolean showcase = K9.auctionDisplay == 1;
-        K18.a(g, 806, 400, 140, 22, 6, this.a(-15724264), this.a(-14804444, 0.25f));
-        K18.a(g, showcase ? "Showcase (in world)" : "Original (on-screen)", 816.0f, 411.0f, 10.5f, -789515, K18.c);
-        K18.a(g, 931, 409, 7, 1, this.am);
-        K18.a(g, 932, 410, 5, 1, this.am);
-        K18.a(g, 933, 411, 3, 1, this.am);
-        this.a(806, 400, 140, 22, () -> {
+        boolean editing = K12.aucEditing;
+        K18.a(g, 806, 382, 140, 22, 6, this.a(-15724264), this.a(-14804444, 0.25f));
+        K18.a(g, showcase ? "Showcase (in world)" : "Original (on-screen)", 816.0f, 393.0f, 10.5f, -789515, K18.c);
+        K18.a(g, 931, 391, 7, 1, this.am);
+        K18.a(g, 932, 392, 5, 1, this.am);
+        K18.a(g, 933, 393, 3, 1, this.am);
+        this.a(806, 382, 140, 22, () -> {
             K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
             if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
                 K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
             }
+            if (K9.auctionDisplay != 1) {
+                K12.aucEditing = false;
+            }
             K9.b();
         });
         if (showcase) {
-            this.a(g, 950, 400, 63, 22, "Edit", this.a(-15724264), this.ak, this.am, () -> {
-                K12.aucEditing = true;
-                this.minecraft.gui.setScreen(null);
+            this.a(g, 950, 382, 63, 22, editing ? "Done" : "Edit", editing ? this.al : this.a(-15724264), this.ak, this.am, () -> {
+                if (K12.aucEditing) {
+                    if (this.minecraft.player != null) {
+                        K12.placeShowcaseAt(K12.aucAimBlock(this.minecraft));
+                    }
+                    K12.aucEditing = false;
+                } else {
+                    K12.aucEditing = true;
+                    this.minecraft.gui.setScreen(null);
+                }
             });
         } else {
-            K18.a(g, 950, 400, 63, 22, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Edit", 981.5f, 411.0f, 10.5f, -10593178, K18.c);
+            K18.a(g, 950, 382, 63, 22, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Edit", 981.5f, 393.0f, 10.5f, -10593178, K18.c);
         }
         if (ready) {
-            this.a(g, 652, 430, 361, 28, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            this.a(g, 652, 414, 361, 28, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
                 if (this.aJ) {
                     Auctions.a(this.aQ, qty, each, this.aL, qty2, each2, bid, secs, this.aB.b.trim());
                 } else {
@@ -1058,27 +1069,27 @@ extends Screen {
                 this.k();
             });
         } else {
-            K18.a(g, 652, 430, 361, 28, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Start Auction", 832.5f, 444.0f, 12.5f, -10593178, K18.c);
+            K18.a(g, 652, 414, 361, 28, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Start Auction", 832.5f, 428.0f, 12.5f, -10593178, K18.c);
         }
         Auctions.C66 running = Auctions.d();
         List<Auctions.C66> hist = Auctions.f();
         boolean canRedo = running == null && !hist.isEmpty();
         if (canRedo) {
             Auctions.C66 last = hist.get(0);
-            this.a(g, 652, 462, 176, 26, "Redo Last", this.a(-15395813), K18.a(-13356484, this.ak, 0.4f), -789515, () -> Auctions.a(last));
+            this.a(g, 652, 446, 176, 26, "Redo Last", this.a(-15395813), K18.a(-13356484, this.ak, 0.4f), -789515, () -> Auctions.a(last));
         } else {
-            K18.a(g, 652, 462, 176, 26, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Redo Last", 740.0f, 475.0f, 11.5f, -10593178, K18.c);
+            K18.a(g, 652, 446, 176, 26, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Redo Last", 740.0f, 459.0f, 11.5f, -10593178, K18.c);
         }
         if (running != null) {
-            this.a(g, 837, 462, 176, 26, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
+            this.a(g, 837, 446, 176, 26, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
                 running.cancel();
                 this.ba = System.currentTimeMillis() + 3000L;
                 this.aZ = 0L;
             });
         } else {
-            this.a(g, 837, 462, 176, 26, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
+            this.a(g, 837, 446, 176, 26, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
         }
         return t + 452;
     }
