@@ -97,7 +97,7 @@ public class K65 implements HudElement {
         // hint rides straight along the screen bottom (readable) while raised
         if (prog > 0.6f) {
             int a = (int) (0x99 * ((prog - 0.6f) / 0.4f)) << 24 | 0xFFFFFF;
-            K18.b(g, "double-tap to open", sw / 2.0f, sh - 13.0f, 8.0f, a, K18.a);
+            K18.b(g, "Shift + watch key: open apps", sw / 2.0f, sh - 13.0f, 8.0f, a, K18.a);
         }
     }
 

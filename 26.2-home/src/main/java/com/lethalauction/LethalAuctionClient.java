@@ -347,16 +347,13 @@ implements ClientModInitializer {
             }
             while (watchKey.consumeClick()) {
                 if (!K9.watchEnabled) continue;
-                long nowW = System.currentTimeMillis();
-                if (nowW - lastWatchPress < 350L) {
-                    // double-tap: open the full clickable screen
+                if (mc.options.keyShift.isDown()) {
+                    // Shift + key: open the full clickable screen
                     com.lethalauction.m.K65.setRaised(false);
                     mc.gui.setScreen((Screen)new com.lethalauction.m.K63());
-                    lastWatchPress = 0L;
                 } else {
-                    // single tap: raise / lower the glance overlay on your arm
+                    // tap: raise / lower the watch on your real arm
                     com.lethalauction.m.K65.toggle();
-                    lastWatchPress = nowW;
                 }
             }
             while (openMenu.consumeClick()) {
