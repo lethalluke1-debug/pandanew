@@ -56,23 +56,20 @@ public class K65 implements HudElement {
         int style = K9.watchStyle;
         boolean right = K9.watchArm != 0;
         float prog = progress();
+        if (prog <= 0.01f) return; // the watch only shows while the real arm is raised
 
         // face geometry (local, centered on the wrist)
         int fw, fh, fr;
-        if (style == 1) { fw = 118; fh = 118; fr = 59; }
-        else if (style == 2) { fw = 122; fh = 92; fr = 9; }
-        else { fw = 108; fh = 138; fr = 24; }
+        if (style == 1) { fw = 110; fh = 110; fr = 55; }
+        else if (style == 2) { fw = 116; fh = 86; fr = 9; }
+        else { fw = 100; fh = 128; fr = 22; }
 
-        // wrist anchor: resting is tucked toward the corner; raised moves it inward + up
-        float restX = right ? sw * 0.71f : sw * 0.29f;
-        float riseX = right ? sw * 0.58f : sw * 0.42f;
-        float ax = restX + (riseX - restX) * prog;
-        float ay = sh * 0.68f + (sh * 0.54f - sh * 0.68f) * prog;
-
-        // forearm tilt (eases toward straight-on when raised, like turning your wrist)
-        float baseTilt = right ? -0.52f : 0.52f;
-        float tilt = baseTilt * (1.0f - 0.6f * prog);
-        float scale = 0.74f + (1.04f - 0.74f) * prog;
+        // sit the face over the real wrist of the raised first-person arm
+        float ax = (right ? 0.615f : 0.385f) * sw;
+        float ay = 0.66f * sh;
+        // a little strap tilt to match the forearm angle; straightens as it rises
+        float tilt = (right ? -0.26f : 0.26f) * (1.0f - 0.7f * prog);
+        float scale = (0.66f + 0.34f * prog);
 
         Matrix3x2fStack p = g.pose();
         p.pushMatrix();
@@ -81,10 +78,10 @@ public class K65 implements HudElement {
         p.scale(scale);
 
         int fx = -fw / 2, fy = -fh / 2;
-        drawArm(g, fx, fy, fw, fh);
+        drawStraps(g, fx, fy, fw, fh);
         drawFace(g, fx, fy, fw, fh, fr, style);
 
-        int pad = style == 2 ? 12 : 15;
+        int pad = style == 2 ? 12 : 14;
         int cax = fx + pad, cay = fy + pad, caw = fw - pad * 2, cah = fh - pad * 2;
         try {
             switch (K9.watchApp) {
@@ -104,26 +101,11 @@ public class K65 implements HudElement {
         }
     }
 
-    // ---- angled forearm + straps (local coords, wrist at origin) ----
-    private void drawArm(GuiGraphicsExtractor g, int fx, int fy, int fw, int fh) {
-        int armW = fw + 24;
-        int ax = -armW / 2;
-        int top = fy - 26;            // toward the hand (just above the watch)
-        int bottom = fy + fh + 560;   // toward the elbow, runs off-screen
-        int skin = 0xFFE7B892;
-        K18.a(g, ax, top, armW, bottom - top, 22, skin);
-        K18.a(g, ax, top, 7, bottom - top, 0, 0x33000000);
-        K18.a(g, ax + armW - 7, top, 7, bottom - top, 0, 0x2E000000);
-        // hand knuckles hint above the wrist
-        K18.a(g, ax + 4, top - 6, armW - 8, 20, 10, 0xFFEAC097);
-        // sleeve near the elbow
-        int sleeveY = fy + fh + 150;
-        K18.a(g, ax - 5, sleeveY, armW + 10, bottom - sleeveY, 16, acc());
-        K18.a(g, ax - 5, sleeveY, armW + 10, 8, 0, 0x30FFFFFF);
-        // straps across the arm, above & below the face
-        int bandW = fw + 12;
-        K18.a(g, -bandW / 2, fy - 13, bandW, 24, 7, 0xFF191920);
-        K18.a(g, -bandW / 2, fy + fh - 11, bandW, 26, 7, 0xFF191920);
+    // ---- watch straps wrapping the wrist (local coords, face at origin) ----
+    private void drawStraps(GuiGraphicsExtractor g, int fx, int fy, int fw, int fh) {
+        int bandW = fw + 10;
+        K18.a(g, -bandW / 2, fy - 16, bandW, 22, 6, 0xFF171720);
+        K18.a(g, -bandW / 2, fy + fh - 6, bandW, 22, 6, 0xFF171720);
     }
 
     // ---- face shell ----
