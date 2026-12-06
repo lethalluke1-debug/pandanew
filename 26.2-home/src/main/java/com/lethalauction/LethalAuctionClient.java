@@ -345,15 +345,16 @@ implements ClientModInitializer {
                 K9.T = !K9.T;
                 K9.b();
             }
+            // Hold the Watch key to raise the watch on your real arm (robust against
+            // double-fired clicks). Shift + the key opens the full clickable screen.
+            if (K9.watchEnabled) {
+                boolean shiftHeld = mc.options.keyShift.isDown();
+                com.lethalauction.m.K65.setRaised(watchKey.isDown() && !shiftHeld);
+            }
             while (watchKey.consumeClick()) {
-                if (!K9.watchEnabled) continue;
-                if (mc.options.keyShift.isDown()) {
-                    // Shift + key: open the full clickable screen
+                if (K9.watchEnabled && mc.options.keyShift.isDown()) {
                     com.lethalauction.m.K65.setRaised(false);
                     mc.gui.setScreen((Screen)new com.lethalauction.m.K63());
-                } else {
-                    // tap: raise / lower the watch on your real arm
-                    com.lethalauction.m.K65.toggle();
                 }
             }
             while (openMenu.consumeClick()) {
