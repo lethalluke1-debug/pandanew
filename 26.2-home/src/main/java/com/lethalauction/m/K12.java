@@ -988,13 +988,20 @@ public final class K12 {
                 HitResult hr = mc.hitResult;
                 if (hr instanceof BlockHitResult && hr.getType() != HitResult.Type.MISS) {
                     BlockPos bp = ((BlockHitResult)hr).getBlockPos();
-                    if (bp.distToCenterSqr(mc.player.getX(), mc.player.getY(), mc.player.getZ()) <= 25.0) {
+                    double d2 = bp.distToCenterSqr(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                    // Only trust the aimed block when it's a sensible distance away; a GUI-open
+                    // raycast can resolve to a block right at your feet, which hides the stand.
+                    if (d2 >= 2.25 && d2 <= 36.0) {
                         return bp;
                     }
                 }
+                // Otherwise drop it ~3 blocks ahead of you at standing height, so it's always visible.
                 Vec3 look = mc.player.getLookAngle();
-                double fx = mc.player.getX() + look.x * 2.0;
-                double fz = mc.player.getZ() + look.z * 2.0;
+                double len = Math.sqrt(look.x * look.x + look.z * look.z);
+                double dx = len > 1.0E-4 ? look.x / len : 0.0;
+                double dz = len > 1.0E-4 ? look.z / len : 1.0;
+                double fx = mc.player.getX() + dx * 3.0;
+                double fz = mc.player.getZ() + dz * 3.0;
                 return new BlockPos((int)Math.floor(fx), (int)Math.floor(mc.player.getY()) - 1, (int)Math.floor(fz));
             }
         }
