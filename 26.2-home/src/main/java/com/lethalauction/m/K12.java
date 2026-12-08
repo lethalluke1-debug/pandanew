@@ -1138,12 +1138,8 @@ public final class K12 {
             K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
             ps.popPose();
         }
-        // hologram info card, floating on top above the item, facing the camera
-        ps.pushPose();
-        ps.translate(0.0f, 1.5f, 0.0f);
-        ps.mulPose((Quaternionfc)face);
-        K12.aucHologram(col, ps, font, title, money, timer, bidder, acc);
-        ps.popPose();
+        // The info card (name/price/timer) is drawn as a screen-space hologram by K15,
+        // pinned to this stand's on-screen position -- in-world text won't render in this pass.
     }
 
     // Flat camera-facing quad (double-winding so culling keeps the side facing you).
