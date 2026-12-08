@@ -176,6 +176,7 @@ extends Screen {
     private int moreBW = 54;
     private int moreBH = 24;
     private C82[] overflowTabs = new C82[0];
+    private int setSec = 0;
     private float railUnderX = -1.0f;
     private float railUnderW = 0.0f;
     private int al;
@@ -432,7 +433,6 @@ extends Screen {
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
         }
-        this.drawMoreDropdown(g, this.a((double)mouseX), this.b((double)mouseY));
         p.popMatrix();
     }
 
@@ -618,9 +618,9 @@ extends Screen {
         K9.ba = tab.name();
     }
 
-    // Design A — "Top Rail + Underline": brand left, centered text tabs with a
-    // sliding underline-glow active indicator, a "More" overflow dropdown, and a
-    // close button on the right.
+    // Design A — "Top Rail + Underline": brand left, primary text tabs with a
+    // sliding underline-glow active indicator, Settings pinned on the right, and a
+    // close button. Secondary modules live as sections inside the Settings tab.
     private void a(GuiGraphicsExtractor g, float mx, float my) {
         int acc = this.ak;
         // ---- brand (top-left) ----
@@ -633,33 +633,29 @@ extends Screen {
         int sc = K20.statusColor();
         K18.a(g, titleX, 36.0f, 2.5f, sc);
         K18.a(g, K20.statusLabel(), titleX + 8.0f, 35.5f, 8.5f, 0xFF8C8C9A, K18.a);
-        // ---- right-side actions: close + More ----
+        // ---- close ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
-        // active tab + overflow bookkeeping
-        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.FRIENDS, C82.SETTINGS};
         float pad = 13.0f;
         float tsize = 11.5f;
-        // first pass: greedy fit inline against a fixed reserve for the More button
-        float tabsStart = brandRight + 10.0f;
-        float moleft = 938.0f;              // left edge of the reserved More/close zone
-        float avail = moleft - tabsStart;
-        int inlineN = 0;
-        float total = 0.0f;
-        for (int i = 0; i < tabs.length; ++i) {
-            float cw = K18.a(tabs[i].label, tsize, K18.c) + pad * 2.0f;
-            if (total + cw > avail && i > 0) break;
-            total += cw;
-            ++inlineN;
-        }
-        java.util.ArrayList<C82> over = new java.util.ArrayList<C82>();
-        for (int i = inlineN; i < tabs.length; ++i) over.add(tabs[i]);
-        this.overflowTabs = over.toArray(new C82[0]);
-        boolean activeOver = false;
-        for (C82 t : this.overflowTabs) if (t == this.O) { activeOver = true; break; }
-        // ---- draw inline tabs, left-aligned from tabsStart ----
-        float cx = tabsStart;
         float targetUX = -1.0f, targetUW = 0.0f;
-        for (int i = 0; i < inlineN; ++i) {
+        // ---- Settings pinned on the right (left of close) ----
+        {
+            float swd = K18.a(C82.SETTINGS.label, tsize, K18.c) + pad * 2.0f;
+            float scx = 994.0f - swd;
+            boolean active = this.O == C82.SETTINGS;
+            boolean hover = mx >= scx && mx < scx + swd && my >= 12.0f && my < 42.0f;
+            float tx = scx + swd / 2.0f;
+            if (hover && !active) {
+                K18.a(g, Math.round(scx + 2.0f), 13, Math.round(swd - 4.0f), 26, 7, 0x0DFFFFFF);
+            }
+            K18.b(g, C82.SETTINGS.label, tx, 27.0f, tsize, active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9A9AA8), active ? K18.c : K18.b);
+            if (active) { targetUX = tx; targetUW = K18.a(C82.SETTINGS.label, tsize, K18.c); }
+            this.a(Math.round(scx), 12, Math.round(swd), 30, () -> this.switchTab(C82.SETTINGS));
+        }
+        // ---- primary tabs, left-aligned next to the brand ----
+        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS};
+        float cx = brandRight + 10.0f;
+        for (int i = 0; i < tabs.length; ++i) {
             C82 tab = tabs[i];
             float cw = K18.a(tab.label, tsize, K18.c) + pad * 2.0f;
             boolean active = this.O == tab;
@@ -670,26 +666,10 @@ extends Screen {
             }
             int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9A9AA8);
             K18.b(g, tab.label, tx, 27.0f, tsize, tc, active ? K18.c : K18.b);
-            if (active) {
-                targetUX = tx;
-                targetUW = K18.a(tab.label, tsize, K18.c);
-            }
+            if (active) { targetUX = tx; targetUW = K18.a(tab.label, tsize, K18.c); }
             final C82 ft = tab;
             this.a(Math.round(cx), 12, Math.round(cw), 30, () -> this.switchTab(ft));
             cx += cw;
-        }
-        // ---- More button (right-aligned, left of close) ----
-        String moreLabel = (activeOver ? this.O.label : "More") + "  v";
-        this.moreBW = Math.round(K18.a(moreLabel, 11.0f, K18.c) + 22.0f);
-        this.moreBX = 996 - this.moreBW;
-        this.moreBY = 14;
-        this.moreBH = 26;
-        boolean moreHover = mx >= (float)this.moreBX && mx < (float)(this.moreBX + this.moreBW) && my >= (float)this.moreBY && my < (float)(this.moreBY + this.moreBH);
-        K18.a(g, this.moreBX, this.moreBY, this.moreBW, this.moreBH, 7, (this.moreOpen || activeOver) ? K18.a(acc, 0.16f) : (moreHover ? 0x14FFFFFF : 0x0AFFFFFF), (this.moreOpen || activeOver) ? K18.a(acc, 0.40f) : 0x1AFFFFFF);
-        K18.b(g, moreLabel, (float)this.moreBX + (float)this.moreBW / 2.0f, (float)this.moreBY + 13.5f, 11.0f, (this.moreOpen || activeOver) ? 0xFFF5F5FA : 0xFFAFAFBC, K18.c);
-        if (activeOver) {
-            targetUX = (float)this.moreBX + (float)this.moreBW / 2.0f;
-            targetUW = this.moreBW - 16.0f;
         }
         // ---- sliding underline-glow ----
         if (targetUX >= 0.0f) {
@@ -704,24 +684,33 @@ extends Screen {
         K18.a(g, 232, 48, 795, 1, this.a(0xFF24242E, 0.12f));
     }
 
-    // Overflow dropdown — drawn on top of everything, after the content pass.
-    private void drawMoreDropdown(GuiGraphicsExtractor g, float mx, float my) {
-        if (!this.moreOpen || this.overflowTabs.length == 0) return;
+    // Section chip-bar shown at the top of the Settings tab; swaps between the
+    // General settings and the embedded module sections.
+    private void sectionChips(GuiGraphicsExtractor g, int t) {
         int acc = this.ak;
-        int w = this.moreBW;
-        int x = this.moreBX;
-        int y = this.moreBY + this.moreBH + 4;
-        int h = this.overflowTabs.length * 24 + 8;
-        K18.a(g, x, y, w, h, 9, this.a(0xFF17151C, 0.10f), this.a(0xFF2A2630, 0.16f));
-        for (int i = 0; i < this.overflowTabs.length; ++i) {
-            C82 tab = this.overflowTabs[i];
-            int ry = y + 4 + i * 24;
-            boolean active = this.O == tab;
-            boolean hover = mx >= (float)x && mx < (float)(x + w) && my >= (float)ry && my < (float)(ry + 24);
-            if (active || hover) {
-                K18.a(g, x + 4, ry, w - 8, 22, 6, active ? K18.a(acc, 0.16f) : 0x0DFFFFFF);
-            }
-            K18.a(g, tab.label, (float)x + 14.0f, (float)ry + 11.0f, 11.0f, active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFFAFAFBC), active ? K18.c : K18.b);
+        float mx = this.aU;
+        float my = this.aV;
+        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky"};
+        float cx = 250.0f;
+        int y = t + 56;
+        for (int i = 0; i < names.length; ++i) {
+            float cw = K18.a(names[i], 11.0f, K18.c) + 24.0f;
+            boolean active = this.setSec == i;
+            boolean hover = mx >= cx && mx < cx + cw && my >= (float)y && my < (float)(y + 26);
+            K18.a(g, Math.round(cx), y, Math.round(cw), 26, 7, active ? K18.a(acc, 0.16f) : (hover ? 0x14FFFFFF : 0x0AFFFFFF), active ? K18.a(acc, 0.45f) : 0x14FFFFFF);
+            K18.b(g, names[i], cx + cw / 2.0f, (float)y + 13.5f, 11.0f, active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFFAFAFBC), K18.c);
+            final int fi = i;
+            this.a(Math.round(cx), y, Math.round(cw), 26, () -> {
+                if (this.setSec != fi) {
+                    this.setSec = fi;
+                    int o = C82.SETTINGS.ordinal();
+                    this.P[o] = 0.0f;
+                    this.Q[o] = 0.0f;
+                    this.R[o] = 0.0f;
+                    this.Y = System.currentTimeMillis();
+                }
+            });
+            cx += cw + 6.0f;
         }
     }
 
@@ -1397,6 +1386,19 @@ extends Screen {
     }
 
     private int c(GuiGraphicsExtractor g, int t) {
+        this.sectionChips(g, t);
+        int base = t + 24;
+        switch (this.setSec) {
+            case 1: return this.j(g, base);
+            case 2: return this.k(g, base);
+            case 3: return this.q(g, base);
+            case 4: return this.h(g, base);
+            case 5: return this.s(g, base);
+            default: return this.settingsBody(g, base);
+        }
+    }
+
+    private int settingsBody(GuiGraphicsExtractor g, int t) {
         int head = K18.a(this.ak, -1, 0.05f);
         int cardFill = this.a(this.a(-15462119, 0.07f));
         int cardBorder = this.a(-14804444, 0.12f);
@@ -4839,27 +4841,6 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         float y = this.b(event.y());
         this.aM = null;
         this.T = null;
-        if (this.moreOpen) {
-            int dx = this.moreBX;
-            int dy = this.moreBY + this.moreBH + 4;
-            for (int i = 0; i < this.overflowTabs.length; ++i) {
-                int ry = dy + i * 24;
-                if (x >= (float)dx && x < (float)(dx + this.moreBW) && y >= (float)ry && y < (float)(ry + 24)) {
-                    this.switchTab(this.overflowTabs[i]);
-                    this.moreOpen = false;
-                    LethalAuctionClient.playClick();
-                    return true;
-                }
-            }
-            if (!(x >= (float)this.moreBX && x < (float)(this.moreBX + this.moreBW) && y >= (float)this.moreBY && y < (float)(this.moreBY + this.moreBH))) {
-                this.moreOpen = false;
-            }
-        }
-        if (x >= (float)this.moreBX && x < (float)(this.moreBX + this.moreBW) && y >= (float)this.moreBY && y < (float)(this.moreBY + this.moreBH)) {
-            this.moreOpen = !this.moreOpen;
-            LethalAuctionClient.playClick();
-            return true;
-        }
         if (x >= 1002.0f && x < 1022.0f && y >= 16.0f && y < 40.0f) {
             this.minecraft.gui.setScreen(null);
             LethalAuctionClient.playClick();
