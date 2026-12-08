@@ -629,7 +629,7 @@ extends Screen {
         K18.a(g, "Lethal", titleX, 23.0f, 12.5f, 0xFFF0F0F5, K18.c);
         float lw = K18.a("Lethal ", 12.5f, K18.c);
         K18.a(g, "Client", titleX + lw, 23.0f, 12.5f, acc, K18.c);
-        float brandRight = titleX + lw + K18.a("Client", 12.5f, K18.c) + 20.0f;
+        float brandRight = titleX + lw + K18.a("Client", 12.5f, K18.c) + 6.0f;
         int sc = K20.statusColor();
         K18.a(g, titleX, 36.0f, 2.5f, sc);
         K18.a(g, K20.statusLabel(), titleX + 8.0f, 35.5f, 8.5f, 0xFF8C8C9A, K18.a);
