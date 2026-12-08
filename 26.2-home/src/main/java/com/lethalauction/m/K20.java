@@ -422,7 +422,6 @@ extends Screen {
             case 7 -> this.k(g, top);
             case 14 -> this.renderHomeTab(g, top);
             case 15 -> this.renderFriendsTab(g, top);
-            case 16 -> this.renderPhoneTab(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -4360,58 +4359,6 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         p.popMatrix();
     }
 
-    private int renderPhoneTab(GuiGraphicsExtractor g, int t) {
-        int head = K18.a(this.ak, -1, 0.05f);
-        int cardFill = this.a(this.a(-15462119, 0.07f));
-        int cardBorder = this.a(-14804444, 0.12f);
-        K18.b(g, K22.a(60081), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
-        K18.a(g, "Phone", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "A phone in Minecraft. Press the Phone key (default H) to open it, tap an app on the home screen. Apps: clock, music, stats, wallet, and a scrollable feed.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
-        int y = t + 122;
-        // Enable
-        K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
-        K18.a(g, "Enable phone", 257.0f, (float)(y + 18), 12.5f, -789515, K18.c);
-        K18.a(g, "Show the phone and enable its keybind.", 257.0f, (float)(y + 35), 10.0f, -5001030, K18.a);
-        this.a(g, 960, y + 25, K9.phoneEnabled, () -> { K9.phoneEnabled = !K9.phoneEnabled; K9.b(); });
-        y += 62;
-        // Open key
-        K18.a(g, 241, y, 765, 44, 10, cardFill, cardBorder);
-        K18.a(g, "Open key", 257.0f, (float)(y + 26), 12.5f, -789515, K18.c);
-        this.a(g, 886, y + 10, LethalAuctionClient.phoneKey());
-        y += 54;
-        // Wallpaper
-        K18.a(g, "Wallpaper", 243.0f, (float)(y + 8), 12.5f, -789515, K18.c);
-        y += 26;
-        String[] walls = {"Aurora", "Sunset", "Midnight"};
-        int[][] wc = {{0xFF1E3A8A, 0xFF0EA5A5}, {0xFFF97316, 0xFFDB2777}, {0xFF0F172A, 0xFF334155}};
-        int cols = 3, gap = 10;
-        int cw = (765 - gap * (cols - 1)) / cols;
-        int ch = 92;
-        for (int i = 0; i < 3; ++i) {
-            int cx = 241 + i * (cw + gap);
-            boolean sel = K9.phoneWallpaper == i;
-            K18.a(g, cx, y, cw, ch, 10, this.a(this.a(-16053235, 0.05f)), sel ? this.ak : cardBorder);
-            // mini phone preview with the wallpaper gradient
-            int pw = 34, ph = 60, px = (int)(cx + cw / 2.0f - pw / 2.0f), py = y + 14;
-            for (int r = 0; r < ph; ++r) {
-                int col = K18.a(wc[i][0], wc[i][1], (float) r / ph);
-                K18.a(g, px, py + r, pw, 1, 0, col);
-            }
-            K18.a(g, px, py, pw, ph, 7, 0, sel ? this.ak : 0xFF2A2A34);
-            K18.b(g, walls[i], cx + cw / 2.0f, (float)(y + ch - 14), 11.0f, sel ? -1 : -789515, K18.b);
-            int idx = i;
-            this.a(cx, y, cw, ch, () -> { K9.phoneWallpaper = idx; K9.b(); });
-        }
-        y += ch + 14;
-        // Music volume
-        K18.a(g, 241, y, 765, 46, 10, cardFill, cardBorder);
-        K18.a(g, "Music volume", 257.0f, (float)(y + 27), 12.5f, -789515, K18.c);
-        this.a(g, 724, y + 22, 230, K9.phoneMusicVol, (java.util.function.Consumer<Float>)(v -> K64.setVolume(v)));
-        K18.c(g, Math.round(K9.phoneMusicVol * 100.0f) + "%", 1006.0f, (float)(y + 27), 12.0f, -789515, K18.c);
-        y += 56;
-        return y + 10;
-    }
-
     private int u(GuiGraphicsExtractor g, int t) {
         int head = K18.a(this.ak, -1, 0.05f);
         int cardFill = this.a(this.a(-15462119, 0.07f));
@@ -5020,8 +4967,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
         HOME("Home", 60081, 106),
-        FRIENDS("Friends", 60237, 466),
-        PHONE("Phone", 60081, 490, K22.a);
+        FRIENDS("Friends", 60237, 466);
 
         final String label;
         final int icon;
