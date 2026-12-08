@@ -905,8 +905,8 @@ public final class K12 {
             if (style != 1) return;
             Auctions.C66 a = Auctions.d();
             boolean live = a != null && a.item() != null && !a.item().isEmpty();
-            // Show the stand whenever it is placed, being edited, or an auction is live.
-            if (!live && !aucEditing && !K9.aucPlaced) return;
+            // Only show the stand while an auction is actually running.
+            if (!live) return;
             // Build what to display: the live auction, or an idle/preview stand otherwise.
             ItemStack item;
             String title;
