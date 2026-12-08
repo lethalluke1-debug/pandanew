@@ -2339,12 +2339,6 @@ extends Screen {
         int hr = java.time.LocalTime.now().getHour();
         String greet = hr < 12 ? "Good morning" : (hr < 18 ? "Good afternoon" : "Good evening");
 
-        // ---- theme gradient backdrop + faint logo watermark (behind everything) ----
-        int gTop = K18.a(K18.a(0xFF15131B, accent, 0.18f), 0.55f);
-        int gBot = K18.a(0xFF15131B, 0.0f);
-        K18.e(g, 233, t + 56, 793, 410, gTop, gBot);
-        K18.a(g, LOGO, 233 + 793 / 2 - 185, t + 72, 370, 370, 128, 128, K18.a(accent, 0.05f));
-
         // ---- top bar: greeting + search + lang ----
         K18.a(g, greet + ", " + name, 241.0f, (float)(t + 78), 20.0f, fg, K18.d);
         K18.a(g, "Everything at a glance", 241.0f, (float)(t + 99), 11.0f, muted, K18.a);
@@ -2355,7 +2349,6 @@ extends Screen {
         // ---- hero ----
         int hx = 241, hy = t + 114, hw = 765, hh = 100;
         K18.a(g, hx, hy, hw, hh, 14, this.a(0xFF1B1920, 0.30f), this.a(0xFF322E3C, 0.36f));
-        K18.e(g, hx + 1, hy + 1, hw - 2, hh - 2, K18.a(accent, 0.10f), K18.a(accent, 0.0f));
         try { PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), hx + 22, hy + 24, 46); } catch (Exception ignored) {}
         K18.a(g, (float)(hx + 22 + 38), (float)(hy + 24 + 38), 6.0f, -14342875);
         K18.a(g, (float)(hx + 22 + 38), (float)(hy + 24 + 38), 4.5f, K20.statusColor());
@@ -2375,7 +2368,13 @@ extends Screen {
         int fps = Minecraft.getInstance().getFps();
         K18.c(g, Integer.toString(fps), (float)(hx + hw - 24), (float)(hy + 40), 30.0f, fg, K18.c);
         K18.c(g, "FPS", (float)(hx + hw - 24), (float)(hy + 58), 9.5f, muted, K18.a);
-        this.drawFpsGraph(g, hx + hw - 230, hy + 24, 148.0f, 54.0f, accent);
+        // ---- FPS graph card: accent gradient + faint logo behind the graph ----
+        int gx = hx + hw - 230, gy = hy + 26, gw = 148, gh = 50;
+        int cpx = gx - 10, cpy = gy - 8, cpw = gw + 20, cph = gh + 18;
+        K18.a(g, cpx, cpy, cpw, cph, 10, this.a(0xFF121018, 0.20f), this.a(0xFF2A2630, 0.24f));
+        K18.e(g, cpx + 2, cpy + 2, cpw - 4, cph - 4, K18.a(accent, 0.18f), K18.a(accent, 0.0f));
+        K18.a(g, LOGO, gx + gw / 2 - 32, gy + gh / 2 - 30, 64, 64, 128, 128, K18.a(accent, 0.12f));
+        this.drawFpsGraph(g, gx, gy, (float)gw, (float)gh, accent);
 
         // ==== row 2: MODULES (left) + ACTIVE (right) ====
         int my = hy + hh + 14;
