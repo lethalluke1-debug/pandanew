@@ -1057,13 +1057,15 @@ public final class K12 {
 
     private static void aucLine(SubmitNodeCollector col, PoseStack ps, Font font, float tx, float ty, float px, String s, int argb) {
         if (s == null || s.isEmpty()) return;
-        FormattedCharSequence seq = Component.literal((String)s).getVisualOrderText();
-        float w = (float)font.width(seq) / 2.0f;
+        Component txt = Component.literal((String)s);
+        float w = (float)font.width((String)s) / 2.0f;
         ps.pushPose();
-        ps.translate(tx, ty, -0.01f); // sit in front of the panel (toward the camera)
+        ps.translate(tx, ty, -0.02f); // sit in front of the panel (toward the camera)
         ps.scale(-px, -px, px);
-        // Same pattern Minecraft's sign renderer uses to draw text onto an opaque surface.
-        col.submitText(ps, -w, -4.0f, seq, false, Font.DisplayMode.POLYGON_OFFSET, 0xF000F0, argb, 0, 0);
+        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
+        // Exactly how the player nametag (K13) draws world text: K54 into the K51 buffer, NORMAL mode.
+        K54.a(font, txt, -w + 0.6f, -3.4f, 0x50000000, false, m, u, Font.DisplayMode.NORMAL, 0xF000F0);
+        K54.a(font, txt, -w, -4.0f, argb, false, m, u, Font.DisplayMode.NORMAL, 0xF000F0);
         ps.popPose();
     }
 
@@ -1125,7 +1127,7 @@ public final class K12 {
         }
         // hologram info card, floating on top above the item, facing the camera
         ps.pushPose();
-        ps.translate(0.0f, 1.28f, 0.0f);
+        ps.translate(0.0f, 1.5f, 0.0f);
         ps.mulPose((Quaternionfc)face);
         K12.aucHologram(col, ps, font, title, money, timer, bidder, acc);
         ps.popPose();
