@@ -1057,12 +1057,13 @@ public final class K12 {
 
     private static void aucLine(SubmitNodeCollector col, PoseStack ps, Font font, float tx, float ty, float px, String s, int argb) {
         if (s == null || s.isEmpty()) return;
-        FormattedCharSequence seq = Component.literal((String)s).getVisualOrderText();
-        float w = font.width(seq);
+        Component txt = Component.literal((String)s);
+        float w = (float)font.width((String)s) / 2.0f;
         ps.pushPose();
-        ps.translate(tx, ty, 0.012f);
+        ps.translate(tx, ty, 0.0f);
         ps.scale(-px, -px, px);
-        col.submitText(ps, -w / 2.0f, -4.0f, seq, false, Font.DisplayMode.SEE_THROUGH, 0xF000F0, argb, 0, 0);
+        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
+        K54.a(font, txt, -w, -4.0f, argb, false, m, u, Font.DisplayMode.SEE_THROUGH, 0xF000F0);
         ps.popPose();
     }
 
