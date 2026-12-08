@@ -1405,7 +1405,7 @@ extends Screen {
         K18.a(g, 60192, 253.0f, (float)(t + 80), 22.0f, head);
         K18.a(g, "Settings", 272.0f, (float)(t + 76), 13.5f, -789515, K18.c);
         K18.a(g, "Configure interface, security, and system behavior.", 272.0f, (float)(t + 92), 10.5f, -5001030, K18.a);
-        K18.a(g, 235, t + 120, 778, 266, 12, cardFill, cardBorder);
+        K18.a(g, 235, t + 120, 778, 200, 12, cardFill, cardBorder);
         K18.a(g, 60041, 261.0f, (float)(t + 150), 16.0f, head);
         K18.a(g, "Interface", 280.0f, (float)(t + 150), 13.0f, -789515, K18.c);
         K18.a(g, "GUI Settings", 250.0f, (float)(t + 176), 10.5f, -5001030, K18.a);
@@ -1417,14 +1417,7 @@ extends Screen {
         K18.a(g, "Figure Waypoint", 268.0f, (float)(t + 282), 12.5f, -789515, K18.b);
         K18.a(g, "Look at a block and press this to send your mini figure to it; press again to recall. Press Delete while binding to unbind.", 268.0f, (float)(t + 298), 9.5f, -7568235, K18.a);
         this.a(g, 876, t + 270, LethalAuctionClient.figureWaypoint());
-        K18.a(g, 250, t + 316, 746, 56, 10, boxFill, boxBorder);
-        K18.a(g, "Lethal title screen", 268.0f, (float)(t + 338), 12.5f, -789515, K18.b);
-        K18.a(g, "Custom menu background and branding.", 268.0f, (float)(t + 354), 9.5f, -7568235, K18.a);
-        this.a(g, 945, t + 344, K9.G, () -> {
-            K9.G = !K9.G;
-            K9.b();
-        });
-        int s0 = t + 400;
+        int s0 = t + 340;
         K18.a(g, 235, s0, 778, 184, 12, cardFill, cardBorder);
         K18.a(g, 60156, 260.0f, (float)(s0 + 29), 16.0f, head);
         K18.a(g, "Sounds", 281.0f, (float)(s0 + 30), 13.0f, -789515, K18.c);
