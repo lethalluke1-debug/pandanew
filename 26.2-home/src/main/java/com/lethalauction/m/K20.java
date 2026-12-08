@@ -1127,9 +1127,9 @@ extends Screen {
         K18.a(g, "Sounds", 664.0f, 487.0f, 11.5f, -1842200, K18.b);
         this.a(g, 724, 487, K9.g, () -> { K9.g = !K9.g; K9.b(); });
         K18.a(g, "Show in world", 788.0f, 487.0f, 11.5f, -1842200, K18.b);
-        this.a(g, 900, 487, K9.auctionDisplay == 1, () -> {
+        this.a(g, 884, 487, K9.auctionDisplay == 1, () -> {
             K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
-            if (K9.auctionDisplay == 1 && this.minecraft.player != null) {
+            if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
                 K12.placeShowcaseAt(K12.aucAimBlock(this.minecraft));
             }
             if (K9.auctionDisplay != 1) {
@@ -1137,6 +1137,13 @@ extends Screen {
             }
             K9.b();
         });
+        if (K9.auctionDisplay == 1) {
+            boolean editing = K12.aucEditing;
+            this.a(g, 926, 478, 87, 20, editing ? "Looking… press B" : "Edit position", editing ? this.al : this.a(-15395813), editing ? K18.a(this.ak, -16777216, 0.15f) : -13356484, editing ? this.am : -789515, () -> {
+                K12.aucEditing = true;
+                this.minecraft.gui.setScreen(null);
+            });
+        }
         ap.popMatrix();
         this.ox = 0;
         return t + 452;

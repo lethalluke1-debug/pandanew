@@ -905,8 +905,8 @@ public final class K12 {
             if (style != 1) return;
             Auctions.C66 a = Auctions.d();
             boolean live = a != null && a.item() != null && !a.item().isEmpty();
-            // Only show the stand while an auction is actually running.
-            if (!live) return;
+            // Show the stand while an auction is running, or while editing its position.
+            if (!live && !aucEditing) return;
             // Build what to display: the live auction, or an idle/preview stand otherwise.
             ItemStack item;
             String title;
@@ -927,7 +927,7 @@ public final class K12 {
                 bidder = null;
             }
             if (!K9.aucPlaced && !aucEditing) {
-                K12.placeShowcaseAt(mc.player.blockPosition().below());
+                K12.placeShowcaseAt(K12.aucAimBlock(mc));
             }
             long now = System.currentTimeMillis();
             float t = (float)(now % 100000L) / 1000.0f;
