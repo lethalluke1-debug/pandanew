@@ -55,7 +55,7 @@ public final class K64 {
     public static int count() { return TRACKS.length; }
 
     public static int index() {
-        int i = K9.watchMusicTrack;
+        int i = K9.phoneMusicTrack;
         if (i < 0 || i >= TRACKS.length) i = 0;
         return i;
     }
@@ -65,14 +65,14 @@ public final class K64 {
     public static boolean isPlaying() { return playing; }
 
     public static float volume() {
-        float v = K9.watchMusicVol;
+        float v = K9.phoneMusicVol;
         if (v < 0.0f) v = 0.0f; if (v > 1.0f) v = 1.0f;
         return v;
     }
 
     public static void setVolume(float v) {
         if (v < 0.0f) v = 0.0f; if (v > 1.0f) v = 1.0f;
-        K9.watchMusicVol = v;
+        K9.phoneMusicVol = v;
         K9.b();
     }
 
@@ -117,7 +117,7 @@ public final class K64 {
     }
 
     public static void setTrack(int i) {
-        K9.watchMusicTrack = Math.floorMod(i, TRACKS.length);
+        K9.phoneMusicTrack = Math.floorMod(i, TRACKS.length);
         K9.b();
         if (playing) play();
     }

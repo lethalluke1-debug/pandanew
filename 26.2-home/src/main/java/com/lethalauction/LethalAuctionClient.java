@@ -126,15 +126,14 @@ implements ClientModInitializer {
     private static KeyMapping roomPlace;
     private static KeyMapping showcasePlace;
     private static KeyMapping fullbright;
-    private static KeyMapping watchKey;
-    private static long lastWatchPress = 0L;
+    private static KeyMapping phoneKey;
 
     public static KeyMapping roomPlace() {
         return roomPlace;
     }
 
-    public static KeyMapping watchKey() {
-        return watchKey;
+    public static KeyMapping phoneKey() {
+        return phoneKey;
     }
 
     // Win streak: add one (with a +1 popup and a win chime) or reset to zero
@@ -231,7 +230,6 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"watch"), (HudElement)new com.lethalauction.m.K65());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
@@ -266,7 +264,7 @@ implements ClientModInitializer {
         roomPlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.room", InputConstants.Type.KEYSYM, 78, CATEGORY));
         showcasePlace = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.showcase", InputConstants.Type.KEYSYM, 66, CATEGORY));
         fullbright = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.fullbright", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), CATEGORY));
-        watchKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.watch", InputConstants.Type.KEYSYM, 72, CATEGORY));
+        phoneKey = KeyMappingHelper.registerKeyMapping((KeyMapping)new KeyMapping("key.lethalauction.phone", InputConstants.Type.KEYSYM, 72, CATEGORY));
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> K35.a(command));
         // Win streak: typing /win adds one, /lose (or /loss) resets it. Handled
         // client-side and not sent to the server.
@@ -345,16 +343,9 @@ implements ClientModInitializer {
                 K9.T = !K9.T;
                 K9.b();
             }
-            // Hold the Watch key to raise the watch on your real arm (robust against
-            // double-fired clicks). Shift + the key opens the full clickable screen.
-            if (K9.watchEnabled) {
-                boolean shiftHeld = mc.options.keyShift.isDown();
-                com.lethalauction.m.K65.setRaised(watchKey.isDown() && !shiftHeld);
-            }
-            while (watchKey.consumeClick()) {
-                if (K9.watchEnabled && mc.options.keyShift.isDown()) {
-                    com.lethalauction.m.K65.setRaised(false);
-                    mc.gui.setScreen((Screen)new com.lethalauction.m.K63());
+            while (phoneKey.consumeClick()) {
+                if (K9.phoneEnabled) {
+                    mc.gui.setScreen((Screen)new com.lethalauction.m.K67());
                 }
             }
             while (openMenu.consumeClick()) {
