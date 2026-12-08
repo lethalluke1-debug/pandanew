@@ -59,6 +59,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Quaternionf;
@@ -1055,16 +1056,21 @@ public final class K12 {
         catch (Throwable throwable) {}
     }
 
+    // Build a Component using the mod's own bitmap font. The vanilla font is SDF-based and does
+    // not survive being replayed through the K51 custom-geometry buffer; the resource font does
+    // (this is the same trick K53's in-world word effect uses).
+    private static Component aucText(String s) {
+        return Component.literal((String)s).withStyle(st -> st.withFont((FontDescription)new FontDescription.Resource(K18.b)));
+    }
+
     private static void aucLine(SubmitNodeCollector col, PoseStack ps, Font font, float tx, float ty, float px, String s, int argb) {
         if (s == null || s.isEmpty()) return;
-        Component txt = Component.literal((String)s);
-        float w = (float)font.width((String)s) / 2.0f;
+        Component txt = K12.aucText(s);
+        float w = (float)font.width(txt.getVisualOrderText()) / 2.0f;
         ps.pushPose();
         ps.translate(tx, ty, -0.02f); // sit in front of the panel (toward the camera)
         ps.scale(-px, -px, px);
         Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
-        // Exactly how the player nametag (K13) draws world text: K54 into the K51 buffer, NORMAL mode.
-        K54.a(font, txt, -w + 0.6f, -3.4f, 0x50000000, false, m, u, Font.DisplayMode.NORMAL, 0xF000F0);
         K54.a(font, txt, -w, -4.0f, argb, false, m, u, Font.DisplayMode.NORMAL, 0xF000F0);
         ps.popPose();
     }
@@ -1168,7 +1174,7 @@ public final class K12 {
         float lineH = 0.14f;
         float maxw = 0.25f;
         for (int i = 0; i < n; ++i) {
-            float w = font.width(Component.literal((String)lines.get(i)).getVisualOrderText()) * sz.get(i);
+            float w = font.width(K12.aucText((String)lines.get(i)).getVisualOrderText()) * sz.get(i);
             if (w > maxw) maxw = w;
         }
         float cw = maxw + pad * 2.0f;
