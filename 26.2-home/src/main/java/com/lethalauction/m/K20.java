@@ -640,7 +640,7 @@ extends Screen {
         float pad = 13.0f;
         float tsize = 11.5f;
         // first pass: greedy fit inline against a fixed reserve for the More button
-        float tabsStart = brandRight + 120.0f;
+        float tabsStart = brandRight + 10.0f;
         float moleft = 938.0f;              // left edge of the reserved More/close zone
         float avail = moleft - tabsStart;
         int inlineN = 0;
