@@ -1057,13 +1057,13 @@ public final class K12 {
 
     private static void aucLine(SubmitNodeCollector col, PoseStack ps, Font font, float tx, float ty, float px, String s, int argb) {
         if (s == null || s.isEmpty()) return;
-        Component txt = Component.literal((String)s);
-        float w = (float)font.width((String)s) / 2.0f;
+        FormattedCharSequence seq = Component.literal((String)s).getVisualOrderText();
+        float w = (float)font.width(seq) / 2.0f;
         ps.pushPose();
-        ps.translate(tx, ty, 0.0f);
+        ps.translate(tx, ty, -0.01f); // sit in front of the panel (toward the camera)
         ps.scale(-px, -px, px);
-        Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
-        K54.a(font, txt, -w, -4.0f, argb, false, m, u, Font.DisplayMode.SEE_THROUGH, 0xF000F0);
+        // Same pattern Minecraft's sign renderer uses to draw text onto an opaque surface.
+        col.submitText(ps, -w, -4.0f, seq, false, Font.DisplayMode.POLYGON_OFFSET, 0xF000F0, argb, 0, 0);
         ps.popPose();
     }
 
