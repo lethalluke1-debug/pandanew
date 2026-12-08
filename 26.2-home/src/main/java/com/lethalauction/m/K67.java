@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 /**
  * A phone in Minecraft: a home screen of apps you tap into, including a vertical
@@ -394,6 +395,15 @@ public class K67 extends Screen {
         shareIcon(g, rx, shy, 11.0f, 0xFFFFFFFF);
         K18.b(g, "Share", rx, shy + 14, 7.5f, 0xFFFFFFFF, K18.b);
 
+        // "Open in TikTok" pill (launches the real TikTok page in the browser)
+        int pillW = 150, pillH = 22, pillX = sx + sw / 2 - pillW / 2, pillY = top + sh - 102;
+        K18.a(g, pillX, pillY, pillW, pillH, 11, 0xFFFE2C55);
+        // little play triangle
+        for (int k2 = 0; k2 < 7; k2++) { int ch2 = Math.max(1, 9 * (7 - k2) / 7); K18.a(g, pillX + 16 + k2, (int) (pillY + pillH / 2.0f - ch2 / 2.0f), 1, ch2, 0, 0xFFFFFFFF); }
+        K18.b(g, "Open in TikTok", sx + sw / 2.0f + 8, pillY + pillH / 2.0f - 1, 9.5f, 0xFFFFFFFF, K18.c);
+        final String url = "https://www.tiktok.com/tag/" + FEED_TAG[i].substring(1);
+        this.click(pillX, pillY, pillW, pillH, () -> openUrl(url));
+
         // bottom-left caption block
         int bx = sx + 14, byy = top + sh - 74;
         K18.a(g, FEED_USER[i], (float) bx, (float) byy, 12.0f, 0xFFFFFFFF, K18.c);
@@ -509,6 +519,10 @@ public class K67 extends Screen {
     }
 
     private void close() { this.minecraft.gui.setScreen(null); }
+
+    private void openUrl(String url) {
+        try { Util.getPlatform().openUri(new java.net.URI(url)); } catch (Throwable t) {}
+    }
 
     // helpers
     private static String mmss(int sec) { if (sec < 0) sec = 0; return sec / 60 + ":" + String.format("%02d", sec % 60); }
