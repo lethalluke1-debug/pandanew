@@ -393,8 +393,8 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, 224, 7, 803, 503, 16, this.a(0xFF131117, 0.07f), this.a(0xFF2A2630, 0.12f));
-        K18.a(g, 232, 54, 795, 455, 14, this.a(0xFF141218, 0.08f));
+        K18.a(g, 224, 7, 803, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
+        K18.a(g, 232, 54, 795, 455, 14, this.a(0xB2141218, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
@@ -636,11 +636,11 @@ extends Screen {
         // ---- right-side actions: close + More ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
         // active tab + overflow bookkeeping
-        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.PHONE, C82.FRIENDS, C82.SETTINGS};
+        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.FRIENDS, C82.SETTINGS};
         float pad = 13.0f;
         float tsize = 11.5f;
         // first pass: greedy fit inline against a fixed reserve for the More button
-        float tabsStart = brandRight + 6.0f;
+        float tabsStart = brandRight + 48.0f;
         float moleft = 938.0f;              // left edge of the reserved More/close zone
         float avail = moleft - tabsStart;
         int inlineN = 0;
