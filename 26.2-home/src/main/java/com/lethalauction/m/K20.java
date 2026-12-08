@@ -1052,40 +1052,31 @@ extends Screen {
                 this.aK = 0;
             });
         }
-        long bid = Auctions.e(this.ax.b);
+        long bid = 1L;
         int qty = K20.b(this.ay.b);
         int secs = K20.b(this.az.b);
         long each = this.aA.b.isBlank() ? 0L : Auctions.e(this.aA.b);
         int qty2 = K20.b(this.aC.b);
         long l = each2 = this.aG.b.isBlank() ? 0L : Auctions.e(this.aG.b);
         if (!this.aJ) {
-            K18.a(g, "Minimum bid", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
-            K18.a(g, "Amount", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ay, 652, 222, 174, 30, "1");
-            K18.a(g, "Timer (sec)", 851.0f, 212.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.az, 839, 222, 174, 30, "60");
-            K18.a(g, "Worth of one item", 664.0f, 266.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aA, 652, 276, 361, 30, "Optional");
+            K18.a(g, "Amount", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ay, 652, 168, 174, 30, "1");
+            K18.a(g, "Duration", 851.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.az, 839, 168, 174, 30, "60");
+            this.aucPresets(g, 216);
         } else {
-            K18.a(g, "Minimum bid (for both)", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
-            K18.a(g, "Amount 1", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.ay, 652, 222, 113, 30, "1");
-            K18.a(g, "Amount 2", 788.0f, 212.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aC, 776, 222, 113, 30, "1");
-            K18.a(g, "Timer (sec)", 912.0f, 212.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.az, 900, 222, 113, 30, "60");
-            K18.a(g, "Worth of one (item 1)", 664.0f, 266.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aA, 652, 276, 174, 30, "Optional");
-            K18.a(g, "Worth of one (item 2)", 851.0f, 266.0f, 12.5f, -1842200, K18.b);
-            this.a(g, this.aG, 839, 276, 174, 30, "Optional");
+            K18.a(g, "Amount 1", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.ay, 652, 168, 113, 30, "1");
+            K18.a(g, "Amount 2", 788.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.aC, 776, 168, 113, 30, "1");
+            K18.a(g, "Duration", 912.0f, 158.0f, 12.5f, -1842200, K18.b);
+            this.a(g, this.az, 900, 168, 113, 30, "60");
+            this.aucPresets(g, 216);
         }
-        K18.a(g, "Note on the auction card", 664.0f, 320.0f, 12.5f, -1842200, K18.b);
-        this.a(g, this.aB, 652, 330, 361, 28, "e.g. Pay over = I keep");
+        K18.a(g, "Note on the auction card", 664.0f, 266.0f, 12.5f, -1842200, K18.b);
+        this.a(g, this.aB, 652, 276, 361, 28, "e.g. Pay over = I keep");
         boolean secondOk = !this.aJ || !this.aL.isEmpty() && qty2 > 0 && each2 >= 0L;
-        boolean ready = !this.aQ.isEmpty() && bid > 0L && qty > 0 && secs > 0 && each >= 0L && secondOk;
-        long total = each * (long)qty + (this.aJ ? each2 * (long)qty2 : 0L);
+        boolean ready = !this.aQ.isEmpty() && qty > 0 && secs > 0 && secondOk;
         Object hint = null;
         int hintColor = -5001030;
         if (System.currentTimeMillis() < this.aZ) {
@@ -1094,52 +1085,18 @@ extends Screen {
         } else if (System.currentTimeMillis() < this.ba) {
             hint = "Auction cancelled.";
             hintColor = -30059;
-        } else if (!this.aQ.isEmpty() && !this.ax.b.isEmpty() && bid <= 0L) {
-            hint = "Enter a valid minimum bid (e.g. 2500 or 2.5k).";
         } else if (this.aJ && this.aL.isEmpty()) {
             hint = this.aQ.isEmpty() ? "Pick the two items on the right." : "Now pick item 2 on the right.";
-        } else if (ready && total > 0L) {
-            hint = "Total worth: " + Auctions.a(total);
+        } else if (this.aQ.isEmpty()) {
+            hint = "Pick an item on the right to auction.";
+        } else if (secs <= 0) {
+            hint = "Set a duration for the auction.";
         }
         if (hint != null) {
-            K18.a(g, (String)hint, 664.0f, 368.0f, 11.0f, hintColor, K18.b);
-        }
-        K18.a(g, "In-world display", 664.0f, 388.0f, 12.0f, -1842200, K18.b);
-        boolean showcase = K9.auctionDisplay == 1;
-        boolean editing = K12.aucEditing;
-        K18.a(g, 806, 382, 140, 22, 6, this.a(-15724264), this.a(-14804444, 0.25f));
-        K18.a(g, showcase ? "Showcase (in world)" : "Original (on-screen)", 816.0f, 393.0f, 10.5f, -789515, K18.c);
-        K18.a(g, 931, 391, 7, 1, this.am);
-        K18.a(g, 932, 392, 5, 1, this.am);
-        K18.a(g, 933, 393, 3, 1, this.am);
-        this.a(806, 382, 140, 22, () -> {
-            K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
-            if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
-                K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
-            }
-            if (K9.auctionDisplay != 1) {
-                K12.aucEditing = false;
-            }
-            K9.b();
-        });
-        if (showcase) {
-            this.a(g, 950, 382, 63, 22, editing ? "Done" : "Edit", editing ? this.al : this.a(-15724264), this.ak, this.am, () -> {
-                if (K12.aucEditing) {
-                    if (this.minecraft.player != null) {
-                        K12.placeShowcaseAt(K12.aucAimBlock(this.minecraft));
-                    }
-                    K12.aucEditing = false;
-                } else {
-                    K12.aucEditing = true;
-                    this.minecraft.gui.setScreen(null);
-                }
-            });
-        } else {
-            K18.a(g, 950, 382, 63, 22, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Edit", 981.5f, 393.0f, 10.5f, -10593178, K18.c);
+            K18.a(g, (String)hint, 664.0f, 322.0f, 11.0f, hintColor, K18.b);
         }
         if (ready) {
-            this.a(g, 652, 414, 361, 28, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            this.a(g, 652, 348, 361, 30, "Start Auction", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
                 if (this.aJ) {
                     Auctions.a(this.aQ, qty, each, this.aL, qty2, each2, bid, secs, this.aB.b.trim());
                 } else {
@@ -1150,27 +1107,21 @@ extends Screen {
                 this.k();
             });
         } else {
-            K18.a(g, 652, 414, 361, 28, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Start Auction", 832.5f, 428.0f, 12.5f, -10593178, K18.c);
+            K18.a(g, 652, 348, 361, 30, 6, this.a(-15395813), -14474966);
+            K18.b(g, "Start Auction", 832.5f, 363.0f, 12.5f, -10593178, K18.c);
         }
         Auctions.C66 running = Auctions.d();
         List<Auctions.C66> hist = Auctions.f();
         boolean canRedo = running == null && !hist.isEmpty();
-        if (canRedo) {
-            Auctions.C66 last = hist.get(0);
-            this.a(g, 652, 446, 176, 26, "Redo Last", this.a(-15395813), K18.a(-13356484, this.ak, 0.4f), -789515, () -> Auctions.a(last));
-        } else {
-            K18.a(g, 652, 446, 176, 26, 6, this.a(-15395813), -14474966);
-            K18.b(g, "Redo Last", 740.0f, 459.0f, 11.5f, -10593178, K18.c);
-        }
         if (running != null) {
-            this.a(g, 837, 446, 176, 26, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
+            this.a(g, 652, 384, 361, 26, "Cancel Auction", this.a(-14020844), -8773072, -30059, () -> {
                 running.cancel();
                 this.ba = System.currentTimeMillis() + 3000L;
                 this.aZ = 0L;
             });
-        } else {
-            this.a(g, 837, 446, 176, 26, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
+        } else if (canRedo) {
+            Auctions.C66 last = hist.get(0);
+            this.a(g, 652, 384, 361, 26, "Redo Last", this.a(-15395813), K18.a(-13356484, this.ak, 0.4f), -789515, () -> Auctions.a(last));
         }
         // ---- bottom toggles: Sounds + Show in world (in the left/form column) ----
         K18.a(g, "Sounds", 664.0f, 487.0f, 11.5f, -1842200, K18.b);
@@ -1178,8 +1129,8 @@ extends Screen {
         K18.a(g, "Show in world", 788.0f, 487.0f, 11.5f, -1842200, K18.b);
         this.a(g, 900, 487, K9.auctionDisplay == 1, () -> {
             K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
-            if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
-                K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
+            if (K9.auctionDisplay == 1 && this.minecraft.player != null) {
+                K12.placeShowcaseAt(K12.aucAimBlock(this.minecraft));
             }
             if (K9.auctionDisplay != 1) {
                 K12.aucEditing = false;
@@ -1189,6 +1140,18 @@ extends Screen {
         ap.popMatrix();
         this.ox = 0;
         return t + 452;
+    }
+
+    private void aucPresets(GuiGraphicsExtractor g, int y) {
+        int[] vals = { 30, 60, 120, 300, 600 };
+        String[] labs = { "30s", "1m", "2m", "5m", "10m" };
+        int cur = K20.b(this.az.b);
+        for (int i = 0; i < 5; ++i) {
+            int bx = 652 + i * 73;
+            int val = vals[i];
+            boolean on = cur == val;
+            this.a(g, bx, y, 67, 24, labs[i], on ? this.al : this.a(-15395813), on ? K18.a(this.ak, -16777216, 0.15f) : -13356484, on ? this.am : -789515, () -> this.az.b = String.valueOf(val));
+        }
     }
 
     private void b(GuiGraphicsExtractor g) {
