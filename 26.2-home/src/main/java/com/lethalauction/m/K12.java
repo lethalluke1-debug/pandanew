@@ -142,6 +142,7 @@ public final class K12 {
     private static final float s = 0.09f;
     private static final float t = -0.1f;
     private static final K51 u = new K51();
+    private static final K51 holoText = new K51();
     private static PlayerModel v;
     private static long w;
     private static final C78 x;
@@ -967,6 +968,10 @@ public final class K12 {
                 u.a(ctx.submitNodeCollector());
             }
             catch (Throwable throwable) {}
+            try {
+                holoText.a(ctx.submitNodeCollector());
+            }
+            catch (Throwable throwable) {}
         }
     }
 
@@ -1071,7 +1076,9 @@ public final class K12 {
         ps.translate(tx, ty, -0.02f); // sit in front of the panel (toward the camera)
         ps.scale(-px, -px, px);
         Matrix4f m = new Matrix4f((Matrix4fc)ps.last().pose());
-        K54.a(font, txt, -w, -4.0f, argb, false, m, u, Font.DisplayMode.NORMAL, 0xF000F0);
+        // Render into a dedicated buffer flushed AFTER the panel, with SEE_THROUGH so the opaque
+        // panel can never occlude it -- guaranteed on top of the square.
+        K54.a(font, txt, -w, -4.0f, argb, false, m, holoText, Font.DisplayMode.SEE_THROUGH, 0xF000F0);
         ps.popPose();
     }
 
