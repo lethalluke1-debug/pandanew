@@ -1111,31 +1111,20 @@ public final class K12 {
         // pedestal column
         K12.a(prop, m, -0.12f, 0.14f, -0.12f, 0.12f, 0.52f, 0.12f, colr);
         K12.a(prop, m, -0.20f, 0.50f, -0.20f, 0.20f, 0.58f, 0.20f, acc);
-        // glass case frame: 4 full-height corner posts
-        float cp = 0.32f, ct = 0.035f, top = 1.3f;
-        K12.a(prop, m, cp - ct, 0.14f, cp - ct, cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.14f, cp - ct, -cp + ct, top, cp + ct, acc);
-        K12.a(prop, m, cp - ct, 0.14f, -cp - ct, cp + ct, top, -cp + ct, acc);
-        K12.a(prop, m, -cp - ct, 0.14f, -cp - ct, -cp + ct, top, -cp + ct, acc);
-        // top frame: 4 edge bars (open centre so the item shows through), each overlaps into the posts
-        float by0 = top - 0.1f, by1 = top + 0.02f;
-        K12.a(prop, m, -cp - ct, by0, cp - ct, cp + ct, by1, cp + ct, acc); // front
-        K12.a(prop, m, -cp - ct, by0, -cp - ct, cp + ct, by1, -cp + ct, acc); // back
-        K12.a(prop, m, -cp - ct, by0, -cp - ct, -cp + ct, by1, cp + ct, acc); // left (full z)
-        K12.a(prop, m, cp - ct, by0, -cp - ct, cp + ct, by1, cp + ct, acc); // right (full z)
-        // floating item -- only the ITEM bobs/spins (the case itself is static, so the top never shakes)
+        // no glass case -- the item sits on the pedestal with the hologram floating above it.
+        // floating item -- bobs/spins just above the pedestal top.
         if (item != null && !item.isEmpty()) {
             float ib = (float)Math.sin((double)t * 1.6) * 0.04f;
             ps.pushPose();
-            ps.translate(0.0f, 0.86f + ib, 0.0f);
+            ps.translate(0.0f, 0.82f + ib, 0.0f);
             ps.mulPose((Quaternionfc)Axis.YP.rotation(t * 0.9f));
             ps.scale(1.2f, 1.2f, 1.2f);
             K12.aucItem(col, ps, mc, item, ItemDisplayContext.GROUND);
             ps.popPose();
         }
-        // hologram info card, floating above the case, facing the camera
+        // hologram info card, floating on top above the item, facing the camera
         ps.pushPose();
-        ps.translate(0.0f, 1.62f, 0.0f);
+        ps.translate(0.0f, 1.28f, 0.0f);
         ps.mulPose((Quaternionfc)face);
         K12.aucHologram(col, ps, font, title, money, timer, bidder, acc);
         ps.popPose();
