@@ -1062,7 +1062,7 @@ public final class K12 {
         ps.pushPose();
         ps.translate(tx, ty, 0.012f);
         ps.scale(-px, -px, px);
-        col.submitText(ps, -w / 2.0f, -4.0f, seq, false, Font.DisplayMode.NORMAL, 0xF000F0, argb, 0, 0);
+        col.submitText(ps, -w / 2.0f, -4.0f, seq, false, Font.DisplayMode.SEE_THROUGH, 0xF000F0, argb, 0, 0);
         ps.popPose();
     }
 
