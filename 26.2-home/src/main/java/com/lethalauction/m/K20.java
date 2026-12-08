@@ -933,7 +933,7 @@ extends Screen {
     }
 
     private boolean a(float x, float y) {
-        return x >= 247.0f && x < 625.0f && y >= 128.0f && y < 497.0f;
+        return x >= 623.0f && x < 1001.0f && y >= 128.0f && y < 497.0f;
     }
 
     private int a(GuiGraphicsExtractor g, int t) {
@@ -941,6 +941,12 @@ extends Screen {
         int cardFill = this.a(this.a(-15462119, 0.07f));
         int cardBorder = this.a(-14804444, 0.12f);
         List<ItemStack> list = this.i();
+        // ---- item grid: swapped to the RIGHT column (shift +376) ----
+        Matrix3x2fStack ap = g.pose();
+        ap.pushMatrix();
+        ap.translate(376.0f, 0.0f);
+        this.ox = 376;
+        float gmx = this.aU - 376.0f;
         K18.a(g, 235, 58, 402, 447, 12, cardFill, cardBorder);
         K18.a(g, 254.0f, 76.0f, 3.5f, this.ak);
         K18.a(g, "New Auction", 263.0f, 76.0f, 13.5f, -789515, K18.c);
@@ -973,7 +979,7 @@ extends Screen {
                 int cx = x0 + col * 41;
                 int cy = y0 + row * 41 - scrollPx;
                 boolean isSelected = !this.aQ.isEmpty() && this.aQ.getItem() == stack.getItem() || this.aJ && !this.aL.isEmpty() && this.aL.getItem() == stack.getItem();
-                boolean bl = hover = this.a(this.aU, this.aV) && this.aU >= (float)cx && this.aU < (float)(cx + 38) && this.aV >= (float)cy && this.aV < (float)(cy + 38) && this.aV >= (float)gridTop && this.aV < (float)gridBottom;
+                boolean bl = hover = this.a(this.aU, this.aV) && gmx >= (float)cx && gmx < (float)(cx + 38) && this.aV >= (float)cy && this.aV < (float)(cy + 38) && this.aV >= (float)gridTop && this.aV < (float)gridBottom;
                 if (isSelected) {
                     K18.a(g, cx, cy, 38, 38, 7, this.a(-15330020, 0.25f), this.ak);
                 } else {
@@ -1006,12 +1012,18 @@ extends Screen {
         if (!hovered.isEmpty()) {
             g.setTooltipForNextFrame(this.font, hovered.getHoverName(), this.aX, this.aY);
         }
+        ap.popMatrix();
+        this.ox = 0;
+        // ---- form: swapped to the LEFT column (shift -417) ----
+        ap.pushMatrix();
+        ap.translate(-417.0f, 0.0f);
+        this.ox = -417;
         K18.a(g, 652, 58, 361, 82, 12, cardFill, cardBorder);
         if (!this.aJ) {
             K18.a(g, 664, 69, 60, 60, 10, this.a(-15987951));
             if (this.aQ.isEmpty()) {
                 K18.a(g, "No item yet", 738.0f, 88.0f, 13.0f, -789515, K18.c);
-                K18.a(g, "Pick one on the left", 738.0f, 108.0f, 12.0f, -5001030, K18.a);
+                K18.a(g, "Pick one on the right", 738.0f, 108.0f, 12.0f, -5001030, K18.a);
             } else {
                 Matrix3x2fStack pose = g.pose();
                 pose.pushMatrix();
@@ -1049,7 +1061,7 @@ extends Screen {
         if (!this.aJ) {
             K18.a(g, "Minimum bid", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
-            K18.a(g, "Quantity", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
+            K18.a(g, "Amount", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.ay, 652, 222, 174, 30, "1");
             K18.a(g, "Timer (sec)", 851.0f, 212.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.az, 839, 222, 174, 30, "60");
@@ -1058,9 +1070,9 @@ extends Screen {
         } else {
             K18.a(g, "Minimum bid (for both)", 664.0f, 158.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.ax, 652, 168, 361, 30, "e.g. 10k");
-            K18.a(g, "Qty item 1", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
+            K18.a(g, "Amount 1", 664.0f, 212.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.ay, 652, 222, 113, 30, "1");
-            K18.a(g, "Qty item 2", 788.0f, 212.0f, 12.5f, -1842200, K18.b);
+            K18.a(g, "Amount 2", 788.0f, 212.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.aC, 776, 222, 113, 30, "1");
             K18.a(g, "Timer (sec)", 912.0f, 212.0f, 12.5f, -1842200, K18.b);
             this.a(g, this.az, 900, 222, 113, 30, "60");
@@ -1085,7 +1097,7 @@ extends Screen {
         } else if (!this.aQ.isEmpty() && !this.ax.b.isEmpty() && bid <= 0L) {
             hint = "Enter a valid minimum bid (e.g. 2500 or 2.5k).";
         } else if (this.aJ && this.aL.isEmpty()) {
-            hint = this.aQ.isEmpty() ? "Pick the two items on the left." : "Now pick item 2 on the left.";
+            hint = this.aQ.isEmpty() ? "Pick the two items on the right." : "Now pick item 2 on the right.";
         } else if (ready && total > 0L) {
             hint = "Total worth: " + Auctions.a(total);
         }
@@ -1160,6 +1172,22 @@ extends Screen {
         } else {
             this.a(g, 837, 446, 176, 26, "Clear Form", this.a(-15395813), -13356484, -789515, this::k);
         }
+        // ---- bottom toggles: Sounds + Show in world (in the left/form column) ----
+        K18.a(g, "Sounds", 664.0f, 487.0f, 11.5f, -1842200, K18.b);
+        this.a(g, 724, 487, K9.g, () -> { K9.g = !K9.g; K9.b(); });
+        K18.a(g, "Show in world", 788.0f, 487.0f, 11.5f, -1842200, K18.b);
+        this.a(g, 900, 487, K9.auctionDisplay == 1, () -> {
+            K9.auctionDisplay = K9.auctionDisplay == 1 ? 0 : 1;
+            if (K9.auctionDisplay == 1 && !K9.aucPlaced && this.minecraft.player != null) {
+                K12.placeShowcaseAt(this.minecraft.player.blockPosition().below());
+            }
+            if (K9.auctionDisplay != 1) {
+                K12.aucEditing = false;
+            }
+            K9.b();
+        });
+        ap.popMatrix();
+        this.ox = 0;
         return t + 452;
     }
 
