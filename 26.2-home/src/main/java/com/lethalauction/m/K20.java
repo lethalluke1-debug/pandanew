@@ -170,6 +170,14 @@ extends Screen {
     private String aj = "";
     private int ak;
     private int ox = 0;
+    private boolean moreOpen = false;
+    private int moreBX = 0;
+    private int moreBY = 16;
+    private int moreBW = 54;
+    private int moreBH = 24;
+    private C82[] overflowTabs = new C82[0];
+    private float railUnderX = -1.0f;
+    private float railUnderW = 0.0f;
     private int al;
     private int am;
     private int an;
@@ -316,8 +324,8 @@ extends Screen {
     }
 
     private void e() {
-        this.V = Math.min((float)this.width * 0.564f / 1036.0f, (float)this.height * 0.94f / 518.0f);
-        this.W = ((float)this.width - 1036.0f * this.V) / 2.0f;
+        this.V = Math.min((float)this.width * 0.475f / 803.0f, (float)this.height * 0.94f / 518.0f);
+        this.W = (float)this.width / 2.0f - this.V * 625.5f;
         this.X = ((float)this.height - 518.0f * this.V) / 2.0f;
     }
 
@@ -385,15 +393,9 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, 8, 7, 1019, 503, 16, this.a(0xFF131117, 0.07f), this.a(0xFF2A2630, 0.12f));
+        K18.a(g, 224, 7, 803, 503, 16, this.a(0xFF131117, 0.07f), this.a(0xFF2A2630, 0.12f));
+        K18.a(g, 232, 54, 795, 455, 14, this.a(0xFF141218, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
-        K18.a(g, 232, 7, 795, 502, 14, this.a(0xFF141218, 0.08f));
-        if (this.O != C82.HOME) {
-            K18.a(g, 241, 48, 776, 1, this.a(0xFF24242E, 0.12f));
-        }
-        if (this.O != C82.HOME && this.O != C82.FRIENDS) {
-            this.a(g);
-        }
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
         int revealBottom = 54 + Math.round(454.0f * ease);
@@ -430,6 +432,7 @@ extends Screen {
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
         }
+        this.drawMoreDropdown(g, this.a((double)mouseX), this.b((double)mouseY));
         p.popMatrix();
     }
 
@@ -442,7 +445,7 @@ extends Screen {
     }
 
     private void nowPlayingCard(GuiGraphicsExtractor g) {
-        int x0 = -238;
+        int x0 = -4;
         int y0 = 7;
         int w = 222;
         int h = 496;
@@ -606,43 +609,120 @@ extends Screen {
         K18.a(g, x + 19, y + 6, 9, 3, white);
     }
 
-    private void a(GuiGraphicsExtractor g, float mx, float my) {
-        K18.a(g, 8, 7, 240, 503, 16, this.a(0xFF08070B, 0.05f));
-        K18.a(g, 226, 16, 1, 484, this.a(0xFF2A2630, 0.10f));
-        String pname = K20.g();
-        // ---- logo ----
-        K18.a(g, LOGO, 24, 25, 40, 40, 128, 128, this.a(-1));
-        K18.a(g, "Lethal Client", 74.0f, 41.0f, 12.5f, 0xFFF0F0F5, K18.c);
-        K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 57.0f, 8.5f, 0xFF8C8C9A, K18.b);
-        K18.a(g, 26, 83, 178, 1, 0x1FFFFFFF);
-        // ---- Home (own section) ----
-        this.navRow(g, "Home", 60081, K22.a, -1, 104, C82.HOME, mx, my);
-        // ---- MODULES ----
-        K18.a(g, "MODULES", 26.0f, 134.0f, 12.5f, 0xFF6C6C7A, K18.a);
-        C82[] mods = {C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.PHONE};
-        int[] modsIc = {61328, 61940, 60161, 61082, 60426, 60156, 61929, 60224, 61201, 60022, 60081};
-        Identifier[] modsFt = {K18.f, K22.a, K18.f, K18.f, K22.a, K18.f, K22.a, K18.f, K18.f, K22.a, K22.a};
-        int ty = 156;
-        for (int i = 0; i < mods.length; ++i) {
-            this.navRow(g, mods[i].label, modsIc[i], modsFt[i], -1, ty, mods[i], mx, my);
-            ty += 22;
+    private void switchTab(C82 tab) {
+        if (this.O != tab) {
+            this.Y = System.currentTimeMillis();
         }
-        // ---- CLIENT ----
-        K18.a(g, "CLIENT", 26.0f, (float)(ty + 6), 12.5f, 0xFF6C6C7A, K18.a);
-        ty += 28;
-        int fo = this.onlineFriendCount();
-        this.navRow(g, "Friends", 60402, K18.f, fo > 0 ? fo : -1, ty, C82.FRIENDS, mx, my);
-        ty += 22;
-        this.navRow(g, "Settings", 60192, K18.f, -1, ty, C82.SETTINGS, mx, my);
-        // ---- profile ----
-        K18.a(g, 26, 439, 178, 1, 0x1FFFFFFF);
-        K18.a(g, 20, 449, 192, 50, 10, this.a(0xFF15151C, 0.08f), this.a(0xFF24242E, 0.12f));
-        PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
-        K18.a(g, K20.a(pname, 100.0f, 13.0f, K18.c), 75.0f, 466.0f, 13.0f, 0xFFF0F0F5, K18.c);
+        this.O = tab;
+        N = tab;
+        K9.ba = tab.name();
+    }
+
+    // Design A — "Top Rail + Underline": brand left, centered text tabs with a
+    // sliding underline-glow active indicator, a "More" overflow dropdown, and a
+    // close button on the right.
+    private void a(GuiGraphicsExtractor g, float mx, float my) {
+        int acc = this.ak;
+        // ---- brand (top-left) ----
+        K18.a(g, LOGO, 236, 15, 26, 26, 128, 128, this.a(-1));
+        float titleX = 270.0f;
+        K18.a(g, "Lethal", titleX, 23.0f, 12.5f, 0xFFF0F0F5, K18.c);
+        float lw = K18.a("Lethal ", 12.5f, K18.c);
+        K18.a(g, "Client", titleX + lw, 23.0f, 12.5f, acc, K18.c);
+        float brandRight = titleX + lw + K18.a("Client", 12.5f, K18.c) + 20.0f;
         int sc = K20.statusColor();
-        K18.a(g, 58.0f, 485.0f, 6.0f, 0xFF15151C);
-        K18.a(g, 58.0f, 485.0f, 4.0f, sc);
-        K18.a(g, K20.statusLabel(), 75.0f, 484.0f, 10.5f, sc, K18.a);
+        K18.a(g, titleX, 36.0f, 2.5f, sc);
+        K18.a(g, K20.statusLabel(), titleX + 8.0f, 35.5f, 8.5f, 0xFF8C8C9A, K18.a);
+        // ---- right-side actions: close + More ----
+        K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
+        // active tab + overflow bookkeeping
+        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.PHONE, C82.FRIENDS, C82.SETTINGS};
+        float pad = 13.0f;
+        float tsize = 11.5f;
+        // first pass: greedy fit inline against a fixed reserve for the More button
+        float tabsStart = brandRight + 6.0f;
+        float moleft = 938.0f;              // left edge of the reserved More/close zone
+        float avail = moleft - tabsStart;
+        int inlineN = 0;
+        float total = 0.0f;
+        for (int i = 0; i < tabs.length; ++i) {
+            float cw = K18.a(tabs[i].label, tsize, K18.c) + pad * 2.0f;
+            if (total + cw > avail && i > 0) break;
+            total += cw;
+            ++inlineN;
+        }
+        java.util.ArrayList<C82> over = new java.util.ArrayList<C82>();
+        for (int i = inlineN; i < tabs.length; ++i) over.add(tabs[i]);
+        this.overflowTabs = over.toArray(new C82[0]);
+        boolean activeOver = false;
+        for (C82 t : this.overflowTabs) if (t == this.O) { activeOver = true; break; }
+        // ---- draw inline tabs, centered within [tabsStart, moleft] ----
+        float cx = tabsStart + (avail - total) / 2.0f;
+        float targetUX = -1.0f, targetUW = 0.0f;
+        for (int i = 0; i < inlineN; ++i) {
+            C82 tab = tabs[i];
+            float cw = K18.a(tab.label, tsize, K18.c) + pad * 2.0f;
+            boolean active = this.O == tab;
+            boolean hover = mx >= cx && mx < cx + cw && my >= 12.0f && my < 42.0f;
+            float tx = cx + cw / 2.0f;
+            if (hover && !active) {
+                K18.a(g, Math.round(cx + 2.0f), 13, Math.round(cw - 4.0f), 26, 7, 0x0DFFFFFF);
+            }
+            int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9A9AA8);
+            K18.b(g, tab.label, tx, 27.0f, tsize, tc, active ? K18.c : K18.b);
+            if (active) {
+                targetUX = tx;
+                targetUW = K18.a(tab.label, tsize, K18.c);
+            }
+            final C82 ft = tab;
+            this.a(Math.round(cx), 12, Math.round(cw), 30, () -> this.switchTab(ft));
+            cx += cw;
+        }
+        // ---- More button (right-aligned, left of close) ----
+        String moreLabel = (activeOver ? this.O.label : "More") + "  v";
+        this.moreBW = Math.round(K18.a(moreLabel, 11.0f, K18.c) + 22.0f);
+        this.moreBX = 996 - this.moreBW;
+        this.moreBY = 14;
+        this.moreBH = 26;
+        boolean moreHover = mx >= (float)this.moreBX && mx < (float)(this.moreBX + this.moreBW) && my >= (float)this.moreBY && my < (float)(this.moreBY + this.moreBH);
+        K18.a(g, this.moreBX, this.moreBY, this.moreBW, this.moreBH, 7, (this.moreOpen || activeOver) ? K18.a(acc, 0.16f) : (moreHover ? 0x14FFFFFF : 0x0AFFFFFF), (this.moreOpen || activeOver) ? K18.a(acc, 0.40f) : 0x1AFFFFFF);
+        K18.b(g, moreLabel, (float)this.moreBX + (float)this.moreBW / 2.0f, (float)this.moreBY + 13.5f, 11.0f, (this.moreOpen || activeOver) ? 0xFFF5F5FA : 0xFFAFAFBC, K18.c);
+        if (activeOver) {
+            targetUX = (float)this.moreBX + (float)this.moreBW / 2.0f;
+            targetUW = this.moreBW - 16.0f;
+        }
+        // ---- sliding underline-glow ----
+        if (targetUX >= 0.0f) {
+            if (this.railUnderX < 0.0f) { this.railUnderX = targetUX; this.railUnderW = targetUW; }
+            this.railUnderX += (targetUX - this.railUnderX) * 0.35f;
+            this.railUnderW += (targetUW - this.railUnderW) * 0.35f;
+            float ux = this.railUnderX - this.railUnderW / 2.0f;
+            K18.a(g, Math.round(ux) - 3, 44, Math.round(this.railUnderW) + 6, 3, 1, K18.a(acc, 0.22f));
+            K18.a(g, Math.round(ux), 45, Math.round(this.railUnderW), 2, 1, acc);
+        }
+        // ---- rail bottom divider ----
+        K18.a(g, 232, 48, 795, 1, this.a(0xFF24242E, 0.12f));
+    }
+
+    // Overflow dropdown — drawn on top of everything, after the content pass.
+    private void drawMoreDropdown(GuiGraphicsExtractor g, float mx, float my) {
+        if (!this.moreOpen || this.overflowTabs.length == 0) return;
+        int acc = this.ak;
+        int w = this.moreBW;
+        int x = this.moreBX;
+        int y = this.moreBY + this.moreBH + 4;
+        int h = this.overflowTabs.length * 24 + 8;
+        K18.a(g, x, y, w, h, 9, this.a(0xFF17151C, 0.10f), this.a(0xFF2A2630, 0.16f));
+        for (int i = 0; i < this.overflowTabs.length; ++i) {
+            C82 tab = this.overflowTabs[i];
+            int ry = y + 4 + i * 24;
+            boolean active = this.O == tab;
+            boolean hover = mx >= (float)x && mx < (float)(x + w) && my >= (float)ry && my < (float)(ry + 24);
+            if (active || hover) {
+                K18.a(g, x + 4, ry, w - 8, 22, 6, active ? K18.a(acc, 0.16f) : 0x0DFFFFFF);
+            }
+            K18.a(g, tab.label, (float)x + 14.0f, (float)ry + 11.0f, 11.0f, active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFFAFAFBC), active ? K18.c : K18.b);
+        }
     }
 
     private static int statusColor() {
@@ -4766,9 +4846,29 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         float y = this.b(event.y());
         this.aM = null;
         this.T = null;
-        if (x >= 20.0f && x < 212.0f && y >= 449.0f && y < 499.0f) {
-            K9.status = (K9.status + 1) % 3;
-            K9.b();
+        if (this.moreOpen) {
+            int dx = this.moreBX;
+            int dy = this.moreBY + this.moreBH + 4;
+            for (int i = 0; i < this.overflowTabs.length; ++i) {
+                int ry = dy + i * 24;
+                if (x >= (float)dx && x < (float)(dx + this.moreBW) && y >= (float)ry && y < (float)(ry + 24)) {
+                    this.switchTab(this.overflowTabs[i]);
+                    this.moreOpen = false;
+                    LethalAuctionClient.playClick();
+                    return true;
+                }
+            }
+            if (!(x >= (float)this.moreBX && x < (float)(this.moreBX + this.moreBW) && y >= (float)this.moreBY && y < (float)(this.moreBY + this.moreBH))) {
+                this.moreOpen = false;
+            }
+        }
+        if (x >= (float)this.moreBX && x < (float)(this.moreBX + this.moreBW) && y >= (float)this.moreBY && y < (float)(this.moreBY + this.moreBH)) {
+            this.moreOpen = !this.moreOpen;
+            LethalAuctionClient.playClick();
+            return true;
+        }
+        if (x >= 1002.0f && x < 1022.0f && y >= 16.0f && y < 40.0f) {
+            this.minecraft.gui.setScreen(null);
             LethalAuctionClient.playClick();
             return true;
         }
