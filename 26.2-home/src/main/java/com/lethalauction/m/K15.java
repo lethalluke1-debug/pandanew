@@ -163,7 +163,7 @@ implements HudElement {
         net.minecraft.client.Camera cam = mc.gameRenderer.mainCamera();
         net.minecraft.world.phys.Vec3 camPos = cam.position();
         double wx = (double)K9.aucBlockX + 0.5;
-        double wy = (double)K9.aucBlockY + 2.35;
+        double wy = (double)K9.aucBlockY + 1.95;
         double wz = (double)K9.aucBlockZ + 0.5;
         org.joml.Matrix4f vp = cam.getViewRotationProjectionMatrix(new org.joml.Matrix4f());
         org.joml.Vector4f pt = new org.joml.Vector4f((float)(wx - camPos.x), (float)(wy - camPos.y), (float)(wz - camPos.z), 1.0f);
@@ -178,8 +178,8 @@ implements HudElement {
         }
         float sx = (ndcX * 0.5f + 0.5f) * (float)g.guiWidth();
         float sy = (1.0f - (ndcY * 0.5f + 0.5f)) * (float)g.guiHeight();
-        double dist = camPos.distanceTo(new net.minecraft.world.phys.Vec3(wx, wy, wz));
-        float scale = (float)Math.max(0.22, Math.min(0.8, 9.0 / Math.max(1.0, dist)));
+        // one fixed size regardless of distance -- stays glued to the item
+        float scale = 0.5f;
         long now = System.currentTimeMillis();
         float t = (float)(now % 3600000L) / 1000.0f;
         long secs = a.secondsLeft();
