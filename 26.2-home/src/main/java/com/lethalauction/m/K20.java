@@ -640,7 +640,7 @@ extends Screen {
         float pad = 13.0f;
         float tsize = 11.5f;
         // first pass: greedy fit inline against a fixed reserve for the More button
-        float tabsStart = brandRight + 48.0f;
+        float tabsStart = brandRight + 120.0f;
         float moleft = 938.0f;              // left edge of the reserved More/close zone
         float avail = moleft - tabsStart;
         int inlineN = 0;
@@ -656,8 +656,8 @@ extends Screen {
         this.overflowTabs = over.toArray(new C82[0]);
         boolean activeOver = false;
         for (C82 t : this.overflowTabs) if (t == this.O) { activeOver = true; break; }
-        // ---- draw inline tabs, centered within [tabsStart, moleft] ----
-        float cx = tabsStart + (avail - total) / 2.0f;
+        // ---- draw inline tabs, left-aligned from tabsStart ----
+        float cx = tabsStart;
         float targetUX = -1.0f, targetUW = 0.0f;
         for (int i = 0; i < inlineN; ++i) {
             C82 tab = tabs[i];
