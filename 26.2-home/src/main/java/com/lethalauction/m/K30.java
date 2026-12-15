@@ -86,8 +86,9 @@ implements HudElement {
             l = 0L;
         }
         if (conn == null) return;
-        if (!K9.A) return;
-        if (!K9.y && !(mc.gui.screen() instanceof K20)) {
+        boolean menu = mc.gui.screen() instanceof K20;
+        if (!K9.A && !menu) return;
+        if (!K9.y && !menu) {
             return;
         }
         long now = Util.getMillis();

@@ -156,6 +156,10 @@ implements HudElement {
         return null;
     }
 
+    public static String balanceStr(Minecraft mc) {
+        return balance(mc);
+    }
+
     private static String balance(Minecraft mc) {
         long now = System.currentTimeMillis();
         if (now - balAt < 500L) return balStr;

@@ -422,6 +422,7 @@ extends Screen {
             case 7 -> this.k(g, top);
             case 14 -> this.renderHomeTab(g, top);
             case 15 -> this.renderFriendsTab(g, top);
+            case 16 -> this.m(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -652,7 +653,7 @@ extends Screen {
             this.a(Math.round(scx), 12, Math.round(swd), 30, () -> this.switchTab(C82.SETTINGS));
         }
         // ---- primary tabs, left-aligned next to the brand ----
-        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS};
+        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.SKIN};
         float cx = brandRight + 10.0f;
         for (int i = 0; i < tabs.length; ++i) {
             C82 tab = tabs[i];
@@ -2367,18 +2368,14 @@ extends Screen {
         Minecraft mc = Minecraft.getInstance();
         // ping
         int ping = -1;
+        try { ping = K30.b(); } catch (Throwable ignored) {}
+        // balance
+        String bal = "--";
         try {
-            if (mc.getConnection() != null && mc.player != null) {
-                net.minecraft.client.multiplayer.PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
-                if (info != null) ping = info.getLatency();
-            }
+            String b = K27.balanceStr(mc);
+            if (b != null && !b.isEmpty()) bal = b;
         } catch (Throwable ignored) {}
-        // coords
-        String coords = "--";
         String dim = "--";
-        if (mc.player != null) {
-            coords = (int)Math.floor(mc.player.getX()) + ", " + (int)Math.floor(mc.player.getY()) + ", " + (int)Math.floor(mc.player.getZ());
-        }
         if (mc.level != null) {
             try {
                 net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dk = mc.level.dimension();
@@ -2395,11 +2392,11 @@ extends Screen {
             ping < 0 ? "--" : ping + " ms",
             rd + " chunks",
             sessStr,
-            coords,
+            bal,
             dim
         };
-        String[] sLab = {"FPS", "Ping", "Render distance", "Session", "Coordinates", "Dimension"};
-        int[] sIc = {60081, 61929, 60022, 60394, 60237, 60058};
+        String[] sLab = {"FPS", "Ping", "Render distance", "Session", "Balance", "Dimension"};
+        int[] sIc = {60081, 61929, 60022, 60394, 60261, 60058};
         Identifier[] sF = {K22.a, K22.a, K22.a, K18.f, K22.a, K18.f};
         int gxp = mx + 18, gyp = my + 44, cols = 3;
         int tgap = 12, tw = (mw - 36 - (cols - 1) * tgap) / cols, th = 74;
@@ -4958,7 +4955,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
         HOME("Home", 60081, 106),
-        FRIENDS("Friends", 60237, 466);
+        FRIENDS("Friends", 60237, 466),
+        SKIN("Skins", 60394, 490);
 
         final String label;
         final int icon;
