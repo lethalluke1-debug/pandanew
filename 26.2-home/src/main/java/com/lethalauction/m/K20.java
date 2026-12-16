@@ -239,6 +239,10 @@ extends Screen {
     private final K31 bp = new K31(K9.ag, 40, bm);
     private final K31 bq = new K31(K9.au, 40, c -> c >= 32 && c != 127);
     private final K31 friendInput = new K31("", 16, bm);
+    private final K31 gaTitleBox = new K31(K9.gaTitle, 24, c -> c >= 32 && c != 127);
+    private final K31 gaKeyBox = new K31(K9.gaKeyword, 24, c -> c >= 32 && c != 127);
+    private final K31 gaPrizeBox = new K31(K9.gaPrize, 24, c -> c >= 32 && c != 127);
+    private final K31 gaMinBox = new K31(Integer.toString(K9.gaMinutes), 4, c -> c >= 48 && c <= 57);
     private final K31 br = new K31(K9.at, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bs = new K31(K9.C, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bt = new K31("", 16, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
@@ -699,7 +703,7 @@ extends Screen {
         int acc = this.ak;
         float mx = this.aU;
         float my = this.aV;
-        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky", "Accounts"};
+        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky", "Accounts", "Giveaway"};
         float cx = 250.0f;
         int y = t + 56;
         for (int i = 0; i < names.length; ++i) {
@@ -1395,6 +1399,7 @@ extends Screen {
             case 4: return this.h(g, base);
             case 5: return this.s(g, base);
             case 6: return this.accountsBody(g, base);
+            case 7: return this.giveawayBody(g, base);
             default: return this.settingsBody(g, base);
         }
     }
@@ -1478,6 +1483,70 @@ extends Screen {
         K18.a(g, "How it works", 253.0f, (float)(y + 22), 12.5f, -789515, K18.c);
         K18.a(g, "Switching swaps your live session. It lasts until you close the game; your launcher account comes back on restart.", 253.0f, (float)(y + 39), 10.5f, -5001030, K18.a);
         return y + 78;
+    }
+
+    private int giveawayBody(GuiGraphicsExtractor g, int t) {
+        int head = K18.a(this.ak, -1, 0.05f);
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        int muted = -5001030, subtle = -7568235, fg = -789515;
+
+        // Live-commit field edits so the on-screen HUD preview matches.
+        K9.gaTitle = this.gaTitleBox.b;
+        K9.gaKeyword = this.gaKeyBox.b;
+        K9.gaPrize = this.gaPrizeBox.b;
+        try { if (!this.gaMinBox.b.isEmpty()) K9.gaMinutes = Math.max(1, Math.min(240, Integer.parseInt(this.gaMinBox.b))); } catch (Throwable ignored) {}
+
+        K18.b(g, K22.a(60264), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Giveaway", 272.0f, (float)(t + 77), 13.0f, fg, K18.c);
+        K18.a(g, "Viewers type your keyword in chat to enter; a random winner is picked when time runs out.", 272.0f, (float)(t + 94), 10.5f, muted, K18.a);
+
+        int y0 = t + 118;
+        K18.a(g, 235, y0, 778, 150, 12, cardFill, cardBorder);
+        K18.a(g, "Title", 253.0f, (float)(y0 + 20), 10.0f, subtle, K18.a);
+        this.a(g, this.gaTitleBox, 253, y0 + 28, 360, 30, "GIVEAWAY");
+        K18.a(g, "Keyword to type", 635.0f, (float)(y0 + 20), 10.0f, subtle, K18.a);
+        this.a(g, this.gaKeyBox, 635, y0 + 28, 360, 30, "!enter");
+        K18.a(g, "Prize", 253.0f, (float)(y0 + 76), 10.0f, subtle, K18.a);
+        this.a(g, this.gaPrizeBox, 253, y0 + 84, 360, 30, "e.g. 300m");
+        K18.a(g, "Minutes", 635.0f, (float)(y0 + 76), 10.0f, subtle, K18.a);
+        this.a(g, this.gaMinBox, 635, y0 + 84, 110, 30, "5");
+        K18.a(g, "Show HUD", 785.0f, (float)(y0 + 99), 11.0f, fg, K18.b);
+        this.a(g, 968, y0 + 99, K9.gaHud, () -> { K9.gaHud = !K9.gaHud; K9.b(); });
+
+        int y1 = y0 + 166;
+        K18.a(g, 235, y1, 778, 118, 12, cardFill, cardBorder);
+        K18.a(g, "Entry sources", 253.0f, (float)(y1 + 22), 12.0f, fg, K18.c);
+        K18.a(g, "Minecraft chat", 253.0f, (float)(y1 + 48), 11.0f, fg, K18.b);
+        K18.a(g, "Counts players who type the keyword in in-game chat.", 253.0f, (float)(y1 + 62), 9.5f, subtle, K18.a);
+        this.a(g, 968, y1 + 52, K9.gaMc, () -> { K9.gaMc = !K9.gaMc; K9.b(); });
+        String tw = K9.ae == null ? "" : K9.ae.trim();
+        K18.a(g, "Twitch chat", 253.0f, (float)(y1 + 84), 11.0f, fg, K18.b);
+        K18.a(g, tw.isEmpty() ? "Set your Twitch name in Settings > Stream to use this." : ("Reads twitch.tv/" + tw + " live chat."), 253.0f, (float)(y1 + 98), 9.5f, subtle, K18.a);
+        this.a(g, 968, y1 + 88, K9.gaTwitch, () -> { K9.gaTwitch = !K9.gaTwitch; K9.b(); });
+        K18.a(g, "YouTube / TikTok chat need extra setup and aren't available yet.", 560.0f, (float)(y1 + 55), 9.5f, subtle, K18.a);
+
+        int y2 = y1 + 134;
+        boolean running = K66.active();
+        if (running) {
+            this.a(g, 833, y2, 180, 34, "Stop giveaway", this.a(-14020844), -8773072, -30059, K66::stop);
+        } else {
+            this.a(g, 833, y2, 180, 34, "Start giveaway", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> { K9.b(); K66.start(); });
+        }
+        String stat;
+        if (running) {
+            long s = K66.secondsLeft();
+            stat = K66.count() + " entered   -   " + (s / 60L) + ":" + String.format(java.util.Locale.ROOT, "%02d", s % 60L) + " left";
+        } else if (!K66.winner().isEmpty()) {
+            stat = "Last winner: " + K66.winner();
+        } else {
+            stat = "Not running.";
+        }
+        K18.a(g, stat, 253.0f, (float)(y2 + 16), 12.0f, fg, K18.c);
+        if (!running && !K66.winner().isEmpty()) {
+            this.a(g, 253, y2 + 28, 120, 24, "Re-roll", -15461606, -13356484, fg, K66::reroll);
+        }
+        return y2 + 64;
     }
 
     private int settingsBody(GuiGraphicsExtractor g, int t) {

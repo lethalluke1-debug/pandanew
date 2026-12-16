@@ -151,6 +151,18 @@ public final class K9 {
     public static int aX = 0;
     public static float aY = 0.8f;
     public static float aZ = 0.45f;
+    // ---- giveaway ----
+    public static String gaTitle = "GIVEAWAY";
+    public static String gaKeyword = "!enter";
+    public static String gaPrize = "";
+    public static int gaMinutes = 5;
+    public static boolean gaHud = true;
+    public static float gaX = 0.5f;
+    public static float gaY = 0.1f;
+    public static float gaScale = 1.0f;
+    public static boolean gaMc = true;
+    public static boolean gaTwitch = false;
+    public static boolean gaYoutube = false;
     public static String ba = "AUCTION";
     public static String bb = "";
     public static String bc = "1";
@@ -249,6 +261,17 @@ public final class K9 {
             ae = p.getProperty("streamTwitch", "");
             af = p.getProperty("streamYoutube", "");
             ag = p.getProperty("streamTiktok", "");
+            gaTitle = p.getProperty("gaTitle", gaTitle);
+            gaKeyword = p.getProperty("gaKeyword", gaKeyword);
+            gaPrize = p.getProperty("gaPrize", gaPrize);
+            gaMinutes = Integer.parseInt(p.getProperty("gaMinutes", Integer.toString(gaMinutes)));
+            gaHud = Boolean.parseBoolean(p.getProperty("gaHud", Boolean.toString(gaHud)));
+            gaX = Float.parseFloat(p.getProperty("gaX", Float.toString(gaX)));
+            gaY = Float.parseFloat(p.getProperty("gaY", Float.toString(gaY)));
+            gaScale = Float.parseFloat(p.getProperty("gaScale", Float.toString(gaScale)));
+            gaMc = Boolean.parseBoolean(p.getProperty("gaMc", Boolean.toString(gaMc)));
+            gaTwitch = Boolean.parseBoolean(p.getProperty("gaTwitch", Boolean.toString(gaTwitch)));
+            gaYoutube = Boolean.parseBoolean(p.getProperty("gaYoutube", Boolean.toString(gaYoutube)));
             ay = Boolean.parseBoolean(p.getProperty("skyLyrics", "false"));
             aG = p.getProperty("cosmetics", "");
             aH = p.getProperty("sticker", "");
@@ -492,6 +515,17 @@ public final class K9 {
         p.setProperty("sbHue", Float.toString(aY));
         p.setProperty("sbOpacity", Float.toString(aZ));
         p.setProperty("volume", Float.toString(h));
+        p.setProperty("gaTitle", gaTitle);
+        p.setProperty("gaKeyword", gaKeyword);
+        p.setProperty("gaPrize", gaPrize);
+        p.setProperty("gaMinutes", Integer.toString(gaMinutes));
+        p.setProperty("gaHud", Boolean.toString(gaHud));
+        p.setProperty("gaX", Float.toString(gaX));
+        p.setProperty("gaY", Float.toString(gaY));
+        p.setProperty("gaScale", Float.toString(gaScale));
+        p.setProperty("gaMc", Boolean.toString(gaMc));
+        p.setProperty("gaTwitch", Boolean.toString(gaTwitch));
+        p.setProperty("gaYoutube", Boolean.toString(gaYoutube));
         try {
             Files.createDirectories(bg.getParent(), new FileAttribute[0]);
             try (BufferedWriter w = Files.newBufferedWriter(bg, new OpenOption[0]);){

@@ -72,6 +72,8 @@ import com.lethalauction.m.K55;
 import com.lethalauction.m.K58;
 import com.lethalauction.m.K59;
 import com.lethalauction.m.K61;
+import com.lethalauction.m.K66;
+import com.lethalauction.m.K67;
 import com.lethalauction.m.K7;
 import com.lethalauction.m.K9;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -225,6 +227,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"giveaway"), (HudElement)new K67());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
@@ -300,6 +303,7 @@ implements ClientModInitializer {
             String plain = ChatFormatting.stripFormatting((String)message.getString());
             if (plain != null) {
                 Auctions.C67 result;
+                K66.mcChat(plain);
                 if (K37.b()) {
                     Transactions.a(plain);
                     K55.a(plain);
@@ -309,6 +313,7 @@ implements ClientModInitializer {
                 }
             }
         });
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> K66.tick());
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             for (Auctions.C66 done : Auctions.e()) {
                 if (!done.hasBid()) continue;

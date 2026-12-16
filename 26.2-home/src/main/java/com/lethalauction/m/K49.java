@@ -435,8 +435,11 @@ public final class K49 {
         String string = display = real ? name.replaceAll("(?i)\\.png$", "") : "";
         if (real) {
             K49.b(bytes, display);
+            // Selecting a skin now uploads it to your real account automatically.
+            K49.uploadToAccount();
+        } else {
+            K49.a("Back to your normal skin", 4000L);
         }
-        K49.a(real ? "Skin applied" : "Back to your normal skin", 4000L);
     }
 
     private static void b(byte[] png, String display) {
