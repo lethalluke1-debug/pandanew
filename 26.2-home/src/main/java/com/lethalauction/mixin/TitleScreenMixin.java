@@ -17,13 +17,16 @@
  */
 package com.lethalauction.mixin;
 
+import com.lethalauction.m.K20;
 import com.lethalauction.m.K33;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.LogoRenderer;
 import net.minecraft.client.gui.components.SplashRenderer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,6 +38,15 @@ public abstract class TitleScreenMixin
 extends Screen {
     protected TitleScreenMixin() {
         super(null);
+    }
+
+    @Inject(method={"init"}, at={@At(value="TAIL")})
+    private void lethal$accountsButton(CallbackInfo ci) {
+        this.addRenderableWidget(Button.builder(Component.literal((String)"Accounts"), b -> {
+            if (this.minecraft != null) {
+                this.minecraft.gui.setScreen((Screen)K20.accounts());
+            }
+        }).bounds(6, this.height - 26, 96, 20).build());
     }
 
     @Inject(method={"extractRenderState"}, at={@At(value="INVOKE", target="Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V", shift=At.Shift.AFTER)})

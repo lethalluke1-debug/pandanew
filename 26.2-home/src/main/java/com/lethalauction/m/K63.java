@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.lethalauction.mixin.MinecraftUserAccessor;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -15,13 +16,20 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 /**
  * Microsoft-account switcher (Essential-style). Adds accounts through the
@@ -181,7 +189,11 @@ public final class K63 {
             int interval = dev.has("interval") ? dev.get("interval").getAsInt() : 5;
             if (deviceCode.isEmpty() || userCode.isEmpty()) { fail("Microsoft did not return a code."); return; }
             addState = WAITING;
-            addMsg = "Enter the code at " + verifyUri;
+            // One-click: open the browser straight to the sign-in page. The
+            // "complete" URL pre-fills the code so there is nothing to type.
+            String complete = str(dev, "verification_uri_complete");
+            try { Util.getPlatform().openUri(complete.isEmpty() ? verifyUri : complete); } catch (Throwable ignored) {}
+            addMsg = complete.isEmpty() ? ("Enter the code at " + verifyUri) : "Finish sign-in in your browser.";
 
             // 2. poll for the token
             String msToken = null, msRefresh = null;
@@ -313,6 +325,63 @@ public final class K63 {
         } catch (Throwable t) {
             addState = IDLE;
             return "Refresh failed: " + t.getMessage();
+        }
+    }
+
+    // ------------------------------------------------------------- head avatars
+    private static final Map<String, Identifier> HEADS = new ConcurrentHashMap<>();
+    private static final Set<String> HEAD_PENDING = ConcurrentHashMap.newKeySet();
+    private static final Identifier HEAD_FAILED = Identifier.fromNamespaceAndPath("lethalauction", "acchead_failed");
+
+    /** Returns the player-head skin texture for a uuid, or null while it loads (kicks an async fetch). */
+    public static Identifier head(String uuid) {
+        if (uuid == null || uuid.isEmpty()) return null;
+        String key = uuid.replace("-", "").toLowerCase(java.util.Locale.ROOT);
+        Identifier id = HEADS.get(key);
+        if (id != null) return id == HEAD_FAILED ? null : id;
+        if (HEAD_PENDING.add(key)) {
+            Thread th = new Thread(() -> loadHead(key), "lethal-head");
+            th.setDaemon(true);
+            th.start();
+        }
+        return null;
+    }
+
+    private static void loadHead(String key) {
+        try {
+            HttpResponse<String> prof = HTTP.send(HttpRequest.newBuilder(
+                    URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + key))
+                    .timeout(Duration.ofSeconds(15L)).GET().build(), HttpResponse.BodyHandlers.ofString());
+            if (prof.statusCode() != 200) { HEADS.put(key, HEAD_FAILED); return; }
+            JsonObject o = JsonParser.parseString(prof.body()).getAsJsonObject();
+            JsonArray props = o.getAsJsonArray("properties");
+            String b64 = null;
+            if (props != null) {
+                for (int i = 0; i < props.size(); ++i) {
+                    JsonObject p = props.get(i).getAsJsonObject();
+                    if ("textures".equals(str(p, "name"))) { b64 = str(p, "value"); break; }
+                }
+            }
+            if (b64 == null) { HEADS.put(key, HEAD_FAILED); return; }
+            JsonObject tex = JsonParser.parseString(new String(Base64.getDecoder().decode(b64), StandardCharsets.UTF_8)).getAsJsonObject();
+            String url = tex.getAsJsonObject("textures").getAsJsonObject("SKIN").get("url").getAsString();
+            byte[] png = HTTP.send(HttpRequest.newBuilder(URI.create(url))
+                    .timeout(Duration.ofSeconds(20L)).GET().build(), HttpResponse.BodyHandlers.ofByteArray()).body();
+            Minecraft mc = Minecraft.getInstance();
+            mc.execute(() -> {
+                try {
+                    NativeImage img = NativeImage.read(png);
+                    Identifier id = Identifier.fromNamespaceAndPath("lethalauction", "acchead/" + key);
+                    mc.getTextureManager().register(id, new DynamicTexture(() -> "Lethal account head " + key, img));
+                    HEADS.put(key, id);
+                } catch (Throwable t) {
+                    HEADS.put(key, HEAD_FAILED);
+                }
+            });
+        } catch (Throwable t) {
+            HEADS.put(key, HEAD_FAILED);
+        } finally {
+            HEAD_PENDING.remove(key);
         }
     }
 

@@ -285,6 +285,15 @@ extends Screen {
         this.aB.b = K9.bf;
     }
 
+    /** Opens the menu straight to the Accounts section (used from the title screen). */
+    public static K20 accounts() {
+        K20 s = new K20();
+        s.O = C82.SETTINGS;
+        s.setSec = 6;
+        s.Y = System.currentTimeMillis();
+        return s;
+    }
+
     private static C82 b() {
         for (C82 p : C82.values()) {
             if (!p.name().equals(K9.ba)) continue;
@@ -1443,9 +1452,18 @@ extends Screen {
             for (K63.Acc a : accs) {
                 boolean cur = K63.isActive(a);
                 K18.a(g, 235, y, 778, 56, 10, boxFill, cur ? this.a(this.ak, 0.4f) : boxBorder);
-                K18.a(g, a.name(), 258.0f, (float)(y + 24), 12.5f, -789515, K18.c);
                 String id = a.uuid();
-                K18.a(g, id.length() >= 8 ? id.substring(0, 8) + "…" : id, 258.0f, (float)(y + 39), 9.5f, -7568235, K18.a);
+                int hx = 251, hy = y + 12, hs = 32;
+                K18.a(g, hx - 2, hy - 2, hs + 4, hs + 4, 6, this.a(-15987951));
+                Identifier hd = K63.head(id);
+                if (hd != null) {
+                    accHead(g, hd, hx, hy, hs);
+                } else {
+                    String ini = a.name().isEmpty() ? "?" : a.name().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+                    K18.b(g, ini, (float)(hx + hs / 2), (float)(hy + hs / 2 - 6), 15.0f, -6250336, K18.c);
+                }
+                K18.a(g, a.name(), 296.0f, (float)(y + 24), 12.5f, -789515, K18.c);
+                K18.a(g, id.length() >= 8 ? id.substring(0, 8) + "…" : id, 296.0f, (float)(y + 39), 9.5f, -7568235, K18.a);
                 final K63.Acc fa = a;
                 if (cur) {
                     K18.a(g, 690, y + 15, 86, 26, 6, this.a(this.ak, 0.16f), this.a(this.ak, 0.45f));
@@ -1876,6 +1894,11 @@ extends Screen {
             K9.b();
         });
         return cy + ch + 16;
+    }
+
+    private static void accHead(GuiGraphicsExtractor g, Identifier skin, int x, int y, int size) {
+        g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 8.0f, 8.0f, size, size, 8, 8, 64, 64);
+        g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 40.0f, 8.0f, size, size, 8, 8, 64, 64);
     }
 
     private static void a(GuiGraphicsExtractor g, Identifier tex, int texW, int texH, int cx, int cy, int w, int h) {
