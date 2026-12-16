@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.lethalauction.mixin.MinecraftUserAccessor;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -33,16 +34,19 @@ import net.minecraft.util.Util;
 
 /**
  * Microsoft-account switcher (Essential-style). Adds accounts through the
- * Microsoft device-code OAuth flow, stores them locally, and swaps the live
- * game session so you can jump between accounts without restarting.
+ * legacy MSA browser sign-in (no Azure app registration needed: the Xbox
+ * sign-in scope is gated to Microsoft's own apps, so we use the classic
+ * live.com client that works for everyone), stores them locally, and swaps
+ * the live game session so you can jump between accounts without restarting.
  */
 public final class K63 {
-    // Minecraft's own Azure AD app id (public client) - supports the v2.0
-    // device-code flow on the consumer tenant with the Xbox sign-in scope.
-    private static final String CLIENT_ID = "389b1b32-b5d5-43b2-bddc-84ce938d6737";
-    private static final String DEVICE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
-    private static final String TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
-    private static final String SCOPE = "XboxLive.signin offline_access";
+    // Legacy Minecraft MSA client. Works on the live.com OAuth endpoints with
+    // the Xbox MBI_SSL scope, no Azure app registration required.
+    private static final String CLIENT_ID = "00000000402b5328";
+    private static final String AUTH_URL = "https://login.live.com/oauth20_authorize.srf";
+    private static final String TOKEN_URL = "https://login.live.com/oauth20_token.srf";
+    private static final String REDIRECT = "https://login.live.com/oauth20_desktop.srf";
+    private static final String SCOPE = "service::user.auth.xboxlive.com::MBI_SSL";
     private static final String XBL_URL = "https://user.auth.xboxlive.com/user/authenticate";
     private static final String XSTS_URL = "https://xsts.auth.xboxlive.com/xsts/authorize";
     private static final String MC_LOGIN = "https://api.minecraftservices.com/authentication/login_with_xbox";
@@ -150,26 +154,24 @@ public final class K63 {
         save();
     }
 
-    // -------------------------------------------------------- add (device code)
+    // ---------------------------------------------------- add (browser sign-in)
+    /** The Microsoft sign-in page to open in the browser. */
+    public static String authorizeUrl() {
+        return AUTH_URL + "?client_id=" + CLIENT_ID + "&response_type=code&redirect_uri=" + enc(REDIRECT)
+                + "&scope=" + enc(SCOPE) + "&prompt=select_account";
+    }
+
+    /** Opens the browser and waits for the user to paste the resulting URL back. */
     public static void beginAdd() {
-        if (addState == WAITING || addState == WORKING) return;
-        addState = WORKING;
-        addMsg = "Contacting Microsoft...";
-        userCode = "";
-        verifyUri = "";
-        addThread = new Thread(K63::runDeviceFlow, "lethal-ms-login");
-        addThread.setDaemon(true);
-        addThread.start();
+        if (addState == WORKING) return;
+        addState = WAITING;
+        addMsg = "Sign in, copy the page's URL, then click Paste below.";
+        try { Util.getPlatform().openUri(authorizeUrl()); } catch (Throwable ignored) {}
     }
 
     public static void cancelAdd() {
-        Thread t = addThread;
-        if (t != null) t.interrupt();
-        addThread = null;
         addState = IDLE;
         addMsg = "";
-        userCode = "";
-        verifyUri = "";
     }
 
     public static void clearAddResult() {
@@ -179,53 +181,48 @@ public final class K63 {
         }
     }
 
-    private static void runDeviceFlow() {
+    /** Takes the pasted redirect URL (or a bare code), finishes sign-in on a background thread. */
+    public static void submitPasted(String pasted) {
+        if (addState == WORKING) return;
+        final String code = extractCode(pasted);
+        if (code.isEmpty()) {
+            fail("No sign-in code found. Sign in, then copy the whole page URL.");
+            return;
+        }
+        addState = WORKING;
+        addMsg = "Signing in...";
+        Thread th = new Thread(() -> runAuthCode(code), "lethal-ms-login");
+        th.setDaemon(true);
+        th.start();
+    }
+
+    private static String extractCode(String s) {
+        if (s == null) return "";
+        s = s.trim();
+        int i = s.indexOf("code=");
+        if (i >= 0) {
+            String c = s.substring(i + 5);
+            int amp = c.indexOf('&');
+            if (amp >= 0) c = c.substring(0, amp);
+            try { return URLDecoder.decode(c, StandardCharsets.UTF_8); } catch (Throwable t) { return c; }
+        }
+        // They may have pasted just the code itself.
+        if (!s.isEmpty() && !s.contains(" ") && !s.startsWith("http")) return s;
+        return "";
+    }
+
+    private static void runAuthCode(String code) {
         try {
-            // 1. device code
-            JsonObject dev = postForm(DEVICE_URL, "client_id=" + CLIENT_ID + "&scope=" + enc(SCOPE));
-            String deviceCode = str(dev, "device_code");
-            userCode = str(dev, "user_code");
-            verifyUri = str(dev, "verification_uri");
-            if (verifyUri.isEmpty()) verifyUri = "https://microsoft.com/link";
-            int interval = dev.has("interval") ? dev.get("interval").getAsInt() : 5;
-            if (deviceCode.isEmpty() || userCode.isEmpty()) {
-                String e = str(dev, "error_description");
-                if (e.isEmpty()) e = str(dev, "error");
-                fail(e.isEmpty() ? "Microsoft did not return a code." : ("Microsoft: " + e));
+            JsonObject jo = postForm(TOKEN_URL, "client_id=" + CLIENT_ID + "&code=" + enc(code)
+                    + "&grant_type=authorization_code&redirect_uri=" + enc(REDIRECT) + "&scope=" + enc(SCOPE));
+            String msToken = str(jo, "access_token");
+            String msRefresh = str(jo, "refresh_token");
+            if (msToken.isEmpty()) {
+                String e = str(jo, "error_description");
+                if (e.isEmpty()) e = str(jo, "error");
+                fail(e.isEmpty() ? "Sign-in failed (no token returned)." : ("Microsoft: " + e));
                 return;
             }
-            addState = WAITING;
-            // One-click: open the browser straight to the sign-in page. The
-            // "complete" URL pre-fills the code so there is nothing to type.
-            String complete = str(dev, "verification_uri_complete");
-            try { Util.getPlatform().openUri(complete.isEmpty() ? verifyUri : complete); } catch (Throwable ignored) {}
-            addMsg = complete.isEmpty() ? ("Enter the code at " + verifyUri) : "Finish sign-in in your browser.";
-
-            // 2. poll for the token
-            String msToken = null, msRefresh = null;
-            long deadline = System.currentTimeMillis() + 15L * 60L * 1000L;
-            while (System.currentTimeMillis() < deadline) {
-                if (Thread.currentThread().isInterrupted()) return;
-                Thread.sleep(Math.max(1, interval) * 1000L);
-                HttpResponse<String> r = raw(TOKEN_URL,
-                        "grant_type=urn:ietf:params:oauth:grant-type:device_code&client_id=" + CLIENT_ID + "&device_code=" + enc(deviceCode));
-                JsonObject jo = JsonParser.parseString(r.body()).getAsJsonObject();
-                if (r.statusCode() == 200) {
-                    msToken = str(jo, "access_token");
-                    msRefresh = str(jo, "refresh_token");
-                    break;
-                }
-                String err = str(jo, "error");
-                if (err.equals("authorization_pending")) continue;
-                if (err.equals("slow_down")) { interval += 2; continue; }
-                if (err.equals("expired_token") || err.equals("expired_device_code")) { fail("The code expired. Try again."); return; }
-                if (err.equals("authorization_declined")) { fail("Sign-in was declined."); return; }
-                fail("Microsoft error: " + (err.isEmpty() ? ("HTTP " + r.statusCode()) : err));
-                return;
-            }
-            if (msToken == null) { fail("Timed out waiting for sign-in."); return; }
-
-            addState = WORKING;
             addMsg = "Signing in to Xbox Live...";
             Acc acc = xboxToMinecraft(msToken, msRefresh);
             if (acc == null) return; // fail() already set
@@ -233,12 +230,8 @@ public final class K63 {
             apply(acc);
             addState = DONE;
             addMsg = "Added " + acc.name + " and switched to it.";
-        } catch (InterruptedException ie) {
-            // cancelled
         } catch (Throwable t) {
             fail("Login failed: " + t.getMessage());
-        } finally {
-            addThread = null;
         }
     }
 
@@ -249,7 +242,7 @@ public final class K63 {
         JsonObject xblProps = new JsonObject();
         xblProps.addProperty("AuthMethod", "RPS");
         xblProps.addProperty("SiteName", "user.auth.xboxlive.com");
-        xblProps.addProperty("RpsTicket", "d=" + msToken);
+        xblProps.addProperty("RpsTicket", msToken); // legacy MBI_SSL token: no "d=" prefix
         xblReq.add("Properties", xblProps);
         xblReq.addProperty("RelyingParty", "http://auth.xboxlive.com");
         xblReq.addProperty("TokenType", "JWT");

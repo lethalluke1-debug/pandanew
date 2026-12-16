@@ -76,13 +76,11 @@ public class K65 extends Screen {
         if (st == K63.WAITING) {
             K18.a(g, px + 20, cy, panelW - 40, statusH, 10, cardFill, cardBorder);
             K18.a(g, "Finish sign-in in your browser", (float)(px + 36), (float)(cy + 22), 11.5f, title, K18.c);
-            K18.a(g, "If it didn't open, go to the link and enter this code:", (float)(px + 36), (float)(cy + 40), 9.5f, muted, K18.a);
-            K18.a(g, K63.userCode(), (float)(px + 36), (float)(cy + 66), 15.0f, K32.d(), K18.c);
-            K18.a(g, K63.verifyUri(), (float)(px + 150), (float)(cy + 68), 10.0f, subtle, K18.a);
-            this.btn(g, mouseX, mouseY, px + panelW - 20 - 110, cy + 14, 110, 24, "Open page", K32.c(), K18.a(acc, 0.5f), K32.d(),
-                    () -> { try { Util.getPlatform().openUri(K63.verifyUri()); } catch (Throwable ignored) {} });
-            this.btn(g, mouseX, mouseY, px + panelW - 20 - 110, cy + 44, 110, 24, "Copy code", 0xFF26262F, 0xFF3A3A44, 0xFFE0E0E8,
-                    () -> { try { Minecraft.getInstance().keyboardHandler.setClipboard(K63.userCode()); } catch (Throwable ignored) {} });
+            K18.a(g, "Sign in, copy that page's address bar, then click Paste.", (float)(px + 36), (float)(cy + 40), 9.5f, muted, K18.a);
+            this.btn(g, mouseX, mouseY, px + 36, cy + 56, 118, 26, "Open page", 0xFF26262F, 0xFF3A3A44, 0xFFE0E0E8,
+                    () -> { try { Util.getPlatform().openUri(K63.authorizeUrl()); } catch (Throwable ignored) {} });
+            this.btn(g, mouseX, mouseY, px + 160, cy + 56, 160, 26, "Paste & sign in", K32.c(), K18.a(acc, 0.5f), K32.d(),
+                    () -> { try { K63.submitPasted(Minecraft.getInstance().keyboardHandler.getClipboard()); } catch (Throwable ignored) {} });
             cy += statusH + 12;
         } else if (st == K63.WORKING) {
             K18.a(g, px + 20, cy, panelW - 40, statusH, 10, cardFill, cardBorder);

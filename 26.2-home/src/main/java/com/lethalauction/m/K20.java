@@ -1421,14 +1421,12 @@ extends Screen {
         if (st == K63.WAITING) {
             K18.a(g, 235, y, 778, 96, 12, cardFill, cardBorder);
             K18.a(g, "Finish sign-in in your browser", 253.0f, (float)(y + 26), 12.5f, -789515, K18.c);
-            K18.a(g, "Open the page below and type this code:", 253.0f, (float)(y + 46), 10.5f, -5001030, K18.a);
-            K18.a(g, K63.userCode(), 253.0f, (float)(y + 74), 16.0f, this.am, K18.c);
-            K18.a(g, K63.verifyUri(), 430.0f, (float)(y + 76), 11.0f, -7568235, K18.a);
-            this.a(g, 700, y + 32, 140, 26, "Open page", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
-                try { Util.getPlatform().openUri(K63.verifyUri()); } catch (Throwable ignored) {}
+            K18.a(g, "Sign in, copy that page's address bar, then click Paste & sign in.", 253.0f, (float)(y + 46), 10.5f, -5001030, K18.a);
+            this.a(g, 700, y + 58, 140, 26, "Open page", -15461606, -13356484, -789515, () -> {
+                try { Util.getPlatform().openUri(K63.authorizeUrl()); } catch (Throwable ignored) {}
             });
-            this.a(g, 850, y + 32, 140, 26, "Copy code", -15461606, -13356484, -789515, () -> {
-                try { Minecraft.getInstance().keyboardHandler.setClipboard(K63.userCode()); } catch (Throwable ignored) {}
+            this.a(g, 850, y + 58, 150, 26, "Paste & sign in", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+                try { K63.submitPasted(Minecraft.getInstance().keyboardHandler.getClipboard()); } catch (Throwable ignored) {}
             });
             y += 112;
         } else if (st == K63.WORKING) {
