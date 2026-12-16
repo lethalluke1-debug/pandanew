@@ -23,6 +23,7 @@
     "ScreenMixin",
     "TitleScreenMixin",
     "TabOverlayAccessor",
+    "MinecraftUserAccessor",
     "FontMixin"
   ],
   "injectors": {

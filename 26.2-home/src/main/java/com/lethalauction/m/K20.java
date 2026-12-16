@@ -690,7 +690,7 @@ extends Screen {
         int acc = this.ak;
         float mx = this.aU;
         float my = this.aV;
-        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky"};
+        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky", "Accounts"};
         float cx = 250.0f;
         int y = t + 56;
         for (int i = 0; i < names.length; ++i) {
@@ -1385,8 +1385,83 @@ extends Screen {
             case 3: return this.q(g, base);
             case 4: return this.h(g, base);
             case 5: return this.s(g, base);
+            case 6: return this.accountsBody(g, base);
             default: return this.settingsBody(g, base);
         }
+    }
+
+    private int accountsBody(GuiGraphicsExtractor g, int t) {
+        int head = K18.a(this.ak, -1, 0.05f);
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        int boxFill = this.a(this.a(-15790828, 0.04f));
+        int boxBorder = -14015437;
+        K18.b(g, K22.a(60237), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Accounts", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "Sign in with Microsoft and switch accounts without restarting the game.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+
+        int st = K63.addState();
+        int top = t + 69;
+        if (st == K63.WAITING || st == K63.WORKING) {
+            this.a(g, 896, top, 108, 26, "Cancel", this.a(-14020844), -8773072, -30059, K63::cancelAdd);
+        } else {
+            this.a(g, 896, top, 108, 26, "Add account", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, K63::beginAdd);
+        }
+
+        int y = t + 118;
+        if (st == K63.WAITING) {
+            K18.a(g, 235, y, 778, 96, 12, cardFill, cardBorder);
+            K18.a(g, "Finish sign-in in your browser", 253.0f, (float)(y + 26), 12.5f, -789515, K18.c);
+            K18.a(g, "Open the page below and type this code:", 253.0f, (float)(y + 46), 10.5f, -5001030, K18.a);
+            K18.a(g, K63.userCode(), 253.0f, (float)(y + 74), 16.0f, this.am, K18.c);
+            K18.a(g, K63.verifyUri(), 430.0f, (float)(y + 76), 11.0f, -7568235, K18.a);
+            this.a(g, 700, y + 32, 140, 26, "Open page", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+                try { Util.getPlatform().openUri(K63.verifyUri()); } catch (Throwable ignored) {}
+            });
+            this.a(g, 850, y + 32, 140, 26, "Copy code", -15461606, -13356484, -789515, () -> {
+                try { Minecraft.getInstance().keyboardHandler.setClipboard(K63.userCode()); } catch (Throwable ignored) {}
+            });
+            y += 112;
+        } else if (st == K63.WORKING) {
+            K18.a(g, 235, y, 778, 56, 12, cardFill, cardBorder);
+            K18.a(g, K63.addMsg().isEmpty() ? "Working..." : K63.addMsg(), 253.0f, (float)(y + 33), 11.5f, -789515, K18.a);
+            y += 72;
+        } else if (st == K63.DONE || st == K63.FAIL) {
+            K18.a(g, 235, y, 778, 56, 12, cardFill, cardBorder);
+            K18.a(g, K63.addMsg(), 253.0f, (float)(y + 33), 11.5f, st == K63.FAIL ? -30059 : -9583517, K18.a);
+            this.a(g, 896, y + 15, 100, 26, "OK", -15461606, -13356484, -789515, K63::clearAddResult);
+            y += 72;
+        }
+
+        List<K63.Acc> accs = K63.list();
+        if (accs.isEmpty() && st == K63.IDLE) {
+            K18.a(g, 235, y, 778, 120, 12, cardFill, cardBorder);
+            K18.b(g, "No accounts yet", 624.0f, (float)(y + 52), 13.0f, -789515, K18.c);
+            K18.b(g, "Click \"Add account\" to sign in with your Microsoft account.", 624.0f, (float)(y + 72), 10.5f, -7568235, K18.a);
+            y += 136;
+        } else {
+            for (K63.Acc a : accs) {
+                boolean cur = K63.isActive(a);
+                K18.a(g, 235, y, 778, 56, 10, boxFill, cur ? this.a(this.ak, 0.4f) : boxBorder);
+                K18.a(g, a.name(), 258.0f, (float)(y + 24), 12.5f, -789515, K18.c);
+                String id = a.uuid();
+                K18.a(g, id.length() >= 8 ? id.substring(0, 8) + "…" : id, 258.0f, (float)(y + 39), 9.5f, -7568235, K18.a);
+                final K63.Acc fa = a;
+                if (cur) {
+                    K18.a(g, 690, y + 15, 86, 26, 6, this.a(this.ak, 0.16f), this.a(this.ak, 0.45f));
+                    K18.b(g, "Active", 733.0f, (float)(y + 28), 11.0f, this.am, K18.c);
+                } else {
+                    this.a(g, 690, y + 15, 86, 26, "Switch", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> new Thread(() -> K63.switchTo(fa), "lethal-acc-switch").start());
+                }
+                this.a(g, 896, y + 15, 100, 26, "Remove", this.a(-14020844), -8773072, -30059, () -> K63.remove(fa));
+                y += 64;
+            }
+        }
+
+        K18.a(g, 235, y, 778, 56, 12, cardFill, cardBorder);
+        K18.a(g, "How it works", 253.0f, (float)(y + 22), 12.5f, -789515, K18.c);
+        K18.a(g, "Switching swaps your live session. It lasts until you close the game; your launcher account comes back on restart.", 253.0f, (float)(y + 39), 10.5f, -5001030, K18.a);
+        return y + 78;
     }
 
     private int settingsBody(GuiGraphicsExtractor g, int t) {
