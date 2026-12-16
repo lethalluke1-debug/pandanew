@@ -104,6 +104,74 @@ public final class K49 {
         return l;
     }
 
+    private static volatile boolean uploadBusy;
+
+    public static boolean uploading() {
+        return uploadBusy;
+    }
+
+    /**
+     * Uploads the currently-worn skin to the player's real Mojang account, so
+     * everyone sees it (not just this client). Runs on a background thread.
+     */
+    public static void uploadToAccount() {
+        if (uploadBusy) {
+            return;
+        }
+        C99 picked = K49.c();
+        if (picked == null) {
+            K49.a("Wear a skin first, then apply it to your account.", 4000L);
+            return;
+        }
+        Path file = a.resolve(picked.a());
+        boolean slim = picked.c();
+        uploadBusy = true;
+        K49.a("Uploading your skin to Mojang...", 60000L);
+        Thread t = new Thread(() -> {
+            try {
+                byte[] png = Files.readAllBytes(file);
+                String token = Minecraft.getInstance().getUser().getAccessToken();
+                if (token == null || token.isEmpty()) {
+                    K49.a("No session token - launch with a real account.", 6000L);
+                    return;
+                }
+                String boundary = "----LethalSkin" + System.nanoTime();
+                byte[] body = K49.a(boundary, slim ? "slim" : "classic", png);
+                HttpResponse<String> r = f.send(HttpRequest.newBuilder(URI.create("https://api.minecraftservices.com/minecraft/profile/skins"))
+                        .header("Authorization", "Bearer " + token)
+                        .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                        .timeout(Duration.ofSeconds(30L))
+                        .POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+                int sc = r.statusCode();
+                if (sc == 200 || sc == 204) {
+                    K49.a("Applied to your account! Rejoin the server so others see it.", 8000L);
+                } else if (sc == 401 || sc == 403) {
+                    K49.a("Session expired - re-login (Accounts) and try again.", 7000L);
+                } else if (sc == 429) {
+                    K49.a("Mojang is rate-limiting skin changes; wait a minute.", 7000L);
+                } else {
+                    K49.a("Upload failed (HTTP " + sc + ").", 7000L);
+                }
+            } catch (Throwable ex) {
+                K49.a("Upload failed: " + ex.getMessage(), 7000L);
+            } finally {
+                uploadBusy = false;
+            }
+        }, "lethal-skin-upload");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static byte[] a(String boundary, String variant, byte[] png) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        String pre = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n" + variant + "\r\n"
+                + "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n";
+        out.write(pre.getBytes(StandardCharsets.UTF_8));
+        out.write(png);
+        out.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return out.toByteArray();
+    }
+
     private static void a(String text, long ms) {
         m = text;
         n = System.currentTimeMillis() + ms;

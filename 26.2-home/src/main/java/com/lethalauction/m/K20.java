@@ -3071,7 +3071,7 @@ extends Screen {
         int head = K18.a(this.ak, -1, 0.05f);
         K18.b(g, K22.a(60237), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
         K18.a(g, "Skins", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "Changes your real Minecraft skin, so everyone sees it, even without the client.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        K18.a(g, "Wear a skin to preview it in your client, then Apply to account so everyone sees it.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         List<K49.C99> skins = K49.a();
         boolean hist = this.bu;
         this.a(g, 696, t + 69, 96, 26, "History", hist ? this.al : -15461606, hist ? K18.a(this.ak, -16777216, 0.15f) : -13356484, hist ? this.am : -789515, () -> {
@@ -3118,11 +3118,21 @@ extends Screen {
             this.c(g, x, y);
         }
         int iy = y + 196;
-        K18.a(g, 235, iy, 778, 66, 12, this.a(this.a(-15462119, 0.07f)), this.a(-14804444, 0.12f));
-        K18.a(g, "How it works", 253.0f, (float)(iy + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "Click a skin to wear it. You see it straight away; other players see it after you rejoin the server.", 253.0f, (float)(iy + 38), 10.5f, -5001030, K18.a);
-        K18.a(g, "Use 64x64 skin PNGs. Slim (Alex) arms are spotted by themselves. Normal skin puts your old one back.", 253.0f, (float)(iy + 53), 10.5f, -5001030, K18.a);
-        return iy + 78;
+        K18.a(g, 235, iy, 778, 92, 12, this.a(this.a(-15462119, 0.07f)), this.a(-14804444, 0.12f));
+        K18.a(g, "Show your skin to everyone", 253.0f, (float)(iy + 22), 12.5f, -789515, K18.c);
+        K18.a(g, "\"Wear\" only changes it in your client. Apply to your account to upload it to Mojang so", 253.0f, (float)(iy + 40), 10.5f, -5001030, K18.a);
+        K18.a(g, "all players see it (rejoin the server afterwards). Uses 64x64 PNGs; slim arms auto-detected.", 253.0f, (float)(iy + 55), 10.5f, -5001030, K18.a);
+        K49.C99 worn = K49.c();
+        if (K49.uploading()) {
+            K18.a(g, 835, iy + 31, 154, 30, 8, this.a(-15395813), -14474966);
+            K18.b(g, "Applying...", 912.0f, (float)iy + 46.5f, 12.0f, -10593178, K18.c);
+        } else if (worn == null) {
+            K18.a(g, 835, iy + 31, 154, 30, 8, this.a(-15395813), -14474966);
+            K18.b(g, "Apply to account", 912.0f, (float)iy + 46.5f, 11.5f, -10593178, K18.c);
+        } else {
+            this.a(g, 835, iy + 31, 154, 30, "Apply to account", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, K49::uploadToAccount);
+        }
+        return iy + 104;
     }
 
     private int n(GuiGraphicsExtractor g, int t) {
