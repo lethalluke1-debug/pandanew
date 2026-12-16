@@ -17,8 +17,8 @@
  */
 package com.lethalauction.mixin;
 
-import com.lethalauction.m.K20;
 import com.lethalauction.m.K33;
+import com.lethalauction.m.K65;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -44,7 +44,7 @@ extends Screen {
     private void lethal$accountsButton(CallbackInfo ci) {
         this.addRenderableWidget(Button.builder(Component.literal((String)"Accounts"), b -> {
             if (this.minecraft != null) {
-                this.minecraft.gui.setScreen((Screen)K20.accounts());
+                this.minecraft.gui.setScreen((Screen)new K65((Screen)(Object)this));
             }
         }).bounds(6, this.height - 26, 96, 20).build());
     }

@@ -1896,7 +1896,7 @@ extends Screen {
         return cy + ch + 16;
     }
 
-    private static void accHead(GuiGraphicsExtractor g, Identifier skin, int x, int y, int size) {
+    static void accHead(GuiGraphicsExtractor g, Identifier skin, int x, int y, int size) {
         g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 8.0f, 8.0f, size, size, 8, 8, 64, 64);
         g.blit(RenderPipelines.GUI_TEXTURED, skin, x, y, 40.0f, 8.0f, size, size, 8, 8, 64, 64);
     }

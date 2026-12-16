@@ -37,8 +37,9 @@ import net.minecraft.util.Util;
  * game session so you can jump between accounts without restarting.
  */
 public final class K63 {
-    // Public Minecraft-launcher MSA client id (consumer tenant, device-code).
-    private static final String CLIENT_ID = "00000000402b5328";
+    // Minecraft's own Azure AD app id (public client) - supports the v2.0
+    // device-code flow on the consumer tenant with the Xbox sign-in scope.
+    private static final String CLIENT_ID = "389b1b32-b5d5-43b2-bddc-84ce938d6737";
     private static final String DEVICE_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/devicecode";
     private static final String TOKEN_URL = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
     private static final String SCOPE = "XboxLive.signin offline_access";
@@ -187,7 +188,12 @@ public final class K63 {
             verifyUri = str(dev, "verification_uri");
             if (verifyUri.isEmpty()) verifyUri = "https://microsoft.com/link";
             int interval = dev.has("interval") ? dev.get("interval").getAsInt() : 5;
-            if (deviceCode.isEmpty() || userCode.isEmpty()) { fail("Microsoft did not return a code."); return; }
+            if (deviceCode.isEmpty() || userCode.isEmpty()) {
+                String e = str(dev, "error_description");
+                if (e.isEmpty()) e = str(dev, "error");
+                fail(e.isEmpty() ? "Microsoft did not return a code." : ("Microsoft: " + e));
+                return;
+            }
             addState = WAITING;
             // One-click: open the browser straight to the sign-in page. The
             // "complete" URL pre-fills the code so there is nothing to type.
