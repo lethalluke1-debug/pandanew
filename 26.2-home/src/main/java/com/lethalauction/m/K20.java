@@ -303,8 +303,7 @@ extends Screen {
         for (C82 p : C82.values()) {
             if (!p.name().equals(K9.ba)) continue;
             if (p == C82.CROSSHAIR) return C82.STATS;
-            if (p == C82.RECENT || p == C82.ROOM) return C82.AUCTION;
-            if (p == C82.SKIN) return C82.HOME;
+            if (p == C82.HOME || p == C82.SKIN || p == C82.FRIENDS) return C82.AUCTION;
             return p;
         }
         return C82.AUCTION;
@@ -641,69 +640,53 @@ extends Screen {
         K9.ba = tab.name();
     }
 
-    // Design B — "Left Sidebar": brand top-left, primary tabs stacked down the
-    // left column (text rows, rounded active pill), a player card and Settings
-    // pinned at the bottom, close button top-right. Modules live in Settings.
+    // Design C — "Full Module Sidebar": brand + version at the top, a MODULES
+    // header, every module stacked down the left column with its icon, the player
+    // card pinned at the bottom, close button top-right.
+    private static final C82[] SIDE = {
+        C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS,
+        C82.MUSIC, C82.STREAM, C82.STATS, C82.SCOREBOARD, C82.SKY, C82.ROOM, C82.SETTINGS
+    };
+
     private void a(GuiGraphicsExtractor g, float mx, float my) {
         int acc = this.ak;
         // ---- sidebar / body divider ----
         K18.a(g, 229, 16, 1, 486, this.a(0xFF24242E, 0.16f));
-        // ---- brand (top-left) ----
-        K18.a(g, LOGO, 26, 17, 30, 30, 128, 128, this.a(-1));
-        float titleX = 64.0f;
-        K18.a(g, "Lethal", titleX, 25.0f, 15.0f, 0xFFF0F0F5, K18.c);
-        float lw = K18.a("Lethal ", 15.0f, K18.c);
-        K18.a(g, "Client", titleX + lw, 25.0f, 15.0f, acc, K18.c);
-        int sc = K20.statusColor();
-        K18.a(g, titleX + 1.0f, 42.0f, 2.5f, sc);
-        K18.a(g, K20.statusLabel(), titleX + 9.0f, 41.5f, 9.0f, 0xFF8C8C9A, K18.a);
+        // ---- brand + version ----
+        K18.a(g, LOGO, 24, 16, 36, 36, 128, 128, this.a(-1));
+        K18.a(g, "LETHAL", 68.0f, 27.0f, 15.0f, 0xFFF0F0F5, K18.c);
+        float lw = K18.a("LETHAL", 15.0f, K18.c);
+        K18.a(g, "*", 70.0f + lw, 22.0f, 9.0f, acc, K18.c);
+        K18.a(g, K20.versionLabel(), 68.0f, 44.0f, 9.0f, 0xFF8C8C9A, K18.a);
         // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
-        // ---- primary tabs, stacked down the left column ----
-        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS};
-        int ty = 94;
-        for (C82 tab : tabs) {
-            this.sideRow(g, tab, tab.label, ty, mx, my);
-            ty += 32;
+        // ---- MODULES header ----
+        K18.a(g, "MODULES", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
+        // ---- module rows ----
+        int ty = 90;
+        for (C82 tab : SIDE) {
+            this.navRow(g, tab.label, tab.icon, tab.iconFont, -1, ty, tab, mx, my);
+            ty += 28;
         }
-        // ---- settings + player card pinned at the bottom ----
-        this.sideRow(g, C82.SETTINGS, C82.SETTINGS.label, 448, mx, my);
-        this.playerCard(g, 468);
+        // ---- player card pinned at the bottom ----
+        this.playerCard(g, 462);
     }
 
-    // One text row in the left sidebar: rounded active pill + accent bar, no icon
-    // glyphs (keeps the column clean with no stray squares).
-    private void sideRow(GuiGraphicsExtractor g, C82 tab, String label, int cy, float mx, float my) {
-        int acc = this.ak;
-        boolean active = this.O == tab;
-        boolean hover = mx >= 20.0f && mx < 216.0f && my >= (float)(cy - 14) && my < (float)(cy + 14);
-        if (active) {
-            K18.a(g, 20, cy - 14, 196, 28, 8, K18.a(acc, 0.15f));
-            K18.a(g, 20, cy - 8, 3, 16, 1, acc);
-        } else if (hover) {
-            K18.a(g, 20, cy - 14, 196, 28, 8, 0x0DFFFFFF);
+    private static String versionLabel() {
+        try {
+            String v = net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").orElseThrow().getMetadata().getVersion().getFriendlyString();
+            int dash = v.indexOf(45);
+            return "v" + (dash > 0 ? v.substring(0, dash) : v);
+        } catch (Throwable t) {
+            return "";
         }
-        int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFFAFAFBC);
-        int ic = active ? acc : (hover ? 0xFFB7B7C6 : 0xFF8C8C9A);
-        K18.b(g, new String(Character.toChars(tab.icon)), 40.0f, (float)cy, 15.0f, ic, tab.iconFont);
-        K18.a(g, label, 62.0f, (float)cy, 13.0f, tc, active ? K18.c : K18.b);
-        final C82 ft = tab;
-        this.a(20, cy - 14, 196, 28, () -> {
-            if (this.O != ft) {
-                this.Y = System.currentTimeMillis();
-            }
-            this.O = ft;
-            N = ft;
-            K9.ba = ft.name();
-        });
     }
 
-    // Current-player card at the foot of the sidebar: no boxed background, just a
-    // thin separator, the player's face, name with a rank badge, rank, online dot.
+    // Current-player card at the foot of the sidebar: rounded card, player face,
+    // name with a rank badge, rank, online dot.
     private void playerCard(GuiGraphicsExtractor g, int y) {
-        K18.a(g, 24, y, 188, 1, this.a(0xFF2A2A38, 0.45f));
-        int cy = y + 23;
-        K18.a(g, 24, cy - 13, 26, 26, 7, this.a(0xFF000000, 0.22f));
+        K18.a(g, 18, y, 194, 40, 10, this.a(0xFF1C1A22, 0.55f), this.a(0xFF2E2E3C, 0.5f));
+        int cy = y + 20;
         try {
             PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 27, cy - 10, 20);
         } catch (Exception ignored) {}
@@ -713,7 +696,7 @@ extends Screen {
         float nw = K18.a(name, 12.0f, K18.c);
         K18.a(g, K14.b(rank), 58.0f + nw + 6.0f, (float)(cy - 6), 13.0f, -1, K14.c());
         K18.a(g, K14.a(rank), 58.0f, (float)(cy + 7), 9.5f, 0xFF9A9AA8, K18.a);
-        K18.a(g, 204.0f, (float)cy, 3.0f, 0xFF3FD17A);
+        K18.a(g, 200.0f, (float)cy, 3.0f, 0xFF3FD17A);
     }
 
     // Section chip-bar shown at the top of the Settings tab; swaps between the
