@@ -40,15 +40,6 @@ extends Screen {
         super(null);
     }
 
-    @Inject(method={"init"}, at={@At(value="TAIL")})
-    private void lethal$accountsButton(CallbackInfo ci) {
-        this.addRenderableWidget(Button.builder(Component.literal((String)"Accounts"), b -> {
-            if (this.minecraft != null) {
-                this.minecraft.gui.setScreen((Screen)new K65((Screen)(Object)this));
-            }
-        }).bounds(6, this.height - 26, 96, 20).build());
-    }
-
     @Inject(method={"extractRenderState"}, at={@At(value="INVOKE", target="Lnet/minecraft/client/gui/screens/TitleScreen;extractPanorama(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V", shift=At.Shift.AFTER)})
     private void lethal$background(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         if (K33.a()) {

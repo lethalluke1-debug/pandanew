@@ -303,6 +303,7 @@ extends Screen {
             if (!p.name().equals(K9.ba)) continue;
             if (p == C82.CROSSHAIR) return C82.STATS;
             if (p == C82.RECENT || p == C82.ROOM) return C82.AUCTION;
+            if (p == C82.SKIN) return C82.HOME;
             return p;
         }
         return C82.AUCTION;
@@ -338,8 +339,8 @@ extends Screen {
     }
 
     private void e() {
-        this.V = Math.min((float)this.width * 0.475f / 803.0f, (float)this.height * 0.94f / 518.0f);
-        this.W = (float)this.width / 2.0f - this.V * 625.5f;
+        this.V = Math.min((float)this.width * 0.60f / 1011.0f, (float)this.height * 0.94f / 518.0f);
+        this.W = (float)this.width / 2.0f - this.V * 521.5f;
         this.X = ((float)this.height - 518.0f * this.V) / 2.0f;
     }
 
@@ -407,7 +408,7 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, 224, 7, 803, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
+        K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
         K18.a(g, 232, 54, 795, 455, 14, this.a(0xB2141218, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
@@ -631,70 +632,33 @@ extends Screen {
         K9.ba = tab.name();
     }
 
-    // Design A — "Top Rail + Underline": brand left, primary text tabs with a
-    // sliding underline-glow active indicator, Settings pinned on the right, and a
-    // close button. Secondary modules live as sections inside the Settings tab.
+    // Design B — "Left Sidebar": brand top-left, primary tabs stacked down the
+    // left column with an icon + label and an active pill/accent, Settings pinned
+    // at the bottom, close button top-right. Modules live as sections in Settings.
     private void a(GuiGraphicsExtractor g, float mx, float my) {
         int acc = this.ak;
+        // ---- sidebar / body divider ----
+        K18.a(g, 229, 16, 1, 486, this.a(0xFF24242E, 0.16f));
         // ---- brand (top-left) ----
-        K18.a(g, LOGO, 236, 15, 26, 26, 128, 128, this.a(-1));
-        float titleX = 270.0f;
-        K18.a(g, "Lethal", titleX, 23.0f, 12.5f, 0xFFF0F0F5, K18.c);
-        float lw = K18.a("Lethal ", 12.5f, K18.c);
-        K18.a(g, "Client", titleX + lw, 23.0f, 12.5f, acc, K18.c);
-        float brandRight = titleX + lw + K18.a("Client", 12.5f, K18.c) + 6.0f;
+        K18.a(g, LOGO, 28, 20, 24, 24, 128, 128, this.a(-1));
+        float titleX = 60.0f;
+        K18.a(g, "Lethal", titleX, 25.0f, 12.0f, 0xFFF0F0F5, K18.c);
+        float lw = K18.a("Lethal ", 12.0f, K18.c);
+        K18.a(g, "Client", titleX + lw, 25.0f, 12.0f, acc, K18.c);
         int sc = K20.statusColor();
-        K18.a(g, titleX, 36.0f, 2.5f, sc);
-        K18.a(g, K20.statusLabel(), titleX + 8.0f, 35.5f, 8.5f, 0xFF8C8C9A, K18.a);
-        // ---- close ----
+        K18.a(g, titleX + 1.0f, 41.0f, 2.5f, sc);
+        K18.a(g, K20.statusLabel(), titleX + 9.0f, 40.5f, 8.5f, 0xFF8C8C9A, K18.a);
+        // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
-        float pad = 13.0f;
-        float tsize = 11.5f;
-        float targetUX = -1.0f, targetUW = 0.0f;
-        // ---- Settings pinned on the right (left of close) ----
-        {
-            float swd = K18.a(C82.SETTINGS.label, tsize, K18.c) + pad * 2.0f;
-            float scx = 994.0f - swd;
-            boolean active = this.O == C82.SETTINGS;
-            boolean hover = mx >= scx && mx < scx + swd && my >= 12.0f && my < 42.0f;
-            float tx = scx + swd / 2.0f;
-            if (hover && !active) {
-                K18.a(g, Math.round(scx + 2.0f), 13, Math.round(swd - 4.0f), 26, 7, 0x0DFFFFFF);
-            }
-            K18.b(g, C82.SETTINGS.label, tx, 27.0f, tsize, active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9A9AA8), active ? K18.c : K18.b);
-            if (active) { targetUX = tx; targetUW = K18.a(C82.SETTINGS.label, tsize, K18.c); }
-            this.a(Math.round(scx), 12, Math.round(swd), 30, () -> this.switchTab(C82.SETTINGS));
+        // ---- primary tabs, stacked down the left column ----
+        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS};
+        int ty = 96;
+        for (C82 tab : tabs) {
+            this.navRow(g, tab.label, tab.icon, tab.iconFont, -1, ty, tab, mx, my);
+            ty += 30;
         }
-        // ---- primary tabs, left-aligned next to the brand ----
-        C82[] tabs = {C82.HOME, C82.AUCTION, C82.TRANSACTIONS, C82.THEME, C82.CAPE, C82.COSMETICS, C82.SKIN};
-        float cx = brandRight + 10.0f;
-        for (int i = 0; i < tabs.length; ++i) {
-            C82 tab = tabs[i];
-            float cw = K18.a(tab.label, tsize, K18.c) + pad * 2.0f;
-            boolean active = this.O == tab;
-            boolean hover = mx >= cx && mx < cx + cw && my >= 12.0f && my < 42.0f;
-            float tx = cx + cw / 2.0f;
-            if (hover && !active) {
-                K18.a(g, Math.round(cx + 2.0f), 13, Math.round(cw - 4.0f), 26, 7, 0x0DFFFFFF);
-            }
-            int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9A9AA8);
-            K18.b(g, tab.label, tx, 27.0f, tsize, tc, active ? K18.c : K18.b);
-            if (active) { targetUX = tx; targetUW = K18.a(tab.label, tsize, K18.c); }
-            final C82 ft = tab;
-            this.a(Math.round(cx), 12, Math.round(cw), 30, () -> this.switchTab(ft));
-            cx += cw;
-        }
-        // ---- sliding underline-glow ----
-        if (targetUX >= 0.0f) {
-            if (this.railUnderX < 0.0f) { this.railUnderX = targetUX; this.railUnderW = targetUW; }
-            this.railUnderX += (targetUX - this.railUnderX) * 0.35f;
-            this.railUnderW += (targetUW - this.railUnderW) * 0.35f;
-            float ux = this.railUnderX - this.railUnderW / 2.0f;
-            K18.a(g, Math.round(ux) - 3, 44, Math.round(this.railUnderW) + 6, 3, 1, K18.a(acc, 0.22f));
-            K18.a(g, Math.round(ux), 45, Math.round(this.railUnderW), 2, 1, acc);
-        }
-        // ---- rail bottom divider ----
-        K18.a(g, 232, 48, 795, 1, this.a(0xFF24242E, 0.12f));
+        // ---- settings pinned near the bottom of the column ----
+        this.navRow(g, C82.SETTINGS.label, C82.SETTINGS.icon, C82.SETTINGS.iconFont, -1, 488, C82.SETTINGS, mx, my);
     }
 
     // Section chip-bar shown at the top of the Settings tab; swaps between the
@@ -703,7 +667,7 @@ extends Screen {
         int acc = this.ak;
         float mx = this.aU;
         float my = this.aV;
-        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky", "Accounts", "Giveaway"};
+        String[] names = {"General", "Music", "Stream", "Utilities", "Scoreboard", "Sky", "Giveaway"};
         float cx = 250.0f;
         int y = t + 56;
         for (int i = 0; i < names.length; ++i) {
@@ -1398,8 +1362,7 @@ extends Screen {
             case 3: return this.q(g, base);
             case 4: return this.h(g, base);
             case 5: return this.s(g, base);
-            case 6: return this.accountsBody(g, base);
-            case 7: return this.giveawayBody(g, base);
+            case 6: return this.giveawayBody(g, base);
             default: return this.settingsBody(g, base);
         }
     }
