@@ -157,6 +157,7 @@ extends Screen {
     private float W;
     private float X;
     private long Y = System.currentTimeMillis();
+    private final long openAt = System.currentTimeMillis();
     private static final float Z = 320.0f;
     private int aa;
     private int ab = 0;
@@ -408,6 +409,14 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
+        // ---- open animation: the whole panel fades in and pops up to full size ----
+        float op = Math.min(1.0f, (float)(System.currentTimeMillis() - this.openAt) / 230.0f);
+        op = 1.0f - (float)Math.pow(1.0f - op, 3.0);
+        float pop = 0.94f + 0.06f * op;
+        p.translate(521.5f, 262.0f);
+        p.scale(pop);
+        p.translate(-521.5f, -262.0f);
+        K18.h = op;
         K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
         K18.a(g, 232, 54, 795, 455, 14, this.a(0xB2141218, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
@@ -415,7 +424,7 @@ extends Screen {
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
         int revealBottom = 54 + Math.round(454.0f * ease);
         g.enableScissor(232, 54, 1027, Math.max(55, revealBottom));
-        K18.h = 0.35f + 0.65f * ease;
+        K18.h = op * (0.35f + 0.65f * ease);
         this.U = true;
         int top = Math.round(-this.Q[pi] - (1.0f - ease) * 12.0f);
         int contentBottom = switch (this.O.ordinal()) {
@@ -675,7 +684,9 @@ extends Screen {
             K18.a(g, 20, cy - 14, 196, 28, 8, 0x0DFFFFFF);
         }
         int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFFAFAFBC);
-        K18.a(g, label, 38.0f, (float)cy, 13.5f, tc, active ? K18.c : K18.b);
+        int ic = active ? acc : (hover ? 0xFFB7B7C6 : 0xFF8C8C9A);
+        K18.b(g, new String(Character.toChars(tab.icon)), 40.0f, (float)cy, 15.0f, ic, tab.iconFont);
+        K18.a(g, label, 62.0f, (float)cy, 13.0f, tc, active ? K18.c : K18.b);
         final C82 ft = tab;
         this.a(20, cy - 14, 196, 28, () -> {
             if (this.O != ft) {
@@ -687,15 +698,22 @@ extends Screen {
         });
     }
 
-    // Current-player card at the foot of the sidebar: face, name, rank, online dot.
+    // Current-player card at the foot of the sidebar: no boxed background, just a
+    // thin separator, the player's face, name with a rank badge, rank, online dot.
     private void playerCard(GuiGraphicsExtractor g, int y) {
-        K18.a(g, 20, y, 196, 40, 10, this.a(0xFF1C1A22, 0.6f), this.a(0xFF2A2A38, 0.5f));
+        K18.a(g, 24, y, 188, 1, this.a(0xFF2A2A38, 0.45f));
+        int cy = y + 23;
+        K18.a(g, 24, cy - 13, 26, 26, 7, this.a(0xFF000000, 0.22f));
         try {
-            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 30, y + 10, 20);
+            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 27, cy - 10, 20);
         } catch (Exception ignored) {}
-        K18.a(g, K20.g(), 60.0f, (float)(y + 15), 12.0f, 0xFFF0F0F5, K18.c);
-        K18.a(g, K14.a(K37.h()), 60.0f, (float)(y + 28), 9.5f, 0xFF8C8C9A, K18.a);
-        K18.a(g, 202.0f, (float)(y + 20), 3.0f, 0xFF3FD17A);
+        String name = K20.g();
+        int rank = K37.h();
+        K18.a(g, name, 58.0f, (float)(cy - 6), 12.0f, 0xFFF0F0F5, K18.c);
+        float nw = K18.a(name, 12.0f, K18.c);
+        K18.a(g, K14.b(rank), 58.0f + nw + 6.0f, (float)(cy - 6), 13.0f, -1, K14.c());
+        K18.a(g, K14.a(rank), 58.0f, (float)(cy + 7), 9.5f, 0xFF9A9AA8, K18.a);
+        K18.a(g, 204.0f, (float)cy, 3.0f, 0xFF3FD17A);
     }
 
     // Section chip-bar shown at the top of the Settings tab; swaps between the
