@@ -339,7 +339,7 @@ extends Screen {
     }
 
     private void e() {
-        this.V = Math.min((float)this.width * 0.475f / 1011.0f, (float)this.height * 0.94f / 518.0f);
+        this.V = Math.min((float)this.width * 0.475f / 803.0f, (float)this.height * 0.94f / 518.0f);
         this.W = (float)this.width / 2.0f - this.V * 521.5f;
         this.X = ((float)this.height - 518.0f * this.V) / 2.0f;
     }
