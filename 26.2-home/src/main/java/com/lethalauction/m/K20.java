@@ -656,7 +656,7 @@ extends Screen {
         K18.a(g, LOGO, 24, 16, 36, 36, 128, 128, this.a(-1));
         K18.a(g, "LETHAL", 68.0f, 27.0f, 15.0f, 0xFFF0F0F5, K18.c);
         float lw = K18.a("LETHAL", 15.0f, K18.c);
-        K18.a(g, "*", 70.0f + lw, 22.0f, 9.0f, acc, K18.c);
+        K18.a(g, "*", 72.0f + lw, 24.0f, 8.0f, acc, K18.c);
         K18.a(g, K20.versionLabel(), 68.0f, 44.0f, 9.0f, 0xFF8C8C9A, K18.a);
         // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
@@ -685,18 +685,19 @@ extends Screen {
     // Current-player card at the foot of the sidebar: rounded card, player face,
     // name with a rank badge, rank, online dot.
     private void playerCard(GuiGraphicsExtractor g, int y) {
-        K18.a(g, 18, y, 194, 40, 10, this.a(0xFF1C1A22, 0.55f), this.a(0xFF2E2E3C, 0.5f));
+        K18.a(g, 18, y, 194, 40, 10, this.a(0xF01A1920), this.a(0x332E2E3C));
         int cy = y + 20;
+        K18.a(g, 26, cy - 11, 22, 22, 6, this.a(0xFF000000));
         try {
-            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 27, cy - 10, 20);
+            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 28, cy - 9, 18);
         } catch (Exception ignored) {}
         String name = K20.g();
         int rank = K37.h();
         K18.a(g, name, 58.0f, (float)(cy - 6), 12.0f, 0xFFF0F0F5, K18.c);
         float nw = K18.a(name, 12.0f, K18.c);
-        K18.a(g, K14.b(rank), 58.0f + nw + 6.0f, (float)(cy - 6), 13.0f, -1, K14.c());
-        K18.a(g, K14.a(rank), 58.0f, (float)(cy + 7), 9.5f, 0xFF9A9AA8, K18.a);
-        K18.a(g, 200.0f, (float)cy, 3.0f, 0xFF3FD17A);
+        K18.a(g, K14.b(rank), 58.0f + nw + 7.0f, (float)(cy - 6), 12.0f, -1, K14.c());
+        K18.a(g, K14.a(rank), 58.0f, (float)(cy + 8), 9.5f, 0xFF9A9AA8, K18.a);
+        K18.a(g, 199.0f, (float)cy, 3.5f, 0xFF3FD17A);
     }
 
     // Section chip-bar shown at the top of the Settings tab; swaps between the
