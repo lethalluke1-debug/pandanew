@@ -653,11 +653,14 @@ extends Screen {
         // ---- sidebar / body divider ----
         K18.a(g, 229, 16, 1, 486, this.a(0xFF24242E, 0.16f));
         // ---- brand + version ----
-        K18.a(g, LOGO, 24, 16, 36, 36, 128, 128, this.a(-1));
-        K18.a(g, "LETHAL", 68.0f, 27.0f, 15.0f, 0xFFF0F0F5, K18.c);
-        float lw = K18.a("LETHAL", 15.0f, K18.c);
-        K18.a(g, "*", 72.0f + lw, 24.0f, 8.0f, acc, K18.c);
-        K18.a(g, K20.versionLabel(), 68.0f, 44.0f, 9.0f, 0xFF8C8C9A, K18.a);
+        K18.a(g, LOGO, 24, 16, 34, 34, 128, 128, this.a(-1));
+        float titleX = 66.0f;
+        K18.a(g, "Lethal", titleX, 26.0f, 14.5f, 0xFFF0F0F5, K18.c);
+        float lw = K18.a("Lethal ", 14.5f, K18.c);
+        K18.a(g, "Client", titleX + lw, 26.0f, 14.5f, acc, K18.c);
+        int sc = K20.statusColor();
+        K18.a(g, titleX + 1.0f, 43.0f, 2.5f, sc);
+        K18.a(g, K20.statusLabel(), titleX + 9.0f, 42.5f, 9.0f, 0xFF8C8C9A, K18.a);
         // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
         // ---- MODULES header ----
@@ -685,19 +688,21 @@ extends Screen {
     // Current-player card at the foot of the sidebar: rounded card, player face,
     // name with a rank badge, rank, online dot.
     private void playerCard(GuiGraphicsExtractor g, int y) {
-        K18.a(g, 18, y, 194, 40, 10, this.a(0xF01A1920), this.a(0x332E2E3C));
-        int cy = y + 20;
-        K18.a(g, 26, cy - 11, 22, 22, 6, this.a(0xFF000000));
+        int cardX = 22, cardW = 201, h = 42;
+        K18.a(g, cardX, y, cardW, h, 10, this.a(0xF01A1920), this.a(0x332E2E3C));
+        int cy = y + h / 2;
+        K18.a(g, cardX + 8, cy - 11, 22, 22, 6, this.a(0xFF000000));
         try {
-            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), 28, cy - 9, 18);
+            PlayerFaceExtractor.extractRenderState(g, (PlayerSkin)this.h(), cardX + 10, cy - 9, 18);
         } catch (Exception ignored) {}
         String name = K20.g();
         int rank = K37.h();
-        K18.a(g, name, 58.0f, (float)(cy - 6), 12.0f, 0xFFF0F0F5, K18.c);
+        float tx = (float)(cardX + 40);
+        K18.a(g, name, tx, (float)(cy - 6), 12.0f, 0xFFF0F0F5, K18.c);
         float nw = K18.a(name, 12.0f, K18.c);
-        K18.a(g, K14.b(rank), 58.0f + nw + 7.0f, (float)(cy - 6), 12.0f, -1, K14.c());
-        K18.a(g, K14.a(rank), 58.0f, (float)(cy + 8), 9.5f, 0xFF9A9AA8, K18.a);
-        K18.a(g, 199.0f, (float)cy, 3.5f, 0xFF3FD17A);
+        K18.a(g, K14.b(rank), tx + nw + 7.0f, (float)(cy - 6), 12.0f, -1, K14.c());
+        K18.a(g, K14.a(rank), tx, (float)(cy + 6), 9.5f, 0xFF9A9AA8, K18.a);
+        K18.a(g, (float)(cardX + cardW - 14), (float)cy, 3.5f, 0xFF3FD17A);
     }
 
     // Section chip-bar shown at the top of the Settings tab; swaps between the
