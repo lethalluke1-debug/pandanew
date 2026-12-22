@@ -150,7 +150,6 @@ extends Screen {
     private final float[] P = new float[C82.values().length];
     private final float[] Q = new float[C82.values().length];
     private final float[] R = new float[C82.values().length];
-    private final float[] tabP = new float[C82.values().length];
     private final List<C81> S = new ArrayList<C81>();
     private KeyMapping T;
     private boolean U;
@@ -417,8 +416,8 @@ extends Screen {
         p.scale(pop);
         p.translate(-521.5f, -262.0f);
         K18.h = op;
-        K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC80A101C, 0.07f), this.a(0xE0111A2B, 0.12f));
-        K18.a(g, 232, 54, 795, 455, 14, this.a(0xB20A101C, 0.08f));
+        K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
+        K18.a(g, 232, 54, 795, 455, 14, this.a(0xB2141218, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
@@ -664,107 +663,90 @@ extends Screen {
         K18.a(g, K20.statusLabel(), titleX + 9.0f, 42.5f, 9.0f, 0xFF8C8C9A, K18.a);
         // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
-        // ---- SECTIONS label in the left column ----
-        K18.a(g, "SECTIONS", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
-        // ---- active tab name shown in the left column ----
-        K18.a(g, this.O.label, 24.0f, 92.0f, 15.0f, 0xFFF0F0F5, K18.c);
-        K18.a(g, 24, 104, 185, 1, this.a(0xFF2A2A36, 0.12f));
-        // ---- folder tabs across the top ----
-        this.topTabs(g, mx, my);
+        // ---- bookmarks on/off toggle (top-right of the sidebar) ----
+        boolean bmHov = mx >= 196.0f && mx < 216.0f && my >= 20.0f && my < 40.0f;
+        K18.a(g, 197, 22, 16, 16, 5,
+            K9.bookmarksShown ? this.a(acc, 0.85f) : (bmHov ? 0x22FFFFFF : 0x14FFFFFF),
+            K9.bookmarksShown ? this.a(acc, 0.9f) : 0x22FFFFFF);
+        K18.a(g, 203, 25, 4, 7, 1, K9.bookmarksShown ? 0xFF0A101C : 0x55FFFFFF);
+        this.a(196, 20, 20, 20, () -> {
+            K9.bookmarksShown = !K9.bookmarksShown;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        // ---- bookmarks row + modules header ----
+        java.util.List<C82> bms = K20.bookmarkedTabs();
+        boolean showBm = K9.bookmarksShown && !bms.isEmpty();
+        int ty;
+        if (showBm) {
+            K18.a(g, "BOOKMARKS", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
+            float bxr = 24.0f;
+            int shown = 0;
+            for (C82 m : bms) {
+                if (shown >= 6) break;
+                boolean on = this.O == m;
+                boolean hv = mx >= bxr && mx < bxr + 28.0f && my >= 80.0f && my < 104.0f;
+                K18.a(g, Math.round(bxr), 80, 28, 24, 6,
+                    on ? this.a(acc, 0.18f) : (hv ? 0x16FFFFFF : 0x0CFFFFFF),
+                    on ? this.a(acc, 0.4f) : 0x14FFFFFF);
+                K18.b(g, new String(Character.toChars(m.icon)), bxr + 14.0f, 92.0f, 13.0f, on ? acc : 0xFFAFAFBC, m.iconFont);
+                final C82 fm = m;
+                this.a(Math.round(bxr), 80, 28, 24, () -> {
+                    if (this.O != fm) this.Y = System.currentTimeMillis();
+                    this.O = fm;
+                    N = fm;
+                    K9.ba = fm.name();
+                });
+                bxr += 30.0f;
+                ++shown;
+            }
+            K18.a(g, 24, 114, 185, 1, this.a(0xFF24242E, 0.14f));
+            K18.a(g, "MODULES", 24.0f, 128.0f, 8.5f, 0xFF6F6F7D, K18.c);
+            ty = 148;
+        } else {
+            K18.a(g, "MODULES", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
+            ty = 90;
+        }
+        // ---- module rows (each with a bookmark star) ----
+        int step = showBm ? 25 : 28;
+        for (C82 tab : SIDE) {
+            this.navRow(g, tab.label, tab.icon, tab.iconFont, -1, ty, tab, mx, my);
+            ty += step;
+        }
         // ---- player card pinned at the bottom ----
         this.playerCard(g, 462);
     }
 
-    // Category folder tabs (press-down animation) with a module sub-tab row
-    // directly below. Pick a category up top, then select a tab from the row
-    // that drops out of it. (Design #99 — midnight / emerald, soft corners.)
-    private static final String[] CAT_NAME = {"Gambling", "Ratings", "Chillin", "Settings"};
-    private static final C82[][] CAT_MODS = {
-        {C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.ROOM},
-        {C82.SCOREBOARD, C82.STATS, C82.STREAM},
-        {C82.MUSIC, C82.CAPE, C82.COSMETICS, C82.THEME, C82.SKY},
-        {C82.SETTINGS}
-    };
-
-    private void topTabs(GuiGraphicsExtractor g, float mx, float my) {
-        int acc = this.ak;
-        int activeCat = -1;
-        for (int c = 0; c < CAT_MODS.length; ++c) {
-            for (C82 m : CAT_MODS[c]) if (this.O == m) activeCat = c;
-        }
-        // ---------- Row 1: category folder tabs ----------
-        float x0 = 236.0f, x1 = 998.0f, gap = 5.0f;
-        int nc = CAT_NAME.length;
-        float cw = (x1 - x0 - gap * (float)(nc - 1)) / (float)nc;
-        float topUp = 8.0f, drop = 6.0f, rowBot = 36.0f;
-        for (int c = 0; c < nc; ++c) {
-            boolean active = c == activeCat;
-            float target = active ? 1.0f : 0.0f;
-            this.tabP[c] += (target - this.tabP[c]) * 0.35f;
-            if (Math.abs(target - this.tabP[c]) < 0.01f) this.tabP[c] = target;
-            float press = this.tabP[c];
-            float tx = x0 + (float)c * (cw + gap);
-            boolean hover = mx >= tx && mx < tx + cw && my >= topUp && my < rowBot;
-            float ty = topUp + press * drop;
-            float th = rowBot + 6.0f - ty;      // extend down into the sub-tab band
-            int fill = active ? this.a(acc, 0.18f) : (hover ? 0x18FFFFFF : this.a(0xFF141C2B, 0.06f));
-            int border = active ? this.a(acc, 0.45f) : this.a(0xFF2A3042, 0.12f);
-            K18.a(g, Math.round(tx), Math.round(ty), Math.round(cw), Math.round(th), 10, fill, border);
-            float ccx = tx + cw / 2.0f;
-            if (active) {
-                K18.a(g, Math.round(ccx - cw * 0.22f), Math.round(ty) + 3, Math.round(cw * 0.44f), 2, 1, acc);
+    // ----- bookmarks: a user-chosen set of quick-access tabs -----
+    private static java.util.List<C82> bookmarkedTabs() {
+        java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
+        for (String s : K9.bookmarks.split(",")) {
+            String t = s.trim();
+            if (t.isEmpty()) continue;
+            for (C82 m : SIDE) {
+                if (m.name().equals(t) && !out.contains(m)) { out.add(m); break; }
             }
-            int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9AA0B0);
-            K18.b(g, CAT_NAME[c], ccx, ty + 15.0f, 11.0f, tc, active ? K18.c : K18.b);
-            final int fc = c;
-            this.a(Math.round(tx), Math.round(topUp), Math.round(cw), Math.round(rowBot - topUp), () -> {
-                C82 first = CAT_MODS[fc][0];
-                if (this.O != first) {
-                    this.Y = System.currentTimeMillis();
-                }
-                this.O = first;
-                N = first;
-                K9.ba = first.name();
-            });
         }
-        // ---------- Row 2: module sub-tabs for the active category ----------
-        if (activeCat < 0) activeCat = 0;
-        float my0 = 39.0f, chH = 14.0f;
-        float cx = 236.0f;
-        for (C82 m : CAT_MODS[activeCat]) {
-            String s = K20.shortLabel(m.label);
-            float lw = K18.a(s, 8.5f, K18.c);
-            float chw = lw + 30.0f;
-            boolean on = this.O == m;
-            boolean hov = mx >= cx && mx < cx + chw && my >= my0 && my < my0 + chH;
-            K18.a(g, Math.round(cx), Math.round(my0), Math.round(chw), Math.round(chH), 7,
-                on ? this.a(acc, 0.16f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF),
-                on ? this.a(acc, 0.4f) : 0x12FFFFFF);
-            float mcy = my0 + chH / 2.0f;
-            K18.b(g, new String(Character.toChars(m.icon)), cx + 12.0f, mcy, 9.5f, on ? acc : 0xFF9AA0B0, m.iconFont);
-            K18.a(g, s, cx + 22.0f, mcy, 8.5f, on ? 0xFFF5F5FA : 0xFFAFAFBC, on ? K18.c : K18.b);
-            final C82 fm = m;
-            this.a(Math.round(cx), Math.round(my0), Math.round(chw), Math.round(chH), () -> {
-                if (this.O != fm) {
-                    this.Y = System.currentTimeMillis();
-                }
-                this.O = fm;
-                N = fm;
-                K9.ba = fm.name();
-            });
-            cx += chw + 6.0f;
-        }
+        return out;
     }
 
-    private static String shortLabel(String label) {
-        switch (label) {
-            case "Recent Auctions": return "Recent";
-            case "Transactions": return "Trades";
-            case "Mini Locker": return "Locker";
-            case "Scoreboard": return "Score";
-            case "Utilities": return "Utils";
-            default: return label;
+    private static boolean isBookmarked(C82 tab) {
+        for (String s : K9.bookmarks.split(",")) if (s.trim().equals(tab.name())) return true;
+        return false;
+    }
+
+    private void toggleBookmark(C82 tab) {
+        java.util.List<C82> list = K20.bookmarkedTabs();
+        if (list.contains(tab)) list.remove(tab);
+        else list.add(tab);
+        StringBuilder sb = new StringBuilder();
+        for (C82 m : list) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(m.name());
         }
+        K9.bookmarks = sb.toString();
+        K9.b();
+        LethalAuctionClient.playClick();
     }
 
     private static String versionLabel() {
@@ -965,6 +947,18 @@ extends Screen {
             K18.b(g, bs, 200.0f - (float)bw / 2.0f, (float)ty, 9.0f, 0xFFB7B7C6, K18.b);
         }
         if (tab != null) {
+            // bookmark star on the right (its hitbox is registered first so a
+            // click here toggles the bookmark instead of switching tabs)
+            boolean bm = K20.isBookmarked(tab);
+            boolean starHov = mx >= 192.0f && mx < 212.0f && my >= (float)(ty - 9) && my < (float)(ty + 9);
+            if (bm) {
+                K18.a(g, 196, ty - 6, 11, 13, 3, this.a(acc, 0.9f));
+                K18.a(g, 200, ty - 3, 3, 6, 1, 0xFF0A101C);
+            } else if (starHov || active) {
+                K18.a(g, 196, ty - 6, 11, 13, 3, 0x12FFFFFF, 0x30FFFFFF);
+            }
+            final C82 st = tab;
+            this.a(192, ty - 10, 20, 20, () -> this.toggleBookmark(st));
             this.a(24, ty - 12, 188, 24, () -> {
                 if (this.O != tab) {
                     this.Y = System.currentTimeMillis();
