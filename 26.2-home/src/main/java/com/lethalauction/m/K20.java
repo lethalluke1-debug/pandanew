@@ -417,8 +417,8 @@ extends Screen {
         p.scale(pop);
         p.translate(-521.5f, -262.0f);
         K18.h = op;
-        K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC8131117, 0.07f), this.a(0xE02A2630, 0.12f));
-        K18.a(g, 232, 54, 795, 455, 14, this.a(0xB2141218, 0.08f));
+        K18.a(g, 16, 7, 1011, 503, 16, this.a(0xC80A101C, 0.07f), this.a(0xE0111A2B, 0.12f));
+        K18.a(g, 232, 54, 795, 455, 14, this.a(0xB20A101C, 0.08f));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
         float ease = 1.0f - (float)Math.pow(1.0f - k, 3.0);
@@ -675,54 +675,84 @@ extends Screen {
         this.playerCard(g, 462);
     }
 
-    // Folder-style tab strip across the top of the body. The active tab sinks
-    // down a few pixels and merges into the body (the "button goes down" press
-    // animation); inactive tabs sit up with a gap beneath them.
+    // Category folder tabs (press-down animation) with a module sub-tab row
+    // directly below. Pick a category up top, then select a tab from the row
+    // that drops out of it. (Design #99 — midnight / emerald, soft corners.)
+    private static final String[] CAT_NAME = {"Gambling", "Ratings", "Chillin", "Settings"};
+    private static final C82[][] CAT_MODS = {
+        {C82.AUCTION, C82.RECENT, C82.TRANSACTIONS, C82.ROOM},
+        {C82.SCOREBOARD, C82.STATS, C82.STREAM},
+        {C82.MUSIC, C82.CAPE, C82.COSMETICS, C82.THEME, C82.SKY},
+        {C82.SETTINGS}
+    };
+
     private void topTabs(GuiGraphicsExtractor g, float mx, float my) {
         int acc = this.ak;
-        float x0 = 236.0f, x1 = 998.0f;   // strip span (stops short of the close x)
-        float gap = 4.0f;
-        int n = SIDE.length;
-        float tabW = (x1 - x0 - gap * (float)(n - 1)) / (float)n;
-        float topUp = 12.0f;              // inactive tab top
-        float drop = 7.0f;                // how far the active tab sinks
-        float bodyTop = 54.0f;
-        for (int i = 0; i < n; ++i) {
-            C82 tab = SIDE[i];
-            int oi = tab.ordinal();
-            boolean active = this.O == tab;
+        int activeCat = -1;
+        for (int c = 0; c < CAT_MODS.length; ++c) {
+            for (C82 m : CAT_MODS[c]) if (this.O == m) activeCat = c;
+        }
+        // ---------- Row 1: category folder tabs ----------
+        float x0 = 236.0f, x1 = 998.0f, gap = 5.0f;
+        int nc = CAT_NAME.length;
+        float cw = (x1 - x0 - gap * (float)(nc - 1)) / (float)nc;
+        float topUp = 8.0f, drop = 6.0f, rowBot = 36.0f;
+        for (int c = 0; c < nc; ++c) {
+            boolean active = c == activeCat;
             float target = active ? 1.0f : 0.0f;
-            this.tabP[oi] += (target - this.tabP[oi]) * 0.35f;
-            if (Math.abs(target - this.tabP[oi]) < 0.01f) this.tabP[oi] = target;
-            float press = this.tabP[oi];
-            float tx = x0 + (float)i * (tabW + gap);
-            boolean hover = mx >= tx && mx < tx + tabW && my >= topUp && my < bodyTop;
+            this.tabP[c] += (target - this.tabP[c]) * 0.35f;
+            if (Math.abs(target - this.tabP[c]) < 0.01f) this.tabP[c] = target;
+            float press = this.tabP[c];
+            float tx = x0 + (float)c * (cw + gap);
+            boolean hover = mx >= tx && mx < tx + cw && my >= topUp && my < rowBot;
             float ty = topUp + press * drop;
-            float th = bodyTop + 6.0f - ty;     // extend into the body to merge the seam
-            int fill = active ? this.a(acc, 0.16f) : (hover ? 0x16FFFFFF : this.a(0xFF171722, 0.05f));
-            int border = active ? this.a(acc, 0.4f) : this.a(0xFF2A2A36, 0.10f);
-            K18.a(g, Math.round(tx), Math.round(ty), Math.round(tabW), Math.round(th), 9, fill, border);
-            float cx = tx + tabW / 2.0f;
+            float th = rowBot + 6.0f - ty;      // extend down into the sub-tab band
+            int fill = active ? this.a(acc, 0.18f) : (hover ? 0x18FFFFFF : this.a(0xFF141C2B, 0.06f));
+            int border = active ? this.a(acc, 0.45f) : this.a(0xFF2A3042, 0.12f);
+            K18.a(g, Math.round(tx), Math.round(ty), Math.round(cw), Math.round(th), 10, fill, border);
+            float ccx = tx + cw / 2.0f;
             if (active) {
-                K18.a(g, Math.round(cx - tabW * 0.22f), Math.round(ty) + 3, Math.round(tabW * 0.44f), 2, 1, acc);
+                K18.a(g, Math.round(ccx - cw * 0.22f), Math.round(ty) + 3, Math.round(cw * 0.44f), 2, 1, acc);
             }
-            int ic = active ? acc : (hover ? 0xFFD6D6DE : 0xFF8C8C9A);
-            K18.b(g, new String(Character.toChars(tab.icon)), cx, ty + 16.0f, 15.0f, ic, tab.iconFont);
-            String s = K20.shortLabel(tab.label);
-            float fs = 7.5f;
-            float lw = K18.a(s, fs, K18.b);
-            if (lw > tabW - 4.0f) fs = fs * (tabW - 4.0f) / lw;
-            int tc = active ? 0xFFF5F5FA : 0xFF9A9AA8;
-            K18.b(g, s, cx, ty + 31.0f, fs, tc, active ? K18.c : K18.b);
-            final C82 ft = tab;
-            this.a(Math.round(tx), Math.round(topUp), Math.round(tabW), Math.round(bodyTop - topUp), () -> {
-                if (this.O != ft) {
+            int tc = active ? 0xFFF5F5FA : (hover ? 0xFFD6D6DE : 0xFF9AA0B0);
+            K18.b(g, CAT_NAME[c], ccx, ty + 15.0f, 11.0f, tc, active ? K18.c : K18.b);
+            final int fc = c;
+            this.a(Math.round(tx), Math.round(topUp), Math.round(cw), Math.round(rowBot - topUp), () -> {
+                C82 first = CAT_MODS[fc][0];
+                if (this.O != first) {
                     this.Y = System.currentTimeMillis();
                 }
-                this.O = ft;
-                N = ft;
-                K9.ba = ft.name();
+                this.O = first;
+                N = first;
+                K9.ba = first.name();
             });
+        }
+        // ---------- Row 2: module sub-tabs for the active category ----------
+        if (activeCat < 0) activeCat = 0;
+        float my0 = 39.0f, chH = 14.0f;
+        float cx = 236.0f;
+        for (C82 m : CAT_MODS[activeCat]) {
+            String s = K20.shortLabel(m.label);
+            float lw = K18.a(s, 8.5f, K18.c);
+            float chw = lw + 30.0f;
+            boolean on = this.O == m;
+            boolean hov = mx >= cx && mx < cx + chw && my >= my0 && my < my0 + chH;
+            K18.a(g, Math.round(cx), Math.round(my0), Math.round(chw), Math.round(chH), 7,
+                on ? this.a(acc, 0.16f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF),
+                on ? this.a(acc, 0.4f) : 0x12FFFFFF);
+            float mcy = my0 + chH / 2.0f;
+            K18.b(g, new String(Character.toChars(m.icon)), cx + 12.0f, mcy, 9.5f, on ? acc : 0xFF9AA0B0, m.iconFont);
+            K18.a(g, s, cx + 22.0f, mcy, 8.5f, on ? 0xFFF5F5FA : 0xFFAFAFBC, on ? K18.c : K18.b);
+            final C82 fm = m;
+            this.a(Math.round(cx), Math.round(my0), Math.round(chw), Math.round(chH), () -> {
+                if (this.O != fm) {
+                    this.Y = System.currentTimeMillis();
+                }
+                this.O = fm;
+                N = fm;
+                K9.ba = fm.name();
+            });
+            cx += chw + 6.0f;
         }
     }
 
