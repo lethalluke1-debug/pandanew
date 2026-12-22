@@ -150,6 +150,7 @@ extends Screen {
     private final float[] P = new float[C82.values().length];
     private final float[] Q = new float[C82.values().length];
     private final float[] R = new float[C82.values().length];
+    private final float[] tabP = new float[C82.values().length];
     private final List<C81> S = new ArrayList<C81>();
     private KeyMapping T;
     private boolean U;
@@ -663,16 +664,77 @@ extends Screen {
         K18.a(g, K20.statusLabel(), titleX + 9.0f, 42.5f, 9.0f, 0xFF8C8C9A, K18.a);
         // ---- close (top-right) ----
         K18.a(g, "x", 1012.0f, 28.0f, 14.0f, (mx >= 1002.0f && mx < 1022.0f && my >= 16.0f && my < 40.0f) ? 0xFFF5F5FA : 0xFF8C8C9A, K18.c);
-        // ---- MODULES header ----
-        K18.a(g, "MODULES", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
-        // ---- module rows ----
-        int ty = 90;
-        for (C82 tab : SIDE) {
-            this.navRow(g, tab.label, tab.icon, tab.iconFont, -1, ty, tab, mx, my);
-            ty += 28;
-        }
+        // ---- SECTIONS label in the left column ----
+        K18.a(g, "SECTIONS", 24.0f, 70.0f, 8.5f, 0xFF6F6F7D, K18.c);
+        // ---- active tab name shown in the left column ----
+        K18.a(g, this.O.label, 24.0f, 92.0f, 15.0f, 0xFFF0F0F5, K18.c);
+        K18.a(g, 24, 104, 185, 1, this.a(0xFF2A2A36, 0.12f));
+        // ---- folder tabs across the top ----
+        this.topTabs(g, mx, my);
         // ---- player card pinned at the bottom ----
         this.playerCard(g, 462);
+    }
+
+    // Folder-style tab strip across the top of the body. The active tab sinks
+    // down a few pixels and merges into the body (the "button goes down" press
+    // animation); inactive tabs sit up with a gap beneath them.
+    private void topTabs(GuiGraphicsExtractor g, float mx, float my) {
+        int acc = this.ak;
+        float x0 = 236.0f, x1 = 998.0f;   // strip span (stops short of the close x)
+        float gap = 4.0f;
+        int n = SIDE.length;
+        float tabW = (x1 - x0 - gap * (float)(n - 1)) / (float)n;
+        float topUp = 12.0f;              // inactive tab top
+        float drop = 7.0f;                // how far the active tab sinks
+        float bodyTop = 54.0f;
+        for (int i = 0; i < n; ++i) {
+            C82 tab = SIDE[i];
+            int oi = tab.ordinal();
+            boolean active = this.O == tab;
+            float target = active ? 1.0f : 0.0f;
+            this.tabP[oi] += (target - this.tabP[oi]) * 0.35f;
+            if (Math.abs(target - this.tabP[oi]) < 0.01f) this.tabP[oi] = target;
+            float press = this.tabP[oi];
+            float tx = x0 + (float)i * (tabW + gap);
+            boolean hover = mx >= tx && mx < tx + tabW && my >= topUp && my < bodyTop;
+            float ty = topUp + press * drop;
+            float th = bodyTop + 6.0f - ty;     // extend into the body to merge the seam
+            int fill = active ? this.a(acc, 0.16f) : (hover ? 0x16FFFFFF : this.a(0xFF171722, 0.05f));
+            int border = active ? this.a(acc, 0.4f) : this.a(0xFF2A2A36, 0.10f);
+            K18.a(g, Math.round(tx), Math.round(ty), Math.round(tabW), Math.round(th), 9, fill, border);
+            float cx = tx + tabW / 2.0f;
+            if (active) {
+                K18.a(g, Math.round(cx - tabW * 0.22f), Math.round(ty) + 3, Math.round(tabW * 0.44f), 2, 1, acc);
+            }
+            int ic = active ? acc : (hover ? 0xFFD6D6DE : 0xFF8C8C9A);
+            K18.b(g, new String(Character.toChars(tab.icon)), cx, ty + 16.0f, 15.0f, ic, tab.iconFont);
+            String s = K20.shortLabel(tab.label);
+            float fs = 7.5f;
+            float lw = K18.a(s, fs, K18.b);
+            if (lw > tabW - 4.0f) fs = fs * (tabW - 4.0f) / lw;
+            int tc = active ? 0xFFF5F5FA : 0xFF9A9AA8;
+            K18.b(g, s, cx, ty + 31.0f, fs, tc, active ? K18.c : K18.b);
+            final C82 ft = tab;
+            this.a(Math.round(tx), Math.round(topUp), Math.round(tabW), Math.round(bodyTop - topUp), () -> {
+                if (this.O != ft) {
+                    this.Y = System.currentTimeMillis();
+                }
+                this.O = ft;
+                N = ft;
+                K9.ba = ft.name();
+            });
+        }
+    }
+
+    private static String shortLabel(String label) {
+        switch (label) {
+            case "Recent Auctions": return "Recent";
+            case "Transactions": return "Trades";
+            case "Mini Locker": return "Locker";
+            case "Scoreboard": return "Score";
+            case "Utilities": return "Utils";
+            default: return label;
+        }
     }
 
     private static String versionLabel() {
