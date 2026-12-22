@@ -611,23 +611,81 @@ extends Screen {
         K18.a(g, "LETHAL", 74.0f, 45.0f, 12.0f, -1186062, K18.d);
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 61.0f, 8.5f, -8355712, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
-        K18.a(g, "MODULES", 26.0f, 105.0f, 12.5f, -7568235, K18.a);
-        int ty = 130;
+        // ---- bookmarks on/off toggle (top-right of the sidebar) ----
+        int accc = this.ak;
+        boolean bmHov = mx >= 193.0f && mx < 213.0f && my >= 22.0f && my < 42.0f;
+        K18.a(g, 194, 24, 16, 16, 5,
+            K9.bookmarksShown ? K18.a(accc, 0.85f) : (bmHov ? 0x22FFFFFF : 0x14FFFFFF),
+            K9.bookmarksShown ? accc : 0x22FFFFFF);
+        K18.a(g, 200, 27, 4, 7, 1, K9.bookmarksShown ? 0xFF11161C : 0x55FFFFFF);
+        this.a(193, 22, 20, 20, () -> {
+            K9.bookmarksShown = !K9.bookmarksShown;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        // ---- bookmarks bar (when the feature is on and you have some) ----
+        boolean feat = K9.bookmarksShown;
+        java.util.List<C82> bms = feat ? K20.bookmarkedTabs() : java.util.Collections.<C82>emptyList();
+        boolean showBar = !bms.isEmpty();
+        int ty, step, half, iconSz, barH, barY;
+        float labelSz;
+        if (showBar) {
+            K18.a(g, "BOOKMARKS", 26.0f, 100.0f, 10.0f, -7568235, K18.a);
+            float bxr = 26.0f;
+            int shownC = 0;
+            for (C82 bm : bms) {
+                if (shownC >= 6) break;
+                boolean on = bm == this.O;
+                boolean hv = mx >= bxr && mx < bxr + 27.0f && my >= 108.0f && my < 130.0f;
+                K18.a(g, Math.round(bxr), 108, 27, 22, 6,
+                    on ? K18.a(this.a(-14013902, 0.22f), 0.6f) : (hv ? 1077289536 : 0x0CFFFFFF),
+                    on ? accc : 0x14FFFFFF);
+                K18.b(g, K22.a(bm.icon), bxr + 13.5f, 119.0f, 15.0f, on ? K18.a(accc, -1, 0.08f) : -5924947, bm.iconFont);
+                final C82 fbm = bm;
+                this.a(Math.round(bxr), 108, 27, 22, () -> {
+                    if (this.O != fbm) this.Y = System.currentTimeMillis();
+                    this.O = fbm;
+                    N = fbm;
+                    K9.ba = fbm.name();
+                });
+                bxr += 29.0f;
+                ++shownC;
+            }
+            K18.a(g, 26, 136, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
+            K18.a(g, "MODULES", 26.0f, 150.0f, 12.5f, -7568235, K18.a);
+            ty = 168; step = 21; half = 10; iconSz = 19; labelSz = 12.5f; barH = 12; barY = 6;
+        } else {
+            K18.a(g, "MODULES", 26.0f, 105.0f, 12.5f, -7568235, K18.a);
+            ty = 130; step = 24; half = 12; iconSz = 21; labelSz = 13.0f; barH = 14; barY = 7;
+        }
         for (C82 pg : C82.values()) {
-            boolean hover;
             if (pg == C82.CROSSHAIR) continue;
             boolean active = pg == this.O;
-            boolean bl = hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - 12) && my < (float)(ty + 12);
+            boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
             if (active) {
-                K18.a(g, 24, ty - 12, 188, 24, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
-                K18.a(g, 20, ty - 7, 3, 14, 1, this.ak);
+                K18.a(g, 24, ty - half, 188, half * 2, 7, K18.a(this.a(-14013902, 0.22f), 0.6f));
+                K18.a(g, 20, ty - barY, 3, barH, 1, this.ak);
             } else if (hover) {
-                K18.a(g, 24, ty - 12, 188, 24, 7, 1077289536);
+                K18.a(g, 24, ty - half, 188, half * 2, 7, 1077289536);
             }
             int activeColor = K18.a(this.ak, -1, 0.08f);
-            K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, 21.0f, active ? activeColor : -5924947, pg.iconFont);
-            K18.a(g, pg.label, 75.0f, (float)ty, 13.0f, active ? activeColor : -4477500, active ? K18.c : K18.b);
-            this.a(24, ty - 12, 188, 24, () -> {
+            K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, (float)iconSz, active ? activeColor : -5924947, pg.iconFont);
+            K18.a(g, pg.label, 75.0f, (float)ty, labelSz, active ? activeColor : -4477500, active ? K18.c : K18.b);
+            // bookmark star (hitbox registered first so a click here toggles the
+            // bookmark instead of switching tabs); only while the feature is on
+            if (feat) {
+                boolean marked = K20.isBookmarked(pg);
+                boolean starHov = mx >= 188.0f && mx < 210.0f && my >= (float)(ty - half) && my < (float)(ty + half);
+                if (marked) {
+                    K18.a(g, 195, ty - 6, 10, 12, 3, K18.a(accc, 0.9f));
+                    K18.a(g, 198, ty - 3, 3, 5, 1, 0xFF11161C);
+                } else if (starHov || active) {
+                    K18.a(g, 195, ty - 6, 10, 12, 3, 0x12FFFFFF, 0x30FFFFFF);
+                }
+                final C82 sp = pg;
+                this.a(188, ty - half, 24, half * 2, () -> this.toggleBookmark(sp));
+            }
+            this.a(24, ty - half, 188, half * 2, () -> {
                 if (this.O != pg) {
                     this.Y = System.currentTimeMillis();
                 }
@@ -635,7 +693,7 @@ extends Screen {
                 N = pg;
                 K9.ba = pg.name();
             });
-            ty += 24;
+            ty += step;
         }
         K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
@@ -645,6 +703,39 @@ extends Screen {
         K18.a(g, 191.0f, 473.0f, 7.0f, 860081279);
         K18.a(g, 191.0f, 473.0f, 4.5f, 2000931967);
         K18.a(g, 191.0f, 473.0f, 3.5f, -12333953);
+    }
+
+    // ----- bookmarks: a user-chosen set of quick-access tabs -----
+    private static java.util.List<C82> bookmarkedTabs() {
+        java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
+        for (String s : K9.bookmarks.split(",")) {
+            String t = s.trim();
+            if (t.isEmpty()) continue;
+            for (C82 pg : C82.values()) {
+                if (pg == C82.CROSSHAIR) continue;
+                if (pg.name().equals(t) && !out.contains(pg)) { out.add(pg); break; }
+            }
+        }
+        return out;
+    }
+
+    private static boolean isBookmarked(C82 tab) {
+        for (String s : K9.bookmarks.split(",")) if (s.trim().equals(tab.name())) return true;
+        return false;
+    }
+
+    private void toggleBookmark(C82 tab) {
+        java.util.List<C82> list = K20.bookmarkedTabs();
+        if (list.contains(tab)) list.remove(tab);
+        else list.add(tab);
+        StringBuilder sb = new StringBuilder();
+        for (C82 pg : list) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(pg.name());
+        }
+        K9.bookmarks = sb.toString();
+        K9.b();
+        LethalAuctionClient.playClick();
     }
 
     private static String g() {

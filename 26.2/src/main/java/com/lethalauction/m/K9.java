@@ -30,6 +30,8 @@ public final class K9 {
     public static float h = 0.4f;
     public static String i = "";
     public static String j = "";
+    public static boolean bookmarksShown = true;
+    public static String bookmarks = "AUCTION,TRANSACTIONS,SCOREBOARD";
     public static boolean k = false;
     public static boolean l = true;
     public static boolean m = false;
@@ -181,6 +183,8 @@ public final class K9 {
             e = Boolean.parseBoolean(p.getProperty("frostedBlur", "true"));
             f = Boolean.parseBoolean(p.getProperty("ambientBackground", "true"));
             g = Boolean.parseBoolean(p.getProperty("moduleSound", "true"));
+            bookmarksShown = Boolean.parseBoolean(p.getProperty("bookmarksShown", Boolean.toString(bookmarksShown)));
+            bookmarks = p.getProperty("bookmarks", bookmarks);
             ba = p.getProperty("lastPage", ba);
             bb = p.getProperty("formMinBid", bb);
             bc = p.getProperty("formQuantity", bc);
@@ -329,6 +333,8 @@ public final class K9 {
             p.setProperty("customTheme" + ci, sb.toString());
         }
         p.setProperty("seeThrough", Boolean.toString(d));
+        p.setProperty("bookmarksShown", Boolean.toString(bookmarksShown));
+        p.setProperty("bookmarks", bookmarks);
         p.setProperty("frostedBlur", Boolean.toString(e));
         p.setProperty("ambientBackground", Boolean.toString(f));
         p.setProperty("moduleSound", Boolean.toString(g));
