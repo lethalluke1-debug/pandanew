@@ -67,7 +67,10 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -108,6 +111,84 @@ import org.joml.Vector3f;
 public final class K12 {
     public static final List<C80> a = List.of(new C80("creator", "Creator Pack", List.of(new C79("dorzeey", "Dorzeey", K12.e("dorzeey")), new C79("speedingduck", "SpeedingDuck", K12.e("speedingduck")), new C79("sixxpain", "6ixxpain", K12.e("sixxpain")), new C79("agentbtw", "AgentBtw", K12.e("agentbtw")), new C79("2xlai", "2xLai", K12.e("2xlai")), new C79("roscobtw", "RoscoBTW", K12.e("roscobtw")))), new C80("christmas", "Christmas Pack", List.of(new C79("santa", "Santa", K12.e("santa")), new C79("grinch_xmas", "Grinch", K12.e("grinch_xmas")), new C79("frosty", "Frosty", K12.e("frosty")), new C79("rudolph", "Rudolph", K12.e("rudolph")), new C79("abominable", "Abominable Snowman", K12.e("abominable")), new C79("buddyelf", "Buddy The Elf", K12.e("buddyelf")))), new C80("donut", "Donut Pack", List.of(new C79("drdonut", "DrDonut", K12.e("drdonut")), new C79("farex", "Farex", K12.e("farex")), new C79("jettism", "Jettism", K12.e("jettism")), new C79("w1zox", "W1zox", K12.e("w1zox")), new C79("jestic", "Jestic", K12.e("jestic")), new C79("nolimitdash", "NoLimitDash", K12.e("nolimitdash")), new C79("truezay", "TrueZay", K12.e("truezay")), new C79("lethallukeyt", "LethalLukeYT", K12.e("lethallukeyt")), new C79("xdulost", "Xdulost", K12.e("xdulost")))), new C80("pokemon", "Pokemon Pack", List.of(new C79("pikachu", "Pikachu", K12.e("pikachu")), new C79("charmander", "Charmander", K12.e("charmander")), new C79("bulbasaur", "Bulbasaur", K12.e("bulbasaur")), new C79("squirtle", "Squirtle", K12.e("squirtle")), new C79("snorlax", "Snorlax", K12.e("snorlax")), new C79("ashketchum", "Ash Ketchum", K12.e("ashketchum")), new C79("gengar", "Gengar", K12.e("gengar")), new C79("mew", "Mew", K12.e("mew")))), new C80("steamer", "Steamer Pack", List.of(new C79("stableronaldo", "StableRonaldo", K12.e("stableronaldo")), new C79("jynxzi", "Jynxzi", K12.e("jynxzi")), new C79("marlon", "Marlon", K12.e("marlon")), new C79("lacy", "Lacy", K12.e("lacy")), new C79("jasontheween", "JasonTheWeen", K12.e("jasontheween")), new C79("ishowspeed", "IShowSpeed", K12.e("ishowspeed")), new C79("lospollos", "LosPollos", K12.e("lospollos")), new C79("adapt", "Adapt", K12.e("adapt")))), new C80("nintendo", "Nintendo Pack", List.of(new C79("mario", "Mario", K12.e("mario")), new C79("luigi", "Luigi", K12.e("luigi")), new C79("bowser", "Bowser", K12.e("bowser")), new C79("rosalina", "Rosalina", K12.e("rosalina")), new C79("yoshi", "Yoshi", K12.e("yoshi")), new C79("shyguy", "ShyGuy", K12.e("shyguy")), new C79("kirby", "Kirby", K12.e("kirby")), new C79("zelda", "Zelda", K12.e("zelda")))), new C80("sml", "SML Pack", List.of(new C79("jeffy", "Jeffy", K12.e("jeffy")), new C79("marvin", "Marvin", K12.e("marvin")), new C79("cody", "Cody", K12.e("cody")), new C79("joseph", "Joseph", K12.e("joseph")), new C79("brooklynguy", "Brooklyn Guy", K12.e("brooklynguy")), new C79("junior", "Junior", K12.e("junior")), new C79("mrgoodman", "Mr GoodMen", K12.e("mrgoodman")), new C79("chefpp", "Chef PP", K12.e("chefpp")))), new C80("horror", "Horror Pack", List.of(new C79("freddy", "Freddy", K12.e("freddy")), new C79("ghostface", "GhostFace", K12.e("ghostface")), new C79("helloneighbor", "Hello Neighbor", K12.e("helloneighbor")), new C79("granny", "Granny", K12.e("granny")), new C79("jason", "Jason", K12.e("jason")), new C79("chucky", "Chucky", K12.e("chucky")), new C79("michaelmyers", "Michael Myers", K12.e("michaelmyers")), new C79("bendy", "Bendy", K12.e("bendy")))), new C80("movie", "Movie Pack", List.of(new C79("harrypotter", "Harry Potter", K12.e("harrypotter")), new C79("darthvader", "Darth Vader", K12.e("darthvader")), new C79("patrickjane", "Patrick Jane", K12.e("patrickjane")), new C79("lightningmcqueen", "Lightning McQueen", K12.e("lightningmcqueen")), new C79("shrek", "Shrek", K12.e("shrek")), new C79("spongebob", "SpongeBob", K12.e("spongebob")), new C79("dextermorgan", "Dexter Morgan", K12.e("dextermorgan")), new C79("angrybird", "Angry Bird", K12.e("angrybird")))), new C80("sports", "Sports Pack", List.of(new C79("cristianoronaldo", "Cristiano Ronaldo", K12.e("cristianoronaldo")), new C79("lionelmessi", "Lionel Messi", K12.e("lionelmessi")), new C79("lebronjames", "LeBron James", K12.e("lebronjames")), new C79("kobebryant", "Kobe Bryant", K12.e("kobebryant")), new C79("harrykane", "Harry Kane", K12.e("harrykane")), new C79("michaeljordan", "Michael Jordan", K12.e("michaeljordan")), new C79("connormcdavid", "Connor McDavid", K12.e("connormcdavid")), new C79("stephcurry", "Steph Curry", K12.e("stephcurry")), new C79("tombrady", "Tom Brady", K12.e("tombrady")), new C79("waynegretzky", "Wayne Gretzky", K12.e("waynegretzky")))), new C80("animal", "Animal Pack", List.of(new C79("dog", "Dog", K12.e("dog")), new C79("cat", "Cat", K12.e("cat")), new C79("wolf", "Wolf", K12.e("wolf")), new C79("bee", "Bee", K12.e("bee")), new C79("dolphin", "Dolphin", K12.e("dolphin")), new C79("turtle", "Turtle", K12.e("turtle")), new C79("chick", "Chick", K12.e("chick")), new C79("mouse", "Mouse", K12.e("mouse")))));
     public static final List<C79> b = a.stream().flatMap(p -> p.c().stream()).toList();
+    // Creator-pack figures added by admins (by IGN). Each renders with that player's MC skin,
+    // resolved lazily on the client thread and cached. Refreshed from every license check, so a
+    // newly-added creator appears without a mod update.
+    private static volatile List<C79> cf = new java.util.ArrayList<C79>();
+    private static final Map<String, java.util.function.Supplier<PlayerSkin>> cfSkins = new java.util.concurrent.ConcurrentHashMap<String, java.util.function.Supplier<PlayerSkin>>();
+
+    public static List<C79> creators() {
+        return cf;
+    }
+
+    public static List<C79> all() {
+        List<C79> extra = cf;
+        if (extra.isEmpty()) {
+            return b;
+        }
+        java.util.ArrayList<C79> list = new java.util.ArrayList<C79>(b);
+        list.addAll(extra);
+        return list;
+    }
+
+    // data: each entry is {uuid, name}. Builds creator figures; placeholder texture (c) is never
+    // rendered because tex()/slim() resolve the live skin for any figure with a non-null owner uuid.
+    public static void setCreators(List<String[]> data) {
+        java.util.ArrayList<C79> list = new java.util.ArrayList<C79>();
+        Identifier placeholder = K12.e("drdonut");
+        for (String[] d : data) {
+            if (d == null || d.length < 2) continue;
+            try {
+                UUID uuid = UUID.fromString(d[0]);
+                String name = d[1] == null || d[1].isEmpty() ? "Creator" : d[1];
+                list.add(new C79("cf_" + d[0], name, placeholder, uuid));
+            } catch (IllegalArgumentException illegalArgumentException) {}
+        }
+        cf = list;
+    }
+
+    private static java.util.function.Supplier<PlayerSkin> cfLookup(C79 f) {
+        return cfSkins.computeIfAbsent(f.d().toString(), k -> {
+            try {
+                return Minecraft.getInstance().getSkinManager().createLookup(new GameProfile(f.d(), f.b()), false);
+            } catch (Exception e) {
+                return null;
+            }
+        });
+    }
+
+    // Texture Identifier to render a figure with: the live skin for creator figures, else the baked one.
+    public static Identifier tex(C79 f) {
+        if (f == null || f.d() == null) {
+            return f == null ? null : f.c();
+        }
+        try {
+            java.util.function.Supplier<PlayerSkin> sup = K12.cfLookup(f);
+            if (sup != null) {
+                PlayerSkin sk = sup.get();
+                if (sk != null && sk.body() != null) {
+                    return sk.body().texturePath();
+                }
+            }
+        } catch (Exception exception) {}
+        return f.c();
+    }
+
+    public static boolean slim(C79 f) {
+        if (f == null || f.d() == null) {
+            return false;
+        }
+        try {
+            java.util.function.Supplier<PlayerSkin> sup = K12.cfLookup(f);
+            if (sup != null) {
+                PlayerSkin sk = sup.get();
+                if (sk != null) {
+                    return sk.model() == PlayerModelType.SLIM;
+                }
+            }
+        } catch (Exception exception) {}
+        return false;
+    }
     public static final List<C77> cars = List.of(
         new C77("kart", "Go-Kart", 0xE53935, 0xFFEB3B, 0x222222, 0),
         new C77("sport", "Sports Car", 0x1E88E5, 0xFFFFFF, 0x15151A, 1),
@@ -167,7 +248,7 @@ public final class K12 {
         if (id == null || id.isEmpty()) {
             return null;
         }
-        for (C79 f : b) {
+        for (C79 f : K12.all()) {
             if (!f.a.equals(id)) continue;
             return f;
         }
@@ -1000,7 +1081,7 @@ public final class K12 {
         ps.scale(fsc, fsc, fsc);
         ps.scale(-1.0f, -1.0f, 1.0f);
         ps.translate(0.0f, -1.501f, 0.0f);
-        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)figure.c())), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)K12.tex(figure))), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
         ps.popPose();
     }
 
@@ -1219,7 +1300,7 @@ public final class K12 {
         ps.mulPose((Quaternionfc)Axis.YP.rotationDegrees(180.0f - yaw));
         ps.scale(-1.0f, -1.0f, 1.0f);
         ps.translate(0.0f, -1.501f, 0.0f);
-        RenderType type = RenderTypes.entityCutout((Identifier)figure.c());
+        RenderType type = RenderTypes.entityCutout((Identifier)K12.tex(figure));
         v.renderToBuffer(ps, u.a(type), 0xF000F0, K12.a(b), -1);
         K12.renderShoes(ctx, ps, b);
         ps.popPose();
@@ -1276,7 +1357,7 @@ public final class K12 {
         ps.scale(0.55f, 0.55f, 0.55f);
         ps.scale(-1.0f, -1.0f, 1.0f);
         ps.translate(0.0f, -1.501f, 0.0f);
-        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)figure.c())), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)K12.tex(figure))), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
         ps.popPose();
         Matrix4f pm = new Matrix4f((Matrix4fc)ctx.poseStack().last().pose());
         pm.translate((float)dx, (float)(dy + (double)seatH + 0.1), (float)dz);
@@ -1379,7 +1460,7 @@ public final class K12 {
         ps.scale(0.55f, 0.55f, 0.55f);
         ps.scale(-1.0f, -1.0f, 1.0f);
         ps.translate(0.0f, -1.501f, 0.0f);
-        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)figure.c())), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
+        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)K12.tex(figure))), 0xF000F0, OverlayTexture.NO_OVERLAY, -1);
         K12.renderShoes(ctx, ps, b);
         ps.popPose();
         if (rise > 0.4f) {
@@ -1417,7 +1498,7 @@ public final class K12 {
         ps.scale(0.55f, 0.55f, 0.55f);
         ps.scale(-1.0f, -1.0f, 1.0f);
         ps.translate(0.0f, -1.501f, 0.0f);
-        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)figure.c())), 0xF000F0, K12.a(b), -1);
+        v.renderToBuffer(ps, u.a(RenderTypes.entityCutout((Identifier)K12.tex(figure))), 0xF000F0, K12.a(b), -1);
         ps.popPose();
         double fr = Math.toRadians(b.e);
         double fwdX = -Math.sin(fr);
@@ -1556,10 +1637,13 @@ public final class K12 {
         private final String a;
         private final String b;
         private final Identifier c;
-        C79(String a, String b, Identifier c) { this.a = a; this.b = b; this.c = c; }
+        private final UUID d;
+        C79(String a, String b, Identifier c) { this(a, b, c, null); }
+        C79(String a, String b, Identifier c, UUID d) { this.a = a; this.b = b; this.c = c; this.d = d; }
         public String a() { return this.a; }
         public String b() { return this.b; }
         public Identifier c() { return this.c; }
+        public UUID d() { return this.d; }
 
 
     }

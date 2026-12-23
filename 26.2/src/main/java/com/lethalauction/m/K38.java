@@ -208,6 +208,20 @@ public final class K38 {
 
     static void a(JsonObject outer, String server, String key) {
         C = System.currentTimeMillis();
+        if (outer.has("creatorFigures") && outer.get("creatorFigures").isJsonArray()) {
+            java.util.ArrayList<String[]> cfl = new java.util.ArrayList<String[]>();
+            for (JsonElement el : outer.getAsJsonArray("creatorFigures")) {
+                try {
+                    JsonObject o2 = el.getAsJsonObject();
+                    String uuid = o2.has("uuid") && !o2.get("uuid").isJsonNull() ? o2.get("uuid").getAsString() : "";
+                    String nm = o2.has("name") && !o2.get("name").isJsonNull() ? o2.get("name").getAsString() : "";
+                    if (!uuid.isEmpty()) {
+                        cfl.add(new String[]{uuid, nm});
+                    }
+                } catch (RuntimeException runtimeException) {}
+            }
+            K12.setCreators(cfl);
+        }
         if (outer.has("needCape") && !outer.get("needCape").getAsBoolean() && !q.isEmpty()) {
             B.add(q);
         }

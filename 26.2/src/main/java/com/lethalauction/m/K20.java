@@ -3235,7 +3235,7 @@ extends Screen {
         K18.a(g, "Mini Figures", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
         K18.a(g, "Pick a pack on the left, choose a figure, and it follows you around.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         long now = System.currentTimeMillis();
-        List<K12.C79> figs = K12.b;
+        List<K12.C79> figs = K12.all();
         int railX = 235;
         int railW = 190;
         int y = t + 120;
@@ -3277,7 +3277,7 @@ extends Screen {
             K18.b(g, "on the left to preview and summon it", (float)pvX + (float)pvW / 2.0f, (float)pvY + (float)pvH / 2.0f + 12.0f, 11.0f, -7568235, K18.a);
         } else {
             K18.a(g, (float)pvX + (float)pvW / 2.0f, pvY + 150, 70.0f, 0x12FFFFFF);
-            K20.a(g, worn.c(), false, pvX + pvW / 2, pvY + 70, 6);
+            K20.a(g, K12.tex(worn), K12.slim(worn), pvX + pvW / 2, pvY + 70, 6);
             K18.b(g, worn.b(), (float)pvX + (float)pvW / 2.0f, (float)(pvY + pvH - 86), 15.0f, K18.a(this.ak, -1, 0.15f), K18.c);
             K18.b(g, "DonutSMP", (float)pvX + (float)pvW / 2.0f, (float)(pvY + pvH - 66), 10.0f, this.am, K18.a);
             int bw = 150;
