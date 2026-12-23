@@ -2638,9 +2638,6 @@ const DASHBOARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-
   <div class="bar">
     <a class="logo" href="/" title="Back to the website"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg></span><b>LETHAL</b></a>
     <div class="tabs nav">
-      <button class="on" data-pane="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download</span></button>
-      <button data-pane="redeem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.5 12.5 8-8"/><path d="m16 5 3 3"/><path d="m13 8 3 3"/></svg><span>Redeem Key</span></button>
-      <button data-pane="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Billing</span></button>
       <a href="/tickets" style="display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;text-decoration:none" onmouseover="this.style.color='#dce6f5'" onmouseout="this.style.color='#8b98b3'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg><span>Support</span></a>
       <a href="/settings" style="display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;text-decoration:none" onmouseover="this.style.color='#dce6f5'" onmouseout="this.style.color='#8b98b3'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
     </div>
@@ -2652,6 +2649,21 @@ const DASHBOARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-
   </div>
 
   <main>
+    <h1 class="hl">Welcome<span id="meHi"></span></h1>
+    <p class="hls">Manage your profile and get help from the team.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px;margin-top:8px">
+      <a href="/settings" style="display:flex;align-items:center;gap:16px;background:#0b1322;border:1px solid #16233a;border-radius:18px;padding:22px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s" onmouseover="this.style.borderColor='#2a3c5e';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='#16233a';this.style.transform='none'">
+        <span style="width:46px;height:46px;border-radius:12px;background:linear-gradient(145deg,#66c8f4,#156e97);display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06131d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+        <div><b style="font-family:'Chakra Petch',system-ui;font-size:18px;display:block">Settings</b><span style="color:#8695af;font-size:13.5px">Your Minecraft IGN, platform and linked channels.</span></div>
+      </a>
+      <a href="/tickets" style="display:flex;align-items:center;gap:16px;background:#0b1322;border:1px solid #16233a;border-radius:18px;padding:22px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s" onmouseover="this.style.borderColor='#2a3c5e';this.style.transform='translateY(-2px)'" onmouseout="this.style.borderColor='#16233a';this.style.transform='none'">
+        <span style="width:46px;height:46px;border-radius:12px;background:linear-gradient(145deg,#66c8f4,#156e97);display:grid;place-items:center;flex:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06131d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg></span>
+        <div><b style="font-family:'Chakra Petch',system-ui;font-size:18px;display:block">Support</b><span style="color:#8695af;font-size:13.5px">Open a ticket or apply to become a creator.</span></div>
+      </a>
+    </div>
+  </main>
+
+  <div style="display:none">
     <!-- DOWNLOAD -->
     <div class="pane on" id="p-download">
       <h1 class="hl">Download</h1>
@@ -2707,7 +2719,7 @@ const DASHBOARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-
       <div class="card" id="billingCard"><p class="note2" style="margin:0">Loading…</p></div>
     </div>
 
-  </main>
+  </div>
 
 <script>
   var CHANGELOG=[
