@@ -36,8 +36,8 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Tower Climb", "Last Stand", "Dodgeball", "Musical Chairs", "Snowball", "Archery", "Red Light", "Island", "Random"};
-    private static final long[] r = new long[]{5200L, 5600L, 5000L, 5200L, 5000L, 5200L, 6000L, 5600L};
+    public static final String[] n = new String[]{"Tower Climb", "Musical Chairs", "Snowball", "Archery", "Red Light", "Random"};
+    private static final long[] r = new long[]{6000L, 6500L, 5200L, 5200L, 6000L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
@@ -168,7 +168,7 @@ public final class K55 {
         u = false;
         int type = K9.ax;
         // Honor the picked game directly (type 0-7); 8 = Random -> any game 0-7.
-        s = type == 8 ? (int)(Math.random() * 8.0) : K55.b(type);
+        s = type == 5 ? (int)(Math.random() * 5.0) : K55.b(type);
         B = w = (int)(Math.random() * (double)n);
         x = r[K55.b(s)] + (long)(Math.random() * 500.0);
         K55.w = System.currentTimeMillis();
@@ -252,8 +252,8 @@ public final class K55 {
         if (K55.B < 0 || K55.B >= nn) {
             K55.B = (int)(Math.random() * (double)nn);
         }
-        if (K55.s < 0 || K55.s > 7) {
-            K55.s = K9.ax == 8 ? (int)(Math.random() * 8.0) : K55.b(K9.ax);
+        if (K55.s < 0 || K55.s > 4) {
+            K55.s = K9.ax == 5 ? (int)(Math.random() * 5.0) : K55.b(K9.ax);
         }
         K55.u = false;
         K55.v = false;

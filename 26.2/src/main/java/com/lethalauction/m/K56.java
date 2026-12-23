@@ -24,13 +24,10 @@ final class K56 {
     static void a(GuiGraphicsExtractor g, int game, List<K55.C106> e, int n, int winner, float p, boolean running, int ax, int ay, int aw, int ah) {
         switch (game) {
             case 0: { K56.climb(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 1: { K56.laststand(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 2: { K56.dodgeball(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 3: { K56.chairs(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 4: { K56.snowball(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 5: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 6: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 7: { K56.island(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 1: { K56.chairs(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 2: { K56.snowball(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 3: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 4: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
         }
     }
 
@@ -96,28 +93,51 @@ final class K56 {
         K18.a(g, x, y, r * 0.55f, K18.a(-1, a));
     }
 
-    // ---- player-skin actors (full-body mc-heads sprite) + Minecraft-font name tags ----
-    // Full-body skin sprite for an entrant (cached, async). Null while loading / bad name.
-    private static K75.Avatar body(String name) {
-        if (name == null) return null;
-        String n = name.replaceAll("[^A-Za-z0-9_]", "");
-        if (n.length() < 3 || n.length() > 16) return null;
-        return K75.getRect("https://mc-heads.net/body/" + n);
-    }
-    // Draw a player: body sprite centred at cx with feet at feetY, total height h.
-    private static void actor(GuiGraphicsExtractor g, String name, int col, float cx, float feetY, float h, float alpha, boolean win) {
-        float w = h * 0.5f;
-        int ix = Math.round(cx - w / 2.0f);
-        int iy = Math.round(feetY - h);
-        if (win) {
-            K18.a(g, cx, feetY - h * 0.5f, w * 0.95f, K18.a(K32.a(), 0.26f * alpha));
+    // ---- Steve-body actors with the player's real head (or a Steve head) + MC-font name tags ----
+    // Real player head (mc-heads serves a Steve head for unknown names); null only while loading.
+    private static K75.Avatar headTex(String name) {
+        String n = name == null ? "" : name.replaceAll("[^A-Za-z0-9_]", "");
+        if (n.isEmpty() || n.length() > 16) {
+            n = "MHF_Steve";
         }
-        K75.Avatar b = K56.body(name);
-        if (b != null) {
-            K18.a(g, b.id, ix, iy, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), b.w, b.h, K18.a(-1, alpha));
+        return K75.getRect("https://mc-heads.net/avatar/" + n + "/8.png");
+    }
+    // Simple Steve head placeholder shown while the real head is still loading.
+    private static void steveHead(GuiGraphicsExtractor g, int x, int y, int s, float a) {
+        K18.a(g, x, y, s, s, 1, K18.a(0xFFB58C64, a));
+        K18.a(g, x, y, s, Math.max(1, Math.round((float)s * 0.3f)), 1, K18.a(0xFF3A2A1A, a));
+        int ew = Math.max(1, Math.round((float)s * 0.16f));
+        K18.a(g, Math.round((float)x + (float)s * 0.22f), Math.round((float)y + (float)s * 0.44f), ew, ew, K18.a(0xFF2B2B5A, a));
+        K18.a(g, Math.round((float)x + (float)s * 0.6f), Math.round((float)y + (float)s * 0.44f), ew, ew, K18.a(0xFF2B2B5A, a));
+    }
+    // A Steve-ish body with the player's real head on top; feet at feetY, total height h.
+    private static void actor(GuiGraphicsExtractor g, String name, float cx, float feetY, float h, float alpha, boolean win) {
+        float w = h * 0.52f;
+        float headS = h * 0.36f;
+        float torsoH = h * 0.40f;
+        float legH = Math.max(2.0f, h - headS - torsoH);
+        int topY = Math.round(feetY - h);
+        int acc = K32.a();
+        int skin = 0xFFB58C64;
+        int shirt = win ? acc : 0xFF2BAFAF;
+        int pants = 0xFF46497F;
+        if (win) {
+            K18.a(g, cx, feetY - h * 0.5f, w * 0.95f, K18.a(acc, 0.24f * alpha));
+        }
+        int ty = Math.round((float)topY + headS);
+        K18.a(g, Math.round(cx - w * 0.33f), ty, Math.max(1, Math.round(w * 0.66f)), Math.max(1, Math.round(torsoH)), 1, K18.a(shirt, alpha));
+        K18.a(g, Math.round(cx - w * 0.5f), ty, Math.max(1, Math.round(w * 0.16f)), Math.max(1, Math.round(torsoH * 0.92f)), 1, K18.a(skin, alpha));
+        K18.a(g, Math.round(cx + w * 0.34f), ty, Math.max(1, Math.round(w * 0.16f)), Math.max(1, Math.round(torsoH * 0.92f)), 1, K18.a(skin, alpha));
+        int ly = Math.round((float)ty + torsoH);
+        K18.a(g, Math.round(cx - w * 0.33f), ly, Math.max(1, Math.round(w * 0.31f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, alpha));
+        K18.a(g, Math.round(cx + w * 0.02f), ly, Math.max(1, Math.round(w * 0.31f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, alpha));
+        int hs = Math.max(3, Math.round(headS));
+        int hx = Math.round(cx - (float)hs / 2.0f);
+        K75.Avatar hd = K56.headTex(name);
+        if (hd != null) {
+            K18.a(g, hd.id, hx, topY, hs, hs, hd.w, hd.h, K18.a(-1, alpha));
         } else {
-            K18.a(g, Math.round(cx - w * 0.34f), iy, Math.max(1, Math.round(w * 0.68f)), Math.max(1, Math.round(h * 0.42f)), 1, K18.a(0xFFCBA98B, alpha));
-            K18.a(g, Math.round(cx - w * 0.5f), Math.round(iy + h * 0.42f), Math.max(1, Math.round(w)), Math.max(1, Math.round(h * 0.58f)), 1, K18.a(col, alpha));
+            K56.steveHead(g, hx, topY, hs, alpha);
         }
     }
     // Minecraft-font username tag centred at (cx, cy) with a subtle dark pill behind it.
@@ -178,7 +198,7 @@ final class K56 {
             float wob = (float)Math.sin(t / 300.0 + (double)idx) * 2.0f;
             float feetY = baseY - lane * cf + wob;
             float hgt = 26.0f;
-            K56.actor(g, K56.name(e, idx), K56.col(idx), colx, feetY, hgt, 1.0f, win && p >= 1.0f);
+            K56.actor(g, K56.name(e, idx), colx, feetY, hgt, 1.0f, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), colx, feetY - hgt - 6.0f, 7.0f, win, 1.0f);
             if (win) {
                 wh = cf;
@@ -332,7 +352,7 @@ final class K56 {
                 py = cy + 6.0f;
             }
             float hgt = 22.0f;
-            K56.actor(g, K56.name(e, idx), K56.col(idx), px, py + hgt * 0.5f, hgt, fade, win && p >= 1.0f);
+            K56.actor(g, K56.name(e, idx), px, py + hgt * 0.5f, hgt, fade, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), px, py - hgt * 0.62f, 6.5f, win, fade);
         }
         // centre round announcement
@@ -348,151 +368,151 @@ final class K56 {
     // =====================================================================================
     // 4 — SNOWBALL FIGHT : row of players, snowballs splat the eliminated, winner glows
     // =====================================================================================
+    // 2 — SNOWBALL FIGHT : a crowd pelted by a volley of snowballs; the hit topple, winner stands.
     private static void snowball(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
-        K56.field(g, ax, ay, aw, ah, 0xFF1A2740, 0xFF0D1626);
-        int CAP = 8;
+        K18.d(g, ax, ay, aw, ah, 0xC81C2740, 0xC80D1626);
+        K18.d(g, ax, ay + ah - Math.round((float)ah * 0.22f), aw, Math.round((float)ah * 0.22f), 0xDEE8F0FF, 0xDEC2D2E8);
+        long t = K56.now();
+        // falling snow
+        for (int s = 0; s < 44; ++s) {
+            float sx = ax + 6.0f + (float)(((long)(s * 61) + t / 22L) % (long)(aw - 12));
+            float sy = ay + 6.0f + (float)(((long)(s * 47) + t / 12L) % (long)(ah - 12));
+            K18.a(g, sx, sy, 1.2f, 0x66FFFFFF);
+        }
+        int CAP = Math.min(n, 40);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        long t = K56.now();
-        int acc = K32.a();
-        // falling snow
-        for (int s = 0; s < 14; ++s) {
-            float sx = ax + 8.0f + (float)((s * 53) % (aw - 16));
-            float sy = ay + 8.0f + (float)(((t / 18.0f) + s * 37) % (ah - 16));
-            K18.a(g, sx, sy, 1.0f, 0x55FFFFFF);
-        }
-        int cols = Math.min(m, 4);
+        int cols = Math.min(m, 10);
         int rows = (m + cols - 1) / cols;
-        float cxA = ax + 12.0f, cyA = ay + 14.0f, wA = aw - 24.0f, hA = ah - 34.0f;
+        float cxA = ax + 34.0f, cyA = ay + 58.0f, wA = aw - 68.0f, hA = ah - 104.0f;
         for (int i = 0; i < m; ++i) {
-            int rcol = i % cols, rrow = i / cols;
+            int idx = vs[i];
+            int rcol = i % cols;
+            int rrow = i / cols;
             float px = cxA + wA * ((float)rcol + 0.5f) / (float)cols;
-            float py = cyA + hA * ((float)rrow + 0.5f) / (float)rows;
-            int c0 = K56.col(vs[i]);
+            float feetY = cyA + hA * ((float)rrow + 0.5f) / (float)Math.max(1, rows) + (float)Math.sin(t / 300.0 + (double)idx) * 1.5f;
+            boolean win = i == wp;
             float ep = K56.elimP(rk[i], m);
-            boolean alive = p < ep;
-            boolean win = i == wp && p >= 1.0f;
-            float hit = alive ? 0.0f : K56.clamp01((p - ep) / 0.14f);
-            float a = alive ? 1.0f : 1.0f - 0.78f * hit;
-            float r = win ? 6.0f : 5.0f;
-            if (win) K18.a(g, px, py, r + 3.0f, K18.a(acc, 0.3f));
-            K18.a(g, px, py, r, K18.a(win ? acc : c0, a));
-            K18.a(g, px, py, r * 0.45f, K18.a(-1, 0.5f * a));
-            // splat
-            if (!alive && hit < 0.6f) {
-                float sp = hit / 0.6f;
-                K18.a(g, px, py, r + 6.0f * sp, K18.a(0xFFFFFFFF, 0.5f * (1.0f - sp)));
-                for (int k = 0; k < 5; ++k) {
-                    double aa = k / 5.0 * Math.PI * 2.0;
-                    K18.a(g, px + (float)Math.cos(aa) * (3.0f + 6.0f * sp), py + (float)Math.sin(aa) * (3.0f + 6.0f * sp), 1.4f * (1.0f - sp), K18.a(0xFFFFFFFF, 1.0f - sp));
+            boolean alive = p < ep || win;
+            float hit = alive ? 0.0f : K56.clamp01((p - ep) / 0.12f);
+            float a = alive ? 1.0f : Math.max(0.12f, 1.0f - 0.8f * hit);
+            K56.actor(g, K56.name(e, idx), px, feetY + hit * 14.0f, 22.0f, a, win && p >= 1.0f);
+            K56.tag(g, K56.name(e, idx), px, feetY - 26.0f, 6.5f, win, a);
+            if (!alive && hit < 0.5f) {
+                float sp = hit / 0.5f;
+                for (int k = 0; k < 6; ++k) {
+                    double aa = (double)k / 6.0 * Math.PI * 2.0;
+                    K18.a(g, px + (float)Math.cos(aa) * (4.0f + 8.0f * sp), feetY - 11.0f + (float)Math.sin(aa) * (4.0f + 8.0f * sp), 1.6f * (1.0f - sp), K18.a(-1, 1.0f - sp));
                 }
             }
-            String nm = K56.fit(K56.name(e, vs[i]), 6.0f, wA / (float)cols - 2.0f);
-            K18.b(g, nm, px, py + r + 1.0f, 6.0f, K18.a(win ? acc : 0xFFD8DEE9, Math.max(0.3f, a)), K18.c);
         }
-        // an incoming snowball arcing toward the next target
-        float ph = (t / 900.0f) % 1.0f;
-        float bx = K56.lerp(ax + 10.0f, ax + aw - 10.0f, ph);
-        float by = ay + 12.0f + (float)Math.sin(ph * Math.PI) * -14.0f + 40.0f;
-        K18.a(g, bx, by, 2.8f, K18.a(0xFFFFFFFF, 0.9f));
+        // a volley of snowballs streaking across
+        for (int b = 0; b < 3; ++b) {
+            float ph = ((float)t / 700.0f + (float)b * 0.33f) % 1.0f;
+            float bx = K56.lerp(ax + 12.0f, ax + aw - 12.0f, ph);
+            float by = (float)ay + 50.0f + (float)Math.sin((double)(ph * (float)Math.PI) + (double)b) * -18.0f + (float)ah * 0.3f;
+            K18.a(g, bx, by, 3.0f, K18.a(-1, 0.95f));
+            K18.a(g, bx, by, 5.0f, 0x44FFFFFF);
+        }
     }
 
     // =====================================================================================
     // 5 — ARCHERY : a ranking list of shots; worst each round drops, winner lands the bullseye
     // =====================================================================================
+    // 3 — ARCHERY : archers fire at a big target; wide shots drop out, winner hits the bullseye.
     private static void archery(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
-        K56.field(g, ax, ay, aw, ah, 0xFF201A10, 0xFF130F08);
-        int CAP = 6;
+        K18.d(g, ax, ay, aw, ah, 0xC8201A10, 0xC8130F08);
+        long t = K56.now();
+        int acc = K32.a();
+        int CAP = Math.min(n, 28);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        long t = K56.now();
-        int acc = K32.a();
-        // target on the right
-        float tcx = ax + aw - 30.0f, tcy = ay + ah / 2.0f;
+        // big target on the right
+        float tcx = ax + aw - 72.0f;
+        float tcy = ay + ah * 0.5f;
         int[] rings = new int[]{0xFFEDEDED, 0xFF2B2B2B, 0xFF3A7BD5, 0xFFE0453E, 0xFFF2C14E};
-        for (int rr = 0; rr < rings.length; ++rr) {
-            K18.a(g, tcx, tcy, 22.0f - rr * 4.2f, rings[rr]);
+        float[] rr = new float[]{48.0f, 38.0f, 28.0f, 18.0f, 9.0f};
+        for (int r = 0; r < rings.length; ++r) {
+            K18.a(g, tcx, tcy, rr[r], rings[r]);
         }
-        K18.a(g, tcx, tcy, 2.2f, 0xFF111111);
-        float left = ax + 8.0f, top = ay + 12.0f, bottom = ay + ah - 12.0f;
-        float rowH = (bottom - top) / (float)m;
+        K18.a(g, tcx, tcy, 4.0f, 0xFF111111);
+        float left = ax + 42.0f;
+        float top = ay + 54.0f;
+        float bottom = ay + ah - 30.0f;
+        float rowH = (bottom - top) / (float)Math.max(1, m);
         for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
             float cy = top + rowH * ((float)i + 0.5f);
-            int c0 = K56.col(vs[i]);
             float ep = K56.elimP(rk[i], m);
-            boolean alive = p < ep;
-            boolean win = i == wp && p >= 1.0f;
-            float fade = alive ? 0.0f : K56.clamp01((p - ep) / 0.16f);
-            float a = alive ? 1.0f : 1.0f - 0.7f * fade;
-            // shot quality: winner's arrow flies into the bullseye, losers scatter wide
-            float fly = alive ? K56.clamp01(p / Math.max(0.001f, ep)) : 1.0f;
-            float startX = left + 44.0f;
-            float endX = win ? tcx - 2.0f : tcx + (12.0f + (rk[i] % 3) * 6.0f);
-            float endY = win ? tcy : cy + (i % 2 == 0 ? -1 : 1) * (10.0f + rk[i] * 3.0f);
-            float arx = K56.lerp(startX, endX, win ? K56.ease(fly) : K56.ease(K56.clamp01(p))) ;
-            float ary = K56.lerp(cy, endY, win ? K56.ease(fly) : K56.ease(K56.clamp01(p)));
-            // arrow shaft
-            K18.a(g, (int)(arx - 7.0f), (int)ary, 7, 1, K18.a(win ? acc : c0, a));
-            K18.a(g, arx, ary, win ? 2.4f : 1.8f, K18.a(win ? acc : c0, a));
-            // name chip on the far left
-            String nm = K56.fit(K56.name(e, vs[i]), 7.0f, 34.0f);
-            K18.a(g, (int)left, (int)(cy - 3.5f), 3, 7, 1, K18.a(c0, a));
-            K18.a(g, nm, left + 6.0f, cy - 4.0f, 7.0f, K18.a(win ? acc : 0xFFE6ECF5, Math.max(0.35f, a)), K18.c);
-            if (win && p >= 1.0f) K18.a(g, tcx, tcy, 25.0f, K18.a(acc, 0.22f));
+            boolean alive = p < ep || win;
+            float a = alive ? 1.0f : Math.max(0.2f, 1.0f - 0.7f * K56.clamp01((p - ep) / 0.14f));
+            K56.actor(g, K56.name(e, idx), left, cy + 11.0f, 22.0f, a, win && p >= 1.0f);
+            K56.tag(g, K56.name(e, idx), left, cy - 15.0f, 6.0f, win, a);
+            float fly = K56.ease(K56.clamp01(p / Math.max(0.001f, win ? 1.0f : ep)));
+            float endX = win ? tcx : tcx + 16.0f + (float)(rk[i] % 3) * 8.0f;
+            float endY = win ? tcy : cy + (i % 2 == 0 ? -1.0f : 1.0f) * (14.0f + (float)rk[i] * 3.0f);
+            float arx = K56.lerp(left + 14.0f, endX, fly);
+            float ary = K56.lerp(cy, endY, fly);
+            K18.a(g, (int)(arx - 10.0f), (int)ary, 10, 1, K18.a(win ? acc : 0xFFE0C070, a));
+            K18.a(g, arx, ary, win ? 2.6f : 2.0f, K18.a(win ? acc : 0xFFE0C070, a));
+            if (win && p >= 1.0f) {
+                K18.a(g, tcx, tcy, 52.0f, K18.a(acc, 0.2f));
+            }
         }
     }
 
     // =====================================================================================
     // 6 — RED LIGHT, GREEN LIGHT : advance on green, anyone moving on red is out, winner reaches the line
     // =====================================================================================
+    // 4 — RED LIGHT, GREEN LIGHT : advance on green; the ones caught topple, winner crosses.
     private static void redlight(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
-        K56.field(g, ax, ay, aw, ah, 0xFF241014, 0xFF120A0C);
-        int CAP = 8;
+        K18.d(g, ax, ay, aw, ah, 0xC8241014, 0xC8120A0C);
+        long t = K56.now();
+        int acc = K32.a();
+        boolean green = t / 1100L % 2L == 0L;
+        int light = green ? 0xFF35D06A : 0xFFE5484D;
+        int CAP = Math.min(n, 36);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        long t = K56.now();
-        int acc = K32.a();
-        // green/red light phase (ambient)
-        boolean green = ((t / 1100L) % 2L) == 0L;
-        int light = green ? 0xFF35D06A : 0xFFE5484D;
-        // the doll / finish on the right
-        float finishX = ax + aw - 16.0f;
-        K18.a(g, (int)finishX, (int)(ay + 10.0f), 2, (int)(ah - 20.0f), 0x55FFFFFF);
-        K18.a(g, finishX + 4.0f, ay + 16.0f, 4.0f, light);
-        K18.a(g, finishX + 4.0f, ay + 16.0f, 7.0f, K18.a(light, 0.3f));
-        float startX = ax + 12.0f, top = ay + 16.0f, bottom = ay + ah - 14.0f;
-        float rowH = (bottom - top) / (float)m;
-        float lane = finishX - 6.0f - startX;
+        float finishX = ax + aw - 44.0f;
+        K18.a(g, (int)finishX, ay + 40, 3, ah - 70, 0x66FFFFFF);
+        // the doll's head, glowing with the current light
+        K18.a(g, finishX + 18.0f, ay + 62.0f, 11.0f, K18.a(light, 0.3f));
+        K18.a(g, finishX + 18.0f, ay + 62.0f, 7.0f, light);
+        float startX = ax + 38.0f;
+        float top = ay + 54.0f;
+        float bottom = ay + ah - 28.0f;
+        float rowH = (bottom - top) / (float)Math.max(1, m);
+        float lane = finishX - 14.0f - startX;
         for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
             float cy = top + rowH * ((float)i + 0.5f);
-            int c0 = K56.col(vs[i]);
             float ep = K56.elimP(rk[i], m);
-            boolean alive = p < ep;
-            boolean win = i == wp && p >= 1.0f;
-            float out = alive ? 0.0f : K56.clamp01((p - ep) / 0.14f);
-            float a = alive ? 1.0f : 1.0f - 0.8f * out;
-            // advance toward the finish; winner crosses, losers freeze where they're caught
+            boolean alive = p < ep || win;
+            float out = alive ? 0.0f : K56.clamp01((p - ep) / 0.12f);
+            float a = alive ? 1.0f : Math.max(0.15f, 1.0f - 0.8f * out);
             float adv = win ? 1.0f : (alive ? K56.clamp01(p / Math.max(0.001f, ep)) : ep);
             float px = startX + lane * adv;
-            float py = cy + out * 10.0f; // caught = topple
-            float r = win ? 5.0f : 4.0f;
-            if (win) K18.a(g, px, py, r + 3.0f, K18.a(acc, 0.3f));
-            K18.a(g, px, py, r, K18.a(win ? acc : c0, a));
-            K18.a(g, px, py - 0.5f, r * 0.45f, K18.a(-1, 0.5f * a));
-            if (!alive && out < 0.4f) K56.burst(g, px, py, 4.0f * (1.0f - out), 0xFFE5484D, 1.0f - out);
-            String nm = K56.fit(K56.name(e, vs[i]), 6.0f, 40.0f);
-            K18.a(g, nm, startX, cy - 9.0f, 6.0f, K18.a(win ? acc : 0xFFCfD6E0, Math.max(0.3f, a)), K18.c);
+            K56.actor(g, K56.name(e, idx), px, cy + 11.0f + out * 12.0f, 20.0f, a, win && p >= 1.0f);
+            K56.tag(g, K56.name(e, idx), px, cy - 14.0f, 6.0f, win, a);
+            if (!alive && out < 0.4f) {
+                K56.burst(g, px, cy, 4.0f * (1.0f - out), 0xFFE5484D, 1.0f - out);
+            }
         }
-        // light banner
-        String lbl = green ? "GREEN" : "RED";
-        K18.a(g, (int)(ax + 8.0f), (int)(ay + 7.0f), (int)(K18.a(lbl, 6.5f, K18.c) + 8.0f), 10, 3, K18.a(light, 0.9f));
-        K18.b(g, lbl, ax + 8.0f + (K18.a(lbl, 6.5f, K18.c) + 8.0f) / 2.0f, ay + 9.5f, 6.5f, 0xFF0B0D12, K18.c);
+        // big light banner, top-centre
+        String lbl = green ? "GREEN LIGHT" : "RED LIGHT";
+        float lw = K18.a(lbl, 11.0f, K18.MC) + 16.0f;
+        float lx = ax + aw / 2.0f;
+        K18.a(g, Math.round(lx - lw / 2.0f), ay + 8, Math.round(lw), 18, 4, K18.a(light, 0.92f));
+        K18.b(g, lbl, lx, ay + 17.0f, 11.0f, 0xFF0B0D12, K18.MC);
     }
 
     // =====================================================================================

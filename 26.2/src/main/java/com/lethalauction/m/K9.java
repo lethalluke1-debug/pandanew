@@ -292,7 +292,7 @@ public final class K9 {
                 av = Integer.parseInt(p.getProperty("wheelTimer", "0"));
                 aw = p.getProperty("wheelImage", "");
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
-                if (ax < 0 || ax > 8) ax = 0;
+                if (ax < 0 || ax > 5) ax = 0;
                 bh = p.getProperty("giveawayPrize", "");
                 bi = p.getProperty("giveawayPrizeItem", "");
                 aa = Integer.parseInt(p.getProperty("headphonesColor", "0"));

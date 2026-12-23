@@ -136,6 +136,19 @@ implements HudElement {
         K18.a(g, "GIVEAWAY", 12.0f, 14.0f, 12.0f, acc, K18.MC);
         float gw = K18.a("GIVEAWAY  ", 12.0f, K18.MC);
         K18.a(g, gname, 12.0f + gw, 14.0f, 12.0f, -1, K18.MC);
+        // top-right HUD: prize (+ item icon) and number of players
+        String pz = K9.bh == null ? "" : K9.bh.trim();
+        String pit = K9.bi == null ? "" : K9.bi.trim();
+        float rx = (float)W - 12.0f;
+        String pv = pz.isEmpty() ? "set a prize" : pz;
+        K18.c(g, pv, rx, 14.0f, 12.0f, pz.isEmpty() ? 0xFF8A8F98 : -1, K18.MC);
+        float vx = rx - K18.a(pv, 12.0f, K18.MC);
+        if (!pit.isEmpty()) {
+            K61.item(g, vx - 9.0f, 13.0f, 14.0f, pit);
+            vx -= 18.0f;
+        }
+        K18.c(g, "Prize:", vx - 4.0f, 14.0f, 12.0f, gold, K18.MC);
+        K18.c(g, n + " playing", rx, 31.0f, 11.0f, 0xFFCDD3DE, K18.MC);
         if (K55.i()) {
             // winner reveal
             String win = K55.l();
@@ -152,25 +165,31 @@ implements HudElement {
                 K18.b(g, "wins " + prize, (float)W / 2.0f, cy + 92.0f, 16.0f, gold, K18.MC);
             }
         } else {
-            // the animated game fills most of the screen
-            if (n >= 2) {
+            // Phase 1: a full-screen announcement plays first, then fades out and the game fades in.
+            float prog = K55.r();
+            float titleA = 1.0f - K61.clamp01((prog - 0.14f) / 0.12f);   // full until 14%, gone by 26%
+            float gameA = K61.clamp01((prog - 0.20f) / 0.14f);           // appears at 20%, full by 34%
+            if (gameA > 0.01f && n >= 2) {
                 int bw = Math.min(W - 60, 920);
                 int bh = Math.min(H - 150, 470);
                 int bx = (W - bw) / 2;
                 int by = Math.round((float)H * 0.15f);
+                float prevG = K18.h;
+                K18.h = prevG * gameA;
                 K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
+                K18.h = prevG;
             }
-            // big title announcement, fading out shortly after the game starts
-            float prog = K55.r();
-            float titleA = prog < 0.18f ? 1.0f : Math.max(0.0f, 1.0f - (prog - 0.18f) / 0.16f);
             if (titleA > 0.01f) {
                 String title = gname.toUpperCase(java.util.Locale.ROOT);
-                float ty = (float)H * 0.40f;
+                float ty = (float)H * 0.42f;
+                float pop = K61.clamp01(prog / 0.10f);   // quick scale-in on first appearance
+                float sz = 30.0f + 16.0f * K61.clamp01(pop);
                 float prevA = K18.h;
                 K18.h = prevA * titleA;
-                K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, 44.0f, 0xCC000000, K18.MC);
-                K18.b(g, title, (float)W / 2.0f, ty, 44.0f, goldHi, K18.MC);
-                K18.b(g, n + " players entered", (float)W / 2.0f, ty + 38.0f, 16.0f, 0xFFEFF3F8, K18.MC);
+                K18.b(g, "THE GAME IS", (float)W / 2.0f, ty - 46.0f, 15.0f, 0xFFEFF3F8, K18.MC);
+                K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, sz, 0xCC000000, K18.MC);
+                K18.b(g, title, (float)W / 2.0f, ty, sz, goldHi, K18.MC);
+                K18.b(g, n + " players entered", (float)W / 2.0f, ty + 40.0f, 16.0f, acc, K18.MC);
                 K18.h = prevA;
             }
         }
@@ -481,6 +500,10 @@ implements HudElement {
         float c3 = c1 + 1.0f;
         float k = p - 1.0f;
         return 1.0f + c3 * k * k * k + c1 * k * k;
+    }
+
+    private static float clamp01(float v) {
+        return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
     }
 
     private static void b(GuiGraphicsExtractor g, float cx, float cy, float R) {
