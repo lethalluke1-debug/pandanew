@@ -219,6 +219,11 @@ export default {
         if (url.pathname === "/api/admin/upload" && request.method === "POST") return await uploadUpdate(request, env);
         return await admin(url.pathname.slice("/api/admin/".length), request, env);
       }
+      // Browser-openable YouTube diagnostic: /api/streamdebug?key=ADMIN_PASSWORD&handle=NAME
+      if (url.pathname === "/api/streamdebug") {
+        if (!adminPwOk(url.searchParams.get("key"), env)) return json({ error: "Wrong key" }, 401);
+        return await streamDebug(env, url.searchParams.get("handle") || "");
+      }
       return json({ error: "Not found" }, 404);
     } catch (e) {
       return json({ error: String(e && e.message || e) }, 500);
@@ -989,40 +994,86 @@ async function youtubeCheck(env, handle) {
   return { live: false, avatar: meta.avatar };
 }
 
-async function youtubeScrape(env, handle, meta) {
+// Diagnostic: shows exactly what the worker sees for a YouTube handle, so live-detection can be debugged.
+async function streamDebug(env, handle) {
   const h = handle.replace(/^@/, "");
+  if (!h) return json({ error: "add &handle=THEIR_HANDLE to the URL" }, 400);
+  const meta = await youtubeMeta(env, h);
   const liveUrl = meta.channelId
     ? "https://www.youtube.com/channel/" + meta.channelId + "/live"
     : "https://www.youtube.com/@" + encodeURIComponent(h) + "/live";
-  let html = "";
+  const out = { handle: h, hasApiKey: !!env.YT_API_KEY, meta, liveUrl };
   try {
     const res = await fetch(liveUrl + "?hl=en", {
+      redirect: "follow",
       headers: {
         "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "accept-language": "en-US,en;q=0.9",
         "cookie": "CONSENT=YES+1; SOCS=CAI",
       },
     });
+    out.httpStatus = res.status;
+    out.finalUrl = res.url || "";
+    out.redirectedToWatch = /[?&]v=[\w-]{11}/.test(out.finalUrl);
+    const html = await res.text();
+    out.htmlLength = html.length;
+    out.hasPlayerResponse = html.indexOf("ytInitialPlayerResponse") >= 0;
+    out.hasInitialData = html.indexOf("ytInitialData") >= 0;
+    out.looksLikeConsentPage = html.indexOf("consent.youtube.com") >= 0 || html.indexOf("Before you continue") >= 0;
+    const pr = extractJson(html, "ytInitialPlayerResponse");
+    const vd = pr && pr.videoDetails;
+    out.playabilityStatus = (pr && pr.playabilityStatus && pr.playabilityStatus.status) || "";
+    out.videoDetails = vd ? { isLive: !!vd.isLive, channelId: vd.channelId || "", videoId: vd.videoId || "", title: vd.title || "" } : null;
+  } catch (e) {
+    out.fetchError = String(e && e.message || e);
+  }
+  const scraped = await youtubeScrape(env, h, meta);
+  out.scrapeResult = { readable: scraped.readable, ...scraped.result };
+  out.apiResult = env.YT_API_KEY ? await youtubeApi(env, h, meta.avatar) : "no YT_API_KEY set";
+  return json(out);
+}
+
+async function youtubeScrape(env, handle, meta) {
+  const h = handle.replace(/^@/, "");
+  const liveUrl = meta.channelId
+    ? "https://www.youtube.com/channel/" + meta.channelId + "/live"
+    : "https://www.youtube.com/@" + encodeURIComponent(h) + "/live";
+  let html = "", finalUrl = "";
+  try {
+    const res = await fetch(liveUrl + "?hl=en", {
+      redirect: "follow",
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "accept-language": "en-US,en;q=0.9",
+        "cookie": "CONSENT=YES+1; SOCS=CAI",
+      },
+    });
+    finalUrl = res.url || "";
     html = await res.text();
   } catch (e) { return { readable: false, result: { live: false, avatar: meta.avatar } }; }
 
-  // Only a genuine YouTube page carries these blobs; a consent/bot interstitial doesn't.
-  const readable = html.indexOf("ytInitialPlayerResponse") >= 0 || html.indexOf("ytInitialData") >= 0;
-  if (!readable) return { readable: false, result: { live: false, avatar: meta.avatar } };
+  // Strong signal: a channel's /live URL redirects to a /watch?v=... page ONLY when they're live.
+  const redir = finalUrl.match(/[?&]v=([\w-]{11})/);
 
-  // ONLY trust the page's primary video (videoDetails). Never scan the raw HTML for "isLive" or a
-  // videoId — that matches recommended/sidebar streams and would show someone else's broadcast.
+  // Primary signal: the page's main video (videoDetails) — never scan raw HTML for "isLive"/videoId,
+  // which would match recommended/sidebar streams and show someone else's broadcast.
   const pr = extractJson(html, "ytInitialPlayerResponse");
   const vd = (pr && pr.videoDetails) || null;
   const status = (pr && pr.playabilityStatus && pr.playabilityStatus.status) || "";
-  // When we know the channel id, the primary video must belong to THIS channel (rejects /live redirects
-  // to a recommended stream). Without a key we can't verify ownership, so detection may be less exact.
   const ownerOk = !meta.channelId || !vd || !vd.channelId || vd.channelId === meta.channelId;
-  const isLive = !!(vd && vd.isLive) && status === "OK" && ownerOk;
-  if (!isLive) return { readable: true, result: { live: false, avatar: meta.avatar } };
 
-  const videoId = vd.videoId || "";
-  const title = vd.title || "";
+  let videoId = "", title = "";
+  let isLive = false;
+  if (vd && vd.isLive && status === "OK" && ownerOk) {
+    isLive = true; videoId = vd.videoId || ""; title = vd.title || "";
+  } else if (redir) {
+    // the /live URL resolved to a watch page for this channel → they're live
+    isLive = true; videoId = redir[1]; title = (vd && vd.title) || "";
+  }
+
+  const readable = html.indexOf("ytInitialPlayerResponse") >= 0 || html.indexOf("ytInitialData") >= 0 || !!redir;
+  if (!isLive) return { readable, result: { live: false, avatar: meta.avatar } };
+
   let viewers = 0;
   const mWatch = html.match(/"viewCount":\{"runs":\[\{"text":"([\d,]+)"/) || html.match(/([\d,]+) watching now/);
   if (mWatch) viewers = parseInt(mWatch[1].replace(/,/g, "")) || 0;
@@ -3561,9 +3612,11 @@ const ADMIN_HTML = `<!doctype html>
   .grow { flex:1 1 200px; }
   @media (max-width:640px){ .hide-sm{ display:none; } }
   /* ---- stream (creator handle) cell ---- */
-  .streamcell { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
-  .streamcell input { padding:8px 10px; font-size:13px; width:128px; }
-  .streamcell .sbtn { padding:8px 11px; font-size:13px; }
+  .streamcell2 { display:flex; flex-direction:column; gap:5px; }
+  .streamrow { display:flex; gap:6px; align-items:center; }
+  .streamrow input { padding:7px 9px; font-size:12px; width:120px; }
+  .streamrow .sbtn { padding:7px 10px; font-size:12px; }
+  .streamrow .pdot { width:10px; height:10px; border-radius:2px; flex:none; }
   .livedot { display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; }
   .livedot.on { background:#36d39a; box-shadow:0 0 7px #36d39a; }
   .livedot.off { background:#3a4660; }
@@ -3794,72 +3847,70 @@ function isCreator(p) {
 }
 function platLabel(v) { return v === "youtube" ? "YouTube" : "Twitch"; }
 function platColor(v) { return v === "youtube" ? "#ff3b30" : "#9146ff"; }
-function streamCell(p) {
-  if (!isCreator(p)) return '<span class="muted" style="font-size:12px">give Creator rank →</span>';
-  var c = streams[p.uuid];
-  var plat = (c && c.platform) ? c.platform : "twitch";
+function streamField(uuid, plat, c) {
+  var color = platColor(plat);
   var handle = (c && c.handle) ? c.handle : "";
+  var has = !!c;
   var live = !!(c && c.state && c.state.live);
-  var dot = c ? '<span class="livedot ' + (live ? "on" : "off") + '" title="' + (live ? "live now" : "offline") + '"></span>' : '';
-  return '<div class="streamcell" data-uuid="' + esc(p.uuid) + '">' +
-      '<div class="plat-dd" data-plat="' + plat + '">' +
-        '<button type="button" class="plat-btn"><span class="pdot" style="background:' + platColor(plat) + '"></span><span class="plabel">' + platLabel(plat) + '</span><span class="caret">&#9662;</span></button>' +
-        '<div class="plat-menu">' +
-          '<div class="plat-opt" data-v="twitch"><span class="pdot" style="background:#9146ff"></span>Twitch</div>' +
-          '<div class="plat-opt" data-v="youtube"><span class="pdot" style="background:#ff3b30"></span>YouTube</div>' +
-        '</div>' +
-      '</div>' +
-      '<input class="shandle" type="text" placeholder="handle" value="' + esc(handle) + '">' +
+  var dot = has
+    ? '<span class="livedot ' + (live ? "on" : "off") + '" title="' + (live ? "live now" : "offline") + '"></span>'
+    : '<span class="livedot off" style="opacity:.25" title="not added"></span>';
+  return '<div class="streamrow" data-uuid="' + esc(uuid) + '" data-plat="' + plat + '">' +
+      '<span class="pdot" style="background:' + color + '" title="' + platLabel(plat) + '"></span>' +
+      '<input class="shandle" type="text" placeholder="' + platLabel(plat) + ' handle" value="' + esc(handle) + '">' +
       '<button type="button" class="sbtn primary sstore">Save</button>' +
-      (c ? '<button type="button" class="sbtn danger sremove" title="remove">&#10005;</button>' : '') +
+      (has ? '<button type="button" class="sbtn danger sremove" title="remove">&#10005;</button>' : '') +
       dot +
+    '</div>';
+}
+function streamCell(p) {
+  if (!isCreator(p)) return '<span class="muted" style="font-size:12px">give Creator rank &#8594;</span>';
+  var g = streams[p.uuid] || {};
+  return '<div class="streamcell2">' +
+      streamField(p.uuid, "twitch", g.twitch) +
+      streamField(p.uuid, "youtube", g.youtube) +
     '</div>';
 }
 
 async function loadStreams() {
-  try { var d = await api("stream-list"); streams = {}; (d.creators || []).forEach(function (c) { streams[c.uuid] = c; }); renderPlayers(); } catch (e) {}
+  try {
+    var d = await api("stream-list");
+    streams = {};
+    (d.creators || []).forEach(function (c) {
+      var g = streams[c.uuid] || (streams[c.uuid] = {});
+      g[c.platform] = c;
+    });
+    renderPlayers();
+  } catch (e) {}
 }
-function closeAllDD() { Array.prototype.forEach.call(document.querySelectorAll(".plat-dd.open"), function (d) { d.classList.remove("open"); }); }
 function onStreamClick(e) {
-  var opt = e.target.closest ? e.target.closest(".plat-opt") : null;
-  var btn = e.target.closest ? e.target.closest(".plat-btn") : null;
   var store = e.target.closest ? e.target.closest(".sstore") : null;
   var remove = e.target.closest ? e.target.closest(".sremove") : null;
-  if (opt) {
-    var dd = opt.closest(".plat-dd");
-    dd.setAttribute("data-plat", opt.getAttribute("data-v"));
-    dd.querySelector(".plabel").textContent = opt.textContent.trim();
-    dd.querySelector(".plat-btn .pdot").style.background = opt.querySelector(".pdot").style.background;
-    dd.classList.remove("open");
-    return;
-  }
-  if (btn) {
-    var d2 = btn.closest(".plat-dd");
-    var wasOpen = d2.classList.contains("open");
-    closeAllDD();
-    if (!wasOpen) d2.classList.add("open");
-    e.stopPropagation();
-    return;
-  }
-  if (store) { saveStream(store.closest(".streamcell")); return; }
-  if (remove) { removeStream(remove.closest(".streamcell")); return; }
+  if (store) { saveStream(store.closest(".streamrow")); return; }
+  if (remove) { removeStream(remove.closest(".streamrow")); return; }
 }
-function saveStream(cell) {
-  if (!cell) return;
-  var uuid = cell.getAttribute("data-uuid");
-  var plat = cell.querySelector(".plat-dd").getAttribute("data-plat");
-  var handle = (cell.querySelector(".shandle").value || "").trim();
+function onStreamKey(e) {
+  if (e.key !== "Enter") return;
+  var inp = e.target.closest ? e.target.closest(".shandle") : null;
+  if (inp) { e.preventDefault(); saveStream(inp.closest(".streamrow")); }
+}
+function saveStream(row) {
+  if (!row) return;
+  var uuid = row.getAttribute("data-uuid");
+  var plat = row.getAttribute("data-plat");
+  var handle = (row.querySelector(".shandle").value || "").trim();
   if (!handle) { toast("Enter a handle first", true); return; }
-  var b = cell.querySelector(".sstore"); b.disabled = true; b.textContent = "…";
+  var b = row.querySelector(".sstore"); b.disabled = true; b.textContent = "…";
   api("stream-set", { uuid: uuid, platform: plat, handle: handle }).then(function () {
     toast("Saved — shows on the client within a minute or two");
     loadStreams();
   }).catch(function () { b.disabled = false; b.textContent = "Save"; });
 }
-function removeStream(cell) {
-  if (!cell) return;
-  var uuid = cell.getAttribute("data-uuid");
-  api("stream-remove", { uuid: uuid }).then(function () { toast("Removed from Live Streams"); loadStreams(); }).catch(function () {});
+function removeStream(row) {
+  if (!row) return;
+  var uuid = row.getAttribute("data-uuid");
+  var plat = row.getAttribute("data-plat");
+  api("stream-remove", { uuid: uuid, platform: plat }).then(function () { toast("Removed from Live Streams"); loadStreams(); }).catch(function () {});
 }
 
 // ---- events ----
@@ -3868,7 +3919,7 @@ $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.pr
 $("logoutBtn").addEventListener("click", function () { showLogin(""); });
 $("pSearch").addEventListener("input", renderPlayers);
 $("playersBox").addEventListener("click", onStreamClick);
-document.addEventListener("click", function () { closeAllDD(); });
+$("playersBox").addEventListener("keydown", onStreamKey);
 
 $("maint").addEventListener("click", function () {
   var next = !settings.maintenance;

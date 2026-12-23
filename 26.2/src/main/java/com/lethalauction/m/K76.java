@@ -21,11 +21,12 @@ import java.util.List;
 
 public final class K76 {
     public static final class Stream {
-        public final String name, handle, url, title, thumb, avatar;
+        public final String uuid, name, handle, url, title, thumb, avatar;
         public final int platform; // 0 = twitch, 1 = youtube
         public final boolean live;
         public final int viewers;
-        Stream(String name, String handle, String url, String title, String thumb, String avatar, int platform, boolean live, int viewers) {
+        Stream(String uuid, String name, String handle, String url, String title, String thumb, String avatar, int platform, boolean live, int viewers) {
+            this.uuid = uuid;
             this.name = name;
             this.handle = handle;
             this.url = url;
@@ -87,7 +88,7 @@ public final class K76 {
                         if (!el.isJsonObject()) continue;
                         JsonObject s = el.getAsJsonObject();
                         list.add(new Stream(
-                            str(s, "name"), str(s, "handle"), str(s, "url"),
+                            str(s, "uuid"), str(s, "name"), str(s, "handle"), str(s, "url"),
                             str(s, "title"), str(s, "thumb"), str(s, "avatar"),
                             "youtube".equalsIgnoreCase(str(s, "platform")) ? 1 : 0,
                             s.has("live") && !s.get("live").isJsonNull() && s.get("live").getAsBoolean(),

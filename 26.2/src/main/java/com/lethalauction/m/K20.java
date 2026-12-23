@@ -929,6 +929,54 @@ extends Screen {
     // default Steve head when a streamer has no profile picture
     private static final String STEVE_PFP = "https://mc-heads.net/avatar/MHF_Steve/64";
 
+    // one display row = one creator, merging their Twitch + YouTube entries (for the All tab)
+    private static final class Disp {
+        String uuid, name;
+        boolean live;
+        int viewers;    // total viewers across the platforms they're live on
+        int platsLive;  // bitmask of LIVE platforms (bit 0 = twitch, bit 1 = youtube)
+        int platsAll;   // bitmask of registered platforms
+        K76.Stream primary; // best stream for the preview/avatar/title/watch button
+
+        static Disp single(K76.Stream s) {
+            Disp d = new Disp();
+            d.uuid = s.uuid;
+            d.name = s.name;
+            d.platsAll = 1 << s.platform;
+            d.primary = s;
+            if (s.live) {
+                d.live = true;
+                d.viewers = s.viewers;
+                d.platsLive = 1 << s.platform;
+            }
+            return d;
+        }
+
+        void merge(K76.Stream s) {
+            this.platsAll |= 1 << s.platform;
+            if (s.live) {
+                this.viewers += s.viewers;
+                this.platsLive |= 1 << s.platform;
+                if (!this.live || this.primary == null || !this.primary.live || s.viewers > this.primary.viewers) this.primary = s;
+                this.live = true;
+            } else if (this.primary == null) {
+                this.primary = s;
+            }
+            if (this.name == null || this.name.isEmpty()) this.name = s.name;
+        }
+
+        // which platform icons to show next to the viewer count: the live ones, or all registered if offline
+        int iconMask() { return this.platsLive != 0 ? this.platsLive : this.platsAll; }
+    }
+
+    // draw the platform icons in `mask` right-aligned ending at `rightX`, return the x of the leftmost icon
+    private float lsPlatIcons(GuiGraphicsExtractor g, int mask, float rightX, float cy, float size, boolean dim) {
+        float x = rightX;
+        if ((mask & 2) != 0) { K18.b(g, K22.a(60560), x, cy, size, dim ? 0x55FFFFFF : 0xFFFF3B30, K22.a); x -= size + 3.0f; }
+        if ((mask & 1) != 0) { K18.b(g, K22.a(60677), x, cy, size, dim ? 0x55FFFFFF : 0xFF9146FF, K22.a); x -= size + 3.0f; }
+        return x;
+    }
+
     private int liveStreams(GuiGraphicsExtractor g, int t) {
         int acc = this.ak;
         int fg = -789515, muted = -5001030, faint = -8355712;
@@ -963,17 +1011,25 @@ extends Screen {
             fx += fw + 7.0f;
         }
 
-        // ---- filter + sort (most watching first) ----
-        java.util.ArrayList<K76.Stream> rows = new java.util.ArrayList<K76.Stream>();
-        for (K76.Stream s : base) {
-            if (this.lsFilter == 1 && s.platform != 0) continue;
-            if (this.lsFilter == 2 && s.platform != 1) continue;
-            rows.add(s);
+        // ---- build display rows: platform tabs show that platform; All merges a creator's platforms ----
+        java.util.ArrayList<Disp> rows = new java.util.ArrayList<Disp>();
+        if (this.lsFilter == 1 || this.lsFilter == 2) {
+            int want = this.lsFilter == 1 ? 0 : 1;
+            for (K76.Stream s : base) if (s.platform == want) rows.add(Disp.single(s));
+        } else {
+            java.util.LinkedHashMap<String, Disp> map = new java.util.LinkedHashMap<String, Disp>();
+            for (K76.Stream s : base) {
+                String k = (s.uuid != null && !s.uuid.isEmpty()) ? s.uuid : ("h" + s.platform + ":" + s.handle);
+                Disp d = map.get(k);
+                if (d == null) map.put(k, Disp.single(s));
+                else d.merge(s);
+            }
+            rows.addAll(map.values());
         }
-        rows.sort((a, b) -> b.viewers - a.viewers);
+        rows.sort((a, b) -> a.live != b.live ? (a.live ? -1 : 1) : (b.viewers - a.viewers));
 
         int liveN = 0;
-        for (K76.Stream s : rows) if (s.live) ++liveN;
+        for (Disp d : rows) if (d.live) ++liveN;
         String lc = liveN + " live";
         float lcw = K18.a(lc, 11.0f, K18.a);
         K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
@@ -990,8 +1046,9 @@ extends Screen {
         }
         if (this.lsFeatured < 0 || this.lsFeatured >= rows.size()) this.lsFeatured = 0;
         int f = this.lsFeatured;
-        K76.Stream fs = rows.get(f);
-        boolean fLive = fs.live;
+        Disp fd = rows.get(f);
+        K76.Stream fs = fd.primary;
+        boolean fLive = fd.live;
 
         // ---- featured preview panel (real thumbnail, else animated placeholder) ----
         int px = 240, py = t + 132, pw = 500, ph = 268;
@@ -1033,13 +1090,17 @@ extends Screen {
             infoX = px + 60;
         }
         float fNameW = (float)(px + pw - 14 - infoX);
-        K18.a(g, lsFit(lsClean(fs.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.c);
-        int fpl = yt ? 0xFFFF3B30 : 0xFF9146FF;
-        K18.b(g, K22.a(yt ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
+        K18.a(g, lsFit(lsClean(fd.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.c);
+        // platform icon(s) — both when live on both — then the total viewer count + title
+        int fmask = fd.iconMask();
+        float ix = (float)(infoX + 8);
+        if ((fmask & 1) != 0) { K18.b(g, K22.a(60677), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFF9146FF : 0x66FFFFFF, K22.a); ix += 16.0f; }
+        if ((fmask & 2) != 0) { K18.b(g, K22.a(60560), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFFFF3B30 : 0x66FFFFFF, K22.a); ix += 16.0f; }
+        float ftextX = ix;
         String fttl = lsClean(fs.title);
-        String fline = fLive ? fs.viewers + " watching" + (fttl.isEmpty() ? "" : "  -  " + fttl) : (fttl.isEmpty() ? "Offline" : fttl);
-        fline = lsFit(fline, (float)(px + pw - 14 - (infoX + 16)), 10.5f, K18.c);
-        K18.a(g, fline, (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.c);
+        String fline = fLive ? fd.viewers + " watching" + (fttl.isEmpty() ? "" : "  -  " + fttl) : (fttl.isEmpty() ? "Offline" : fttl);
+        fline = lsFit(fline, (float)(px + pw - 14) - ftextX, 10.5f, K18.c);
+        K18.a(g, fline, ftextX, (float)(py + ph - 20), 10.5f, -2500135, K18.c);
 
         // ---- WATCH LIVE button ----
         final K76.Stream fsb = fs;
@@ -1051,7 +1112,8 @@ extends Screen {
         K18.a(g, "STREAMERS", (float)lx, (float)(t + 120), 8.5f, -8355712, K18.c);
         int maxRows = 7;
         for (int r = 0; r < rows.size() && r < maxRows; ++r) {
-            K76.Stream s = rows.get(r);
+            Disp d = rows.get(r);
+            K76.Stream s = d.primary;
             float a = Math.max(0.0f, Math.min(1.0f, (float)(now - this.Y - (long)r * 55L) / 220.0f));
             if (r < this.lsRowAnim.length) this.lsRowAnim[r] = a;
             K18.h = savedH * a;
@@ -1061,7 +1123,6 @@ extends Screen {
             boolean hov = this.aU >= (float)lx && this.aU < (float)(lx + lwid) && this.aV >= (float)rowY && this.aV < (float)(rowY + 40);
             K18.a(g, Math.round((float)lx + ox), rowY, lwid, 40, 9,
                 sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
-            int av = s.platform == 1 ? 0xFFFF3B30 : 0xFF9146FF;
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
             K75.Avatar pfp = K75.get(s.avatar.isEmpty() ? STEVE_PFP : s.avatar);
@@ -1069,20 +1130,21 @@ extends Screen {
                 K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
             } else {
                 K18.a(g, (float)(avx + 12), (float)(avy + 12), 12.0f, 0x22FFFFFF);
-                K18.b(g, s.name.isEmpty() ? "?" : s.name.substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
+                K18.b(g, d.name.isEmpty() ? "?" : d.name.substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
             }
             float rowTxtW = (float)(lwid - 40 - 58);
-            K18.a(g, lsFit(lsClean(s.name), rowTxtW, 12.0f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
-            String rttl = s.live ? (lsClean(s.title).isEmpty() ? "live" : lsClean(s.title)) : "offline";
+            K18.a(g, lsFit(lsClean(d.name), rowTxtW, 12.0f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
+            String rttl = d.live ? (lsClean(s.title).isEmpty() ? "live" : lsClean(s.title)) : "offline";
             K18.a(g, lsFit(rttl, rowTxtW, 8.5f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.c);
-            if (s.live) {
-                String vs = Integer.toString(s.viewers);
-                float vx = (float)(lx + lwid) + ox - 9.0f;
+            // platform icon(s) + total viewers, right-aligned; both icons when live on both platforms
+            float vx = (float)(lx + lwid) + ox - 9.0f;
+            if (d.live) {
+                String vs = Integer.toString(d.viewers);
                 K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
                 float vsw = K18.a(vs, 11.0f, K18.c);
-                K18.b(g, K22.a(s.platform == 1 ? 60560 : 60677), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, av, K22.a);
+                this.lsPlatIcons(g, d.iconMask(), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, false);
             } else {
-                K18.b(g, K22.a(s.platform == 1 ? 60560 : 60677), (float)(lx + lwid) + ox - 14.0f, (float)(rowY + 25), 11.5f, 0x55FFFFFF, K22.a);
+                this.lsPlatIcons(g, d.iconMask(), vx - 5.0f, (float)(rowY + 25), 11.5f, true);
             }
             final int fr = r;
             this.a(lx, rowY, lwid, 40, () -> {
