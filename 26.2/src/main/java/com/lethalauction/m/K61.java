@@ -129,8 +129,8 @@ implements HudElement {
         int acc = K32.a();
         int gold = 0xFFFFC24A;
         int goldHi = 0xFFFFD98A;
-        // dimmed backdrop
-        K18.a(g, 0, 0, W, H, 0x5A000000);
+        // light dim so the world still shows through (see-through)
+        K18.a(g, 0, 0, W, H, 0x3C000000);
         String gname = game >= 0 && game < K55.n.length ? K55.n[game] : "Giveaway";
         // top-left banner
         K18.a(g, "GIVEAWAY", 12.0f, 14.0f, 12.0f, acc, K18.MC);
@@ -152,18 +152,26 @@ implements HudElement {
                 K18.b(g, "wins " + prize, (float)W / 2.0f, cy + 92.0f, 16.0f, gold, K18.MC);
             }
         } else {
-            // announcement title + animated game
-            String title = gname.toUpperCase(java.util.Locale.ROOT);
-            float ty = (float)H * 0.24f;
-            K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, 40.0f, 0xCC000000, K18.MC);
-            K18.b(g, title, (float)W / 2.0f, ty, 40.0f, goldHi, K18.MC);
-            K18.b(g, n + " players entered", (float)W / 2.0f, ty + 36.0f, 16.0f, 0xFFCDD3DE, K18.MC);
+            // the animated game fills most of the screen
             if (n >= 2) {
-                int bw = Math.min(W - 80, 760);
-                int bh = Math.min(H - 240, 360);
+                int bw = Math.min(W - 60, 920);
+                int bh = Math.min(H - 150, 470);
                 int bx = (W - bw) / 2;
-                int by = Math.round(ty + 64.0f);
+                int by = Math.round((float)H * 0.15f);
                 K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
+            }
+            // big title announcement, fading out shortly after the game starts
+            float prog = K55.r();
+            float titleA = prog < 0.18f ? 1.0f : Math.max(0.0f, 1.0f - (prog - 0.18f) / 0.16f);
+            if (titleA > 0.01f) {
+                String title = gname.toUpperCase(java.util.Locale.ROOT);
+                float ty = (float)H * 0.40f;
+                float prevA = K18.h;
+                K18.h = prevA * titleA;
+                K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, 44.0f, 0xCC000000, K18.MC);
+                K18.b(g, title, (float)W / 2.0f, ty, 44.0f, goldHi, K18.MC);
+                K18.b(g, n + " players entered", (float)W / 2.0f, ty + 38.0f, 16.0f, 0xFFEFF3F8, K18.MC);
+                K18.h = prevA;
             }
         }
         K18.c(g, "ESC to end early", (float)(W - 12), (float)(H - 14), 9.0f, 0xFF8A8F98, K18.MC);

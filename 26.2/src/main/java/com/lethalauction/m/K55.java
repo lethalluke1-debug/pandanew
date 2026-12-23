@@ -36,7 +36,7 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Paper Planes", "Last Stand", "Dodgeball", "King of Hill", "Snowball", "Archery", "Red Light", "Island", "Random"};
+    public static final String[] n = new String[]{"Tower Climb", "Last Stand", "Dodgeball", "Musical Chairs", "Snowball", "Archery", "Red Light", "Island", "Random"};
     private static final long[] r = new long[]{5200L, 5600L, 5000L, 5200L, 5000L, 5200L, 6000L, 5600L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
@@ -282,6 +282,10 @@ public final class K55 {
             String prize = K9.bh == null ? "" : K9.bh.trim();
             String msg = "Giveaway winner: " + win + (prize.isEmpty() ? "" : " wins " + prize) + "! [" + gname + "]";
             mc.getConnection().sendChat(msg);
+            // local confirmation for the streamer (viewers see the server copy above)
+            if (mc.player != null) {
+                mc.player.sendSystemMessage((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal((String)("\u00a7e[Giveaway] \u00a7fSent to chat: " + win)));
+            }
         }
         catch (Exception exception) {
             // empty catch block

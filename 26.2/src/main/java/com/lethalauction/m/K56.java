@@ -23,10 +23,10 @@ final class K56 {
 
     static void a(GuiGraphicsExtractor g, int game, List<K55.C106> e, int n, int winner, float p, boolean running, int ax, int ay, int aw, int ah) {
         switch (game) {
-            case 0: { K56.planes(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 0: { K56.climb(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 1: { K56.laststand(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 2: { K56.dodgeball(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 3: { K56.hill(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 3: { K56.chairs(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 4: { K56.snowball(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 5: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 6: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
@@ -96,48 +96,101 @@ final class K56 {
         K18.a(g, x, y, r * 0.55f, K18.a(-1, a));
     }
 
+    // ---- player-skin actors (full-body mc-heads sprite) + Minecraft-font name tags ----
+    // Full-body skin sprite for an entrant (cached, async). Null while loading / bad name.
+    private static K75.Avatar body(String name) {
+        if (name == null) return null;
+        String n = name.replaceAll("[^A-Za-z0-9_]", "");
+        if (n.length() < 3 || n.length() > 16) return null;
+        return K75.getRect("https://mc-heads.net/body/" + n);
+    }
+    // Draw a player: body sprite centred at cx with feet at feetY, total height h.
+    private static void actor(GuiGraphicsExtractor g, String name, int col, float cx, float feetY, float h, float alpha, boolean win) {
+        float w = h * 0.5f;
+        int ix = Math.round(cx - w / 2.0f);
+        int iy = Math.round(feetY - h);
+        if (win) {
+            K18.a(g, cx, feetY - h * 0.5f, w * 0.95f, K18.a(K32.a(), 0.26f * alpha));
+        }
+        K75.Avatar b = K56.body(name);
+        if (b != null) {
+            K18.a(g, b.id, ix, iy, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), b.w, b.h, K18.a(-1, alpha));
+        } else {
+            K18.a(g, Math.round(cx - w * 0.34f), iy, Math.max(1, Math.round(w * 0.68f)), Math.max(1, Math.round(h * 0.42f)), 1, K18.a(0xFFCBA98B, alpha));
+            K18.a(g, Math.round(cx - w * 0.5f), Math.round(iy + h * 0.42f), Math.max(1, Math.round(w)), Math.max(1, Math.round(h * 0.58f)), 1, K18.a(col, alpha));
+        }
+    }
+    // Minecraft-font username tag centred at (cx, cy) with a subtle dark pill behind it.
+    private static void tag(GuiGraphicsExtractor g, String name, float cx, float cy, float size, boolean win, float alpha) {
+        String nm = K56.fit2(name, size, 96.0f);
+        float tw = K18.a(nm, size, K18.MC) + 6.0f;
+        float th = size + 3.0f;
+        K18.a(g, Math.round(cx - tw / 2.0f), Math.round(cy - th / 2.0f), Math.max(1, Math.round(tw)), Math.max(1, Math.round(th)), 2, K18.a(0xCC000000, 0.72f * alpha));
+        K18.b(g, nm, cx, cy, size, K18.a(win ? K32.a() : -1, alpha), K18.MC);
+    }
+    private static String fit2(String s, float size, float maxW) {
+        if (s == null) return "";
+        if (K18.a(s, size, K18.MC) <= maxW) return s;
+        while (s.length() > 1 && K18.a(s + "\u2026", size, K18.MC) > maxW) s = s.substring(0, s.length() - 1);
+        return s + "\u2026";
+    }
+    // stable pseudo-random in [0,1) from an integer seed (so positions don't jitter each frame)
+    private static float rnd(int seed) {
+        int h = seed * 374761393 + 668265263;
+        h = (h ^ h >>> 13) * 1274126177;
+        h ^= h >>> 16;
+        return (float)(h & 0xFFFFFF) / 1.6777216E7f;
+    }
+
     // =====================================================================================
     // 0 — PAPER PLANES : each entrant throws; shortest flight is eliminated, winner glides furthest
     // =====================================================================================
-    private static void planes(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
-        K56.field(g, ax, ay, aw, ah, 0xFF101C33, 0xFF0A1120);
-        int CAP = 6;
+    // 0 — TOWER CLIMB : everyone scales a wall with their skin + name; winner reaches the TOP.
+    private static void climb(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        // translucent brick wall so the world still shows through
+        K18.d(g, ax, ay, aw, ah, 0xD69AA0A6, 0xD67E848A);
+        for (int yy = ay + 18; yy < ay + ah; yy += 18) {
+            K18.a(g, ax, yy, aw, 1, 0x22000000);
+        }
+        long t = K56.now();
+        int acc = K32.a();
+        int CAP = Math.min(n, 48);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        long t = K56.now();
-        float left = ax + 46.0f;
-        float top = ay + 14.0f;
-        float bottom = ay + ah - 14.0f;
-        float rowH = (bottom - top) / (float)m;
-        float lane = (ax + aw - 16.0f) - left;
-        // finish line
-        int acc = K32.a();
-        K18.a(g, (int)(ax + aw - 15.0f), (int)top - 2, 2, (int)(bottom - top) + 4, K18.a(acc, 0.7f));
+        float topY = ay + 42.0f;
+        float baseY = ay + ah - 24.0f;
+        float lane = baseY - topY;
+        // TOP line + a mid height marker
+        K18.a(g, ax + 6, Math.round(topY), aw - 12, 1, 0x40FFFFFF);
+        K18.a(g, "TOP", (float)(ax + 10), topY - 5.0f, 8.0f, 0xFFFFC24A, K18.MC);
+        K18.a(g, ax + 6, Math.round((topY + baseY) / 2.0f), aw - 12, 1, 0x24FFFFFF);
+        float wh = 0.0f;
+        String wname = K56.name(e, winner);
         for (int i = 0; i < m; ++i) {
-            float cy = top + rowH * ((float)i + 0.5f);
-            int c0 = K56.col(vs[i]);
+            int idx = vs[i];
+            boolean win = i == wp;
             float ep = K56.elimP(rk[i], m);
-            boolean alive = p < ep;
-            boolean win = i == wp && p >= 1.0f;
-            float fell = alive ? 0.0f : K56.clamp01((p - ep) / 0.16f);
-            // flight distance: alive planes keep climbing toward the finish, losers stall where they dropped
-            float flight = alive ? 0.22f + 0.78f * K56.ease(K56.clamp01(p / Math.max(0.001f, ep) * 0.96f)) : 0.18f + 0.34f * ep;
-            float px = left + lane * flight;
-            float py = cy + (alive ? (float)Math.sin(t / 320.0 + (double)i) * 1.4f : 0.0f) + fell * 16.0f;
-            float a = alive ? 1.0f : 1.0f - 0.72f * fell;
-            // trail
-            if (px > left) K18.a(g, (int)left, (int)cy, (int)(px - left), 1, K18.a(c0, 0.22f * a));
-            // plane: nose circle + a little tail fin
-            K18.a(g, (int)(px - 6.0f), (int)(py - 1.0f), 5, 2, K18.a(c0, 0.85f * a));
-            K18.a(g, px, py, win ? 3.0f : 2.2f, win ? K18.a(acc, 1.0f) : K18.a(c0, a));
-            if (win) K18.a(g, px, py, 5.2f, K18.a(acc, 0.35f));
-            // name on the left
-            String nm = K56.fit(K56.name(e, vs[i]), 7.5f, 38.0f);
-            K18.a(g, (int)(ax + 7.0f), (int)(cy - 3.0f), 3, 6, 1, K18.a(c0, a));
-            K18.a(g, nm, ax + 12.0f, cy - 4.0f, 7.5f, K18.a(win ? acc : 0xFFE6ECF5, a), K18.c);
+            float goal = win ? 1.0f : Math.min(0.9f, 0.22f + 0.66f * (1.0f - (float)rk[i] / (float)m));
+            float cf = K56.ease(K56.clamp01(p / (win ? 1.0f : Math.max(0.2f, ep)))) * goal;
+            float colx = ax + 22.0f + (aw - 44.0f) * K56.rnd(idx * 2 + 1);
+            float wob = (float)Math.sin(t / 300.0 + (double)idx) * 2.0f;
+            float feetY = baseY - lane * cf + wob;
+            float hgt = 26.0f;
+            K56.actor(g, K56.name(e, idx), K56.col(idx), colx, feetY, hgt, 1.0f, win && p >= 1.0f);
+            K56.tag(g, K56.name(e, idx), colx, feetY - hgt - 6.0f, 7.0f, win, 1.0f);
+            if (win) {
+                wh = cf;
+            }
         }
+        // leaderboard pill, top-centre
+        int metres = Math.round(40.0f + wh * 260.0f);
+        String lead = "1st: " + K56.fit2(wname, 8.5f, 120.0f) + "  " + metres + "m";
+        float lw = K18.a(lead, 8.5f, K18.MC) + 14.0f;
+        float lx = ax + aw / 2.0f;
+        K18.a(g, Math.round(lx - lw / 2.0f), ay + 6, Math.round(lw), 16, 3, K18.a(0xFF141414, 0.92f), K18.a(acc, 0.85f));
+        K18.b(g, lead, lx, ay + 14.0f, 8.5f, 0xFFFFC24A, K18.MC);
     }
 
     // =====================================================================================
@@ -236,49 +289,59 @@ final class K56 {
     // =====================================================================================
     // 3 — KING OF THE HILL : players crowd a hill, the pushed-off slide away, last on top wins
     // =====================================================================================
-    private static void hill(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
-        K56.field(g, ax, ay, aw, ah, 0xFF13231A, 0xFF0A130E);
-        int CAP = 9;
+    // 3 — MUSICAL CHAIRS : players orbit a ring of chairs; each round loses one; last one sits.
+    private static void chairs(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = K56.now();
+        int acc = K32.a();
+        int CAP = Math.min(n, 40);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        long t = K56.now();
-        int acc = K32.a();
         float cx = ax + aw / 2.0f;
-        float peakY = ay + 22.0f;
-        float baseY = ay + ah - 16.0f;
-        float halfW = aw / 2.0f - 12.0f;
-        // hill (stacked triangle bands)
-        for (int b = 0; b < 7; ++b) {
-            float fy = (float)b / 7.0f;
-            float yy = K56.lerp(peakY + 6.0f, baseY, fy);
-            float ww = halfW * fy;
-            int cc = K18.a(0xFF2E7D4F, 0xFF16351F, fy);
-            K18.a(g, (int)(cx - ww), (int)yy, (int)(ww * 2.0f), (int)((baseY - peakY) / 7.0f + 1.0f), cc);
+        float cy = ay + ah / 2.0f + 8.0f;
+        int rounds = Math.max(1, m - 1);
+        int curRound = Math.min(rounds, 1 + (int)(p * (float)rounds));
+        int chairsN = Math.max(1, m - curRound);
+        int live = K56.leftCount(m, p);
+        // chair ring (slowly rotating)
+        float rx = aw * 0.30f;
+        float ry = ah * 0.26f;
+        int ring = Math.max(8, chairsN);
+        for (int c = 0; c < ring; ++c) {
+            double a = (double)c / (double)ring * Math.PI * 2.0 - Math.PI / 2.0 + t / 4200.0;
+            float sxp = cx + (float)Math.cos(a) * rx;
+            float syp = cy + (float)Math.sin(a) * ry;
+            K18.a(g, Math.round(sxp - 3.0f), Math.round(syp - 3.0f), 6, 6, 1, K18.a(0xFFB07A3A, 0.85f));
+            K18.a(g, Math.round(sxp - 3.0f), Math.round(syp - 1.0f), 6, 3, 1, K18.a(0xFF8A5A24, 0.85f));
         }
-        // flag on the peak
-        K18.a(g, (int)cx, (int)(peakY - 8.0f), 1, 10, K18.a(acc, 0.9f));
-        K18.a(g, (int)cx, (int)(peakY - 8.0f), 6, 4, K18.a(acc, 0.9f));
+        // players orbit a larger ring; winner takes the centre at the end
+        float orx = aw * 0.44f;
+        float ory = ah * 0.40f;
         for (int i = 0; i < m; ++i) {
-            int c0 = K56.col(vs[i]);
+            int idx = vs[i];
+            boolean win = i == wp;
             float ep = K56.elimP(rk[i], m);
-            boolean alive = p < ep;
-            boolean win = i == wp && p >= 1.0f;
-            float push = alive ? 0.0f : K56.clamp01((p - ep) / 0.18f);
-            float a = alive ? 1.0f : 1.0f - 0.7f * push;
-            // alive players climb toward the peak as the round advances; winner reaches the top
-            float climb = win ? 1.0f : (alive ? 0.35f + 0.5f * K56.clamp01(p / Math.max(0.001f, ep)) : 0.0f);
-            float ringR = K56.lerp(halfW * 0.78f, 6.0f, climb);
-            double ang = (double)i / (double)m * Math.PI * 2.0 + t / 1400.0;
-            float px = cx + (float)Math.cos(ang) * ringR + push * (float)Math.cos(ang) * 40.0f;
-            float py = K56.lerp(baseY - 10.0f, peakY + 2.0f, climb) + push * 16.0f;
-            float r = win ? 5.5f : 4.5f;
-            if (win) K18.a(g, px, py, r + 3.0f, K18.a(acc, 0.3f));
-            K18.a(g, px, py, r, K18.a(win ? acc : c0, a));
-            K18.a(g, px, py - 0.5f, r * 0.45f, K18.a(-1, 0.5f * a));
-            String nm = K56.fit(K56.name(e, vs[i]), 6.0f, 40.0f);
-            K18.b(g, nm, px, py + r + 1.0f, 6.0f, K18.a(win ? acc : 0xFFD8DEE9, Math.max(0.3f, a)), K18.c);
+            boolean alive = p < ep || win;
+            float fade = alive ? 1.0f : Math.max(0.12f, 1.0f - K56.clamp01((p - ep) / 0.14f));
+            double a = (double)i / (double)m * Math.PI * 2.0 + t / 2600.0;
+            float px = cx + (float)Math.cos(a) * orx;
+            float py = cy + (float)Math.sin(a) * ory;
+            if (win && p >= 1.0f) {
+                px = cx;
+                py = cy + 6.0f;
+            }
+            float hgt = 22.0f;
+            K56.actor(g, K56.name(e, idx), K56.col(idx), px, py + hgt * 0.5f, hgt, fade, win && p >= 1.0f);
+            K56.tag(g, K56.name(e, idx), px, py - hgt * 0.62f, 6.5f, win, fade);
+        }
+        // centre round announcement
+        String r1 = "ROUND " + curRound + ": " + chairsN + " CHAIRS";
+        K18.b(g, r1, cx, cy - 7.0f, 11.0f, 0xCC000000, K18.MC);
+        K18.b(g, r1, cx, cy - 8.0f, 11.0f, -1, K18.MC);
+        int out = m - live;
+        if (out > 0 && p < 1.0f) {
+            K18.b(g, out + (out == 1 ? " player had no chair!" : " players had no chair!"), cx, cy + 8.0f, 7.5f, 0xFFFF6B6B, K18.MC);
         }
     }
 
