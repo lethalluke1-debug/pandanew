@@ -19,6 +19,9 @@ package com.lethalauction.m;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import com.lethalauction.LethalAuctionClient;
 import com.lethalauction.m.K1;
 import com.lethalauction.m.K14;
@@ -414,6 +417,72 @@ public final class K38 {
             z.remove(sha);
             return null;
         });
+    }
+
+    // Creator-pack skins: fetch a player's real skin PNG from Mojang by UUID and register it as a
+    // texture, cached. Returns null until ready (callers fall back to a placeholder). A bare uuid+name
+    // GameProfile has no textures, which is why the figures were rendering as Steve.
+    private static final Map<UUID, Identifier> st = new ConcurrentHashMap<UUID, Identifier>();
+    private static final Set<UUID> stBusy = ConcurrentHashMap.newKeySet();
+
+    public static Identifier skinTex(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        Identifier cached = st.get(id);
+        if (cached != null) {
+            return cached;
+        }
+        if (!stBusy.add(id)) {
+            return null;
+        }
+        String uuid = id.toString().replace("-", "");
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + uuid)).timeout(Duration.ofSeconds(15L)).GET().build();
+        a.sendAsync(req, HttpResponse.BodyHandlers.ofString()).thenAccept(resp -> {
+            try {
+                if (resp.statusCode() != 200 || resp.body() == null) {
+                    stBusy.remove(id);
+                    return;
+                }
+                JsonObject prof = JsonParser.parseString((String)resp.body()).getAsJsonObject();
+                String encoded = prof.getAsJsonArray("properties").get(0).getAsJsonObject().get("value").getAsString();
+                JsonObject textures = JsonParser.parseString((String)new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("textures");
+                if (textures == null || !textures.has("SKIN")) {
+                    stBusy.remove(id);
+                    return;
+                }
+                String url = textures.getAsJsonObject("SKIN").get("url").getAsString();
+                a.sendAsync(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20L)).GET().build(), HttpResponse.BodyHandlers.ofByteArray()).thenAccept(pres -> {
+                    byte[] png = (byte[])pres.body();
+                    if (pres.statusCode() != 200 || png == null) {
+                        stBusy.remove(id);
+                        return;
+                    }
+                    Minecraft.getInstance().execute(() -> {
+                        try {
+                            NativeImage image = NativeImage.read((byte[])png);
+                            Identifier texId = Identifier.fromNamespaceAndPath((String)"lethalauction", (String)("creator_skin/" + uuid));
+                            Minecraft.getInstance().getTextureManager().register(texId, (AbstractTexture)new DynamicTexture(() -> "Lethal Client creator skin " + uuid, image));
+                            st.put(id, texId);
+                        }
+                        catch (Exception e) {
+                            LethalAuctionClient.LOGGER.warn("Could not load a creator skin", (Throwable)e);
+                        }
+                        stBusy.remove(id);
+                    });
+                }).exceptionally(e -> {
+                    stBusy.remove(id);
+                    return null;
+                });
+            }
+            catch (Exception e) {
+                stBusy.remove(id);
+            }
+        }).exceptionally(e -> {
+            stBusy.remove(id);
+            return null;
+        });
+        return null;
     }
 
     private static void b(String server, String key) {

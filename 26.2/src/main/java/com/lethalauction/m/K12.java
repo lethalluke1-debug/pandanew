@@ -67,10 +67,7 @@ import java.util.Random;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.player.PlayerSkin;
-import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -115,7 +112,6 @@ public final class K12 {
     // resolved lazily on the client thread and cached. Refreshed from every license check, so a
     // newly-added creator appears without a mod update.
     private static volatile List<C79> cf = new java.util.ArrayList<C79>();
-    private static final Map<String, java.util.function.Supplier<PlayerSkin>> cfSkins = new java.util.concurrent.ConcurrentHashMap<String, java.util.function.Supplier<PlayerSkin>>();
 
     public static List<C79> creators() {
         return cf;
@@ -159,46 +155,17 @@ public final class K12 {
         cf = list;
     }
 
-    private static java.util.function.Supplier<PlayerSkin> cfLookup(C79 f) {
-        return cfSkins.computeIfAbsent(f.d().toString(), k -> {
-            try {
-                return Minecraft.getInstance().getSkinManager().createLookup(new GameProfile(f.d(), f.b()), false);
-            } catch (Exception e) {
-                return null;
-            }
-        });
-    }
-
-    // Texture Identifier to render a figure with: the live skin for creator figures, else the baked one.
+    // Texture Identifier to render a figure with: for a creator figure, the player's real skin fetched
+    // from Mojang by UUID (null until it loads, so we fall back to the placeholder); else the baked one.
     public static Identifier tex(C79 f) {
         if (f == null || f.d() == null) {
             return f == null ? null : f.c();
         }
-        try {
-            java.util.function.Supplier<PlayerSkin> sup = K12.cfLookup(f);
-            if (sup != null) {
-                PlayerSkin sk = sup.get();
-                if (sk != null && sk.body() != null) {
-                    return sk.body().texturePath();
-                }
-            }
-        } catch (Exception exception) {}
-        return f.c();
+        Identifier skin = K38.skinTex(f.d());
+        return skin != null ? skin : f.c();
     }
 
     public static boolean slim(C79 f) {
-        if (f == null || f.d() == null) {
-            return false;
-        }
-        try {
-            java.util.function.Supplier<PlayerSkin> sup = K12.cfLookup(f);
-            if (sup != null) {
-                PlayerSkin sk = sup.get();
-                if (sk != null) {
-                    return sk.model() == PlayerModelType.SLIM;
-                }
-            }
-        } catch (Exception exception) {}
         return false;
     }
     public static final List<C77> cars = List.of(
