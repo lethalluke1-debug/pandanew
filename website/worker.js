@@ -568,8 +568,8 @@ async function admin(action, request, env) {
     const isCreator = [row.role, row.role2].some((r) => String(r || "").trim().toLowerCase() === "creator");
     if (!isCreator) return json({ error: "Give this player the Creator rank first." }, 400);
     const creators = await getCreators(env);
-    // keep the creator's OTHER platform (a creator can have both a Twitch and a YouTube handle)
-    const next = creators.filter((c) => !(c.uuid === uuid && c.platform === platform));
+    // one platform per creator: replace ANY existing entry for this player (Twitch OR YouTube, not both)
+    const next = creators.filter((c) => c.uuid !== uuid);
     next.push({ uuid, name: row.name || body.name || handle, platform, handle });
     await setSetting(env, "stream_creators", JSON.stringify(next));
     await env.LICENSES.delete("streams:cache").catch(() => {});
@@ -4626,9 +4626,29 @@ function streamField(uuid, plat, c) {
 function streamCell(p) {
   if (!isCreator(p)) return '<span class="muted" style="font-size:12px">give Creator rank &#8594;</span>';
   var g = streams[p.uuid] || {};
-  return '<div class="streamcell2">' +
-      streamField(p.uuid, "twitch", g.twitch) +
-      streamField(p.uuid, "youtube", g.youtube) +
+  // One platform per creator: a single row with a Twitch/YouTube toggle (not both at once).
+  var c = g.twitch || g.youtube || null;
+  var plat = c ? c.platform : "twitch";
+  var handle = c ? c.handle : "";
+  var has = !!c;
+  var live = !!(c && c.state && c.state.live);
+  var dot = has
+    ? '<span class="livedot ' + (live ? "on" : "off") + '" title="' + (live ? "live now" : "offline") + '"></span>'
+    : '<span class="livedot off" style="opacity:.25" title="not added"></span>';
+  function pbtn(pv, label) {
+    var on = plat === pv;
+    return '<button type="button" class="splat" data-p="' + pv + '" style="padding:3px 10px;font-size:11px;border-radius:7px;margin-right:4px;cursor:pointer;'
+      + (on ? 'background:' + platColor(pv) + ';color:#0b0e14;font-weight:800;border:1px solid ' + platColor(pv) + ';'
+            : 'background:transparent;color:#9aa2ae;border:1px solid rgba(255,255,255,.15);')
+      + '">' + label + '</button>';
+  }
+  return '<div class="streamcell2 streamrow" data-uuid="' + esc(p.uuid) + '" data-plat="' + plat + '">' +
+      '<span class="pdot" style="background:' + platColor(plat) + '" title="' + platLabel(plat) + '"></span>' +
+      pbtn("twitch", "Twitch") + pbtn("youtube", "YouTube") +
+      '<input class="shandle" type="text" placeholder="handle" value="' + esc(handle) + '">' +
+      '<button type="button" class="sbtn primary sstore">Save</button>' +
+      (has ? '<button type="button" class="sbtn danger sremove" title="remove">&#10005;</button>' : '') +
+      dot +
     '</div>';
 }
 
@@ -4646,6 +4666,22 @@ async function loadStreams() {
 function onStreamClick(e) {
   var store = e.target.closest ? e.target.closest(".sstore") : null;
   var remove = e.target.closest ? e.target.closest(".sremove") : null;
+  var pbtn = e.target.closest ? e.target.closest(".splat") : null;
+  if (pbtn) {
+    var row = pbtn.closest(".streamrow");
+    var pv = pbtn.getAttribute("data-p");
+    row.setAttribute("data-plat", pv);
+    row.querySelectorAll(".splat").forEach(function (b) {
+      var on = b === pbtn, bp = b.getAttribute("data-p");
+      b.style.background = on ? platColor(bp) : "transparent";
+      b.style.color = on ? "#0b0e14" : "#9aa2ae";
+      b.style.fontWeight = on ? "800" : "600";
+      b.style.border = "1px solid " + (on ? platColor(bp) : "rgba(255,255,255,.15)");
+    });
+    var pd = row.querySelector(".pdot");
+    if (pd) pd.style.background = platColor(pv);
+    return;
+  }
   if (store) { saveStream(store.closest(".streamrow")); return; }
   if (remove) { removeStream(remove.closest(".streamrow")); return; }
 }
@@ -4669,8 +4705,8 @@ function saveStream(row) {
 function removeStream(row) {
   if (!row) return;
   var uuid = row.getAttribute("data-uuid");
-  var plat = row.getAttribute("data-plat");
-  api("stream-remove", { uuid: uuid, platform: plat }).then(function () { toast("Removed from Live Streams"); loadStreams(); }).catch(function () {});
+  // One platform per creator — remove every entry for this player.
+  api("stream-remove", { uuid: uuid }).then(function () { toast("Removed from Live Streams"); loadStreams(); }).catch(function () {});
 }
 
 // ---- events ----

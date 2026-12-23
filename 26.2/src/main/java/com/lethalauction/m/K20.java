@@ -2938,11 +2938,12 @@ extends Screen {
         int chW = 46;
         int gc = K55.n.length;
         int cur = K9.ax < 0 || K9.ax >= gc ? 0 : K9.ax;
-        K18.a(g, selX, selY, selW, selH, 9, this.a(-15724011), -13356484);
+        // Match the rest of the tab's cards (theme-tinted) instead of a stark black box.
+        K18.a(g, selX, selY, selW, selH, 9, cardFill, cardBorder);
         boolean lh = this.aU >= (float)selX && this.aU < (float)(selX + chW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
         boolean rh = this.aU >= (float)(selX + selW - chW) && this.aU < (float)(selX + selW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
         if (lh || rh) {
-            K18.a(g, lh ? selX : selX + selW - chW, selY, chW, selH, 9, this.a(-15395813, 0.5f), -13356484);
+            K18.a(g, lh ? selX : selX + selW - chW, selY, chW, selH, 9, K18.a(this.ak, 0.16f), cardBorder);
         }
         K18.b(g, "<", (float)(selX + chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, lh ? this.am : -789515, K18.c);
         K18.b(g, ">", (float)(selX + selW - chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, rh ? this.am : -789515, K18.c);
