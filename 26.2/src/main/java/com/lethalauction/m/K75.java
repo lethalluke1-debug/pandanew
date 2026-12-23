@@ -206,6 +206,92 @@ public final class K75 {
         }
     }
 
+    // Like getLive, but `url` is a storyboard sprite (a cols x rows grid of frames) and we crop
+    // the single `tile`. Used for the YouTube live current-frame preview. Null until ready / on failure.
+    public static Avatar getLiveCrop(String url, int cols, int rows, int tile, long refreshMs) {
+        if (url == null || url.isEmpty() || cols <= 0 || rows <= 0) {
+            return null;
+        }
+        String key = url + "#t" + tile;
+        Live lv = LIVE.computeIfAbsent(key, k -> new Live());
+        long bucket = System.currentTimeMillis() / refreshMs;
+        if (bucket != lv.bucket && !lv.loading) {
+            lv.loading = true;
+            lv.bucket = bucket;
+            final long b = bucket;
+            final int cc = cols, rr = rows, tt = tile;
+            Thread th = new Thread(() -> K75.loadLiveTile(url, key, b, lv, cc, rr, tt), "lethal-live");
+            th.setDaemon(true);
+            th.start();
+        }
+        return lv.cur;
+    }
+
+    private static void loadLiveTile(String url, String key, long bucket, Live lv, int cols, int rows, int tile) {
+        try {
+            HttpURLConnection c = (HttpURLConnection)URI.create(url).toURL().openConnection();
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(6000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "LethalClient");
+            if (c.getResponseCode() / 100 != 2) {
+                c.disconnect();
+                lv.loading = false;
+                return;
+            }
+            byte[] bytes;
+            try (InputStream in = c.getInputStream();){
+                bytes = in.readAllBytes();
+            }
+            c.disconnect();
+            BufferedImage full = ImageIO.read((InputStream)new ByteArrayInputStream(bytes));
+            if (full == null) { lv.loading = false; return; }
+            int tw = full.getWidth() / cols;
+            int th = full.getHeight() / rows;
+            if (tw <= 0 || th <= 0) { lv.loading = false; return; }
+            int ox = tile % cols * tw;
+            int oy = tile / cols * th;
+            if (oy + th > full.getHeight()) oy = full.getHeight() - th;
+            if (ox + tw > full.getWidth()) ox = full.getWidth() - tw;
+            final int fox = Math.max(0, ox), foy = Math.max(0, oy);
+            NativeImage img = new NativeImage(tw, th, true);
+            float r = Math.min(tw, th) * 0.07f;
+            for (int y = 0; y < th; ++y) {
+                for (int x = 0; x < tw; ++x) {
+                    int a = 255;
+                    float ax = -1.0f, ay = -1.0f;
+                    if ((float)x < r && (float)y < r) { ax = r; ay = r; }
+                    else if ((float)x >= (float)tw - r && (float)y < r) { ax = (float)tw - 1.0f - r; ay = r; }
+                    else if ((float)x < r && (float)y >= (float)th - r) { ax = r; ay = (float)th - 1.0f - r; }
+                    else if ((float)x >= (float)tw - r && (float)y >= (float)th - r) { ax = (float)tw - 1.0f - r; ay = (float)th - 1.0f - r; }
+                    if (ax >= 0.0f) {
+                        float d = (float)Math.sqrt(((float)x - ax) * ((float)x - ax) + ((float)y - ay) * ((float)y - ay));
+                        if (d > r) a = 0;
+                        else if (d > r - 1.5f) a = (int)(255.0f * (r - d) / 1.5f);
+                    }
+                    img.setPixel(x, y, a << 24 | full.getRGB(fox + x, foy + y) & 0xFFFFFF);
+                }
+            }
+            Minecraft.getInstance().execute(() -> {
+                try {
+                    Identifier id = Identifier.fromNamespaceAndPath((String)"lethalauction", (String)("live/" + Integer.toHexString((key + bucket).hashCode() & Integer.MAX_VALUE)));
+                    DynamicTexture tex = new DynamicTexture(() -> "Lethal Client live frame", img);
+                    Minecraft.getInstance().getTextureManager().register(id, (AbstractTexture)tex);
+                    Avatar old = lv.cur;
+                    lv.cur = new Avatar(id, tw, th);
+                    if (old != null && !old.id.equals(id)) {
+                        try { Minecraft.getInstance().getTextureManager().release(old.id); } catch (Throwable t) {}
+                    }
+                } catch (Throwable t) {
+                } finally {
+                    lv.loading = false;
+                }
+            });
+        } catch (Throwable t) {
+            lv.loading = false;
+        }
+    }
+
     private static void register(String key, NativeImage img, int w, int h) {
         try {
             String path = "img/" + Integer.toHexString(key.hashCode() & Integer.MAX_VALUE);

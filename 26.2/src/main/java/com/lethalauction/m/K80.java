@@ -31,10 +31,46 @@ public final class K80 {
         public final String videoId, title, thumb;
         public final int viewers;
         final long at;
+        // live storyboard (grid of recent frames) for the current-frame preview; sbBase null if unavailable
+        final String sbBase, sbSig;
+        final int sbCols, sbRows;
+        final long sbIntervalMs, sbStartMs;
         Result(boolean live, String videoId, String title, String thumb, int viewers) {
+            this(live, videoId, title, thumb, viewers, null, null, 0, 0, 0L, 0L);
+        }
+        Result(boolean live, String videoId, String title, String thumb, int viewers,
+               String sbBase, String sbSig, int sbCols, int sbRows, long sbIntervalMs, long sbStartMs) {
             this.live = live; this.videoId = videoId; this.title = title; this.thumb = thumb; this.viewers = viewers;
+            this.sbBase = sbBase; this.sbSig = sbSig; this.sbCols = sbCols; this.sbRows = sbRows;
+            this.sbIntervalMs = sbIntervalMs; this.sbStartMs = sbStartMs;
             this.at = System.currentTimeMillis();
         }
+    }
+
+    // A single current-frame tile request: which tile of which sprite image is "now".
+    public static final class Frame {
+        public final String url; public final int cols, rows, tile;
+        Frame(String url, int cols, int rows, int tile) { this.url = url; this.cols = cols; this.rows = rows; this.tile = tile; }
+    }
+
+    // The current live frame for a handle, as a storyboard sprite URL + which tile to crop.
+    // Null when not live, when no storyboard is available, or when the start time is unknown.
+    public static Frame liveFrame(String handle) {
+        Result r = get(handle);
+        if (r == null || !r.live || r.sbBase == null || r.sbStartMs <= 0L || r.sbIntervalMs <= 0L || r.sbCols <= 0 || r.sbRows <= 0) {
+            return null;
+        }
+        long elapsed = System.currentTimeMillis() - r.sbStartMs;
+        if (elapsed < 0L) return null;
+        long frame = elapsed / r.sbIntervalMs;
+        int per = r.sbCols * r.sbRows;
+        long sprite = frame / (long) per;
+        int tile = (int) (frame % (long) per);
+        String url = r.sbBase.replace("$M", Long.toString(sprite));
+        if (r.sbSig != null && !r.sbSig.isEmpty() && !url.contains("sigh=")) {
+            url = url + (url.contains("?") ? "&" : "?") + "sigh=" + r.sbSig;
+        }
+        return new Frame(url, r.sbCols, r.sbRows, tile);
     }
 
     private static final ConcurrentHashMap<String, Result> CACHE = new ConcurrentHashMap<String, Result>();
@@ -71,6 +107,9 @@ public final class K80 {
 
         String videoId = "", title = "";
         boolean live = false;
+        String sbBase = null, sbSig = null;
+        int sbCols = 0, sbRows = 0;
+        long sbInterval = 0L, sbStart = 0L;
         String pr = extractJsonObject(html, "ytInitialPlayerResponse");
         if (pr != null) {
             try {
@@ -82,6 +121,37 @@ public final class K80 {
                     live = true;
                     videoId = vd.has("videoId") ? vd.get("videoId").getAsString() : "";
                     title = vd.has("title") ? vd.get("title").getAsString() : "";
+                }
+                // live storyboard spec: a rolling grid of recent frames -> the current frame
+                if (live && o.has("storyboards")) {
+                    JsonObject sb = o.getAsJsonObject("storyboards");
+                    if (sb.has("playerLiveStoryboardSpecRenderer")) {
+                        JsonObject lsr = sb.getAsJsonObject("playerLiveStoryboardSpecRenderer");
+                        if (lsr.has("spec")) {
+                            String[] p = lsr.get("spec").getAsString().split("#");
+                            if (p.length >= 7 && p[0].contains("$M")) {
+                                try {
+                                    sbBase = p[0];
+                                    sbCols = Integer.parseInt(p[4].trim());
+                                    sbRows = Integer.parseInt(p[5].trim());
+                                    sbInterval = Long.parseLong(p[6].trim());
+                                    sbSig = p[p.length - 1].trim();
+                                } catch (NumberFormatException nfe) { sbBase = null; }
+                            }
+                        }
+                    }
+                }
+                // live start time, to compute which sprite/tile is "now"
+                if (live && o.has("microformat")) {
+                    try {
+                        JsonObject mf = o.getAsJsonObject("microformat").getAsJsonObject("playerMicroformatRenderer");
+                        if (mf.has("liveBroadcastDetails")) {
+                            JsonObject lbd = mf.getAsJsonObject("liveBroadcastDetails");
+                            if (lbd.has("startTimestamp")) {
+                                sbStart = java.time.Instant.parse(lbd.get("startTimestamp").getAsString()).toEpochMilli();
+                            }
+                        }
+                    } catch (Throwable ignored) {}
                 }
             } catch (Throwable ignored) {}
         }
@@ -100,7 +170,7 @@ public final class K80 {
             if (m2.find()) { try { viewers = Integer.parseInt(m2.group(1).replace(",", "")); } catch (NumberFormatException ignored) {} }
         }
         String thumb = videoId.isEmpty() ? "" : "https://i.ytimg.com/vi/" + videoId + "/hqdefault_live.jpg";
-        return new Result(true, videoId, title, thumb, viewers);
+        return new Result(true, videoId, title, thumb, viewers, sbBase, sbSig, sbCols, sbRows, sbInterval, sbStart);
     }
 
     private static String fetch(String url) {

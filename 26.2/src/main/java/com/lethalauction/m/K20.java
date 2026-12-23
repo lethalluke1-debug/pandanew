@@ -1052,7 +1052,12 @@ extends Screen {
 
         // ---- featured preview panel (real thumbnail, else animated placeholder) ----
         int px = 240, py = t + 132, pw = 500, ph = 268;
-        K75.Avatar thumb = fs.thumb.isEmpty() ? null : K75.getLive(fs.thumb, 10000L);
+        K75.Avatar thumb = null;
+        if (fs.platform == 1 && fLive) { // YouTube live: try the current-frame storyboard tile
+            K80.Frame fr = K80.liveFrame(fs.handle);
+            if (fr != null) thumb = K75.getLiveCrop(fr.url, fr.cols, fr.rows, fr.tile, 3000L);
+        }
+        if (thumb == null && !fs.thumb.isEmpty()) thumb = K75.getLive(fs.thumb, 10000L);
         if (thumb != null) {
             K18.a(g, thumb.id, px, py, pw, ph, thumb.w, thumb.h, -1);
         } else {
