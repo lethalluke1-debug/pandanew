@@ -211,6 +211,9 @@ export default {
       if (url.pathname === "/api/update" && request.method === "GET") {
         return await downloadUpdate(request, env);
       }
+      if (url.pathname === "/api/streams" && request.method === "GET") {
+        return await streamsPublic(env, ctx);
+      }
       if (url.pathname.startsWith("/api/admin/")) {
         if (!(await isAdmin(request, env))) return json({ error: "Wrong password" }, 401);
         if (url.pathname === "/api/admin/upload" && request.method === "POST") return await uploadUpdate(request, env);
@@ -496,6 +499,45 @@ async function admin(action, request, env) {
     return await adminRefunds(env, action === "refunds-run");
   }
 
+  // ---- streaming: manage which Creators show up on the client's Live Streams tab ----
+  if (action === "stream-list") {
+    const creators = await getCreators(env);
+    const cache = await env.LICENSES.get("streams:cache", "json").catch(() => null);
+    const live = {};
+    if (cache && Array.isArray(cache.streams)) for (const s of cache.streams) live[(s.platform + ":" + s.handle).toLowerCase()] = s;
+    return json({
+      creators: creators.map((c) => ({ ...c, state: live[(c.platform + ":" + c.handle).toLowerCase()] || null })),
+      updated: cache ? cache.updated : 0,
+    });
+  }
+  if (action === "stream-set") {
+    const uuid = cleanUuid(body.uuid);
+    if (!uuid) return json({ error: "No player selected." }, 400);
+    const platform = String(body.platform || "").toLowerCase() === "youtube" ? "youtube" : "twitch";
+    const handle = String(body.handle || "").trim().replace(/^@/, "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
+    if (!handle) return json({ error: "Enter a handle." }, 400);
+    // Creator gate: the player must have the Creator rank in either role slot.
+    const row = await env.DB.prepare("SELECT name, role, role2 FROM players WHERE uuid = ?").bind(uuid).first();
+    if (!row) return json({ error: "That player hasn't run the client yet." }, 404);
+    const isCreator = [row.role, row.role2].some((r) => String(r || "").trim().toLowerCase() === "creator");
+    if (!isCreator) return json({ error: "Give this player the Creator rank first." }, 400);
+    const creators = await getCreators(env);
+    const next = creators.filter((c) => c.uuid !== uuid);
+    next.push({ uuid, name: row.name || body.name || handle, platform, handle });
+    await setSetting(env, "stream_creators", JSON.stringify(next));
+    await env.LICENSES.delete("streams:cache").catch(() => {});
+    return json({ ok: true, creators: next });
+  }
+  if (action === "stream-remove") {
+    const uuid = cleanUuid(body.uuid);
+    const handle = String(body.handle || "").trim().toLowerCase();
+    const creators = await getCreators(env);
+    const next = creators.filter((c) => (uuid ? c.uuid !== uuid : c.handle.toLowerCase() !== handle));
+    await setSetting(env, "stream_creators", JSON.stringify(next));
+    await env.LICENSES.delete("streams:cache").catch(() => {});
+    return json({ ok: true, creators: next });
+  }
+
   if (action === "players") {
     // Everyone who has run the client (their Minecraft name + uuid), newest first.
     const { results } = await env.DB.prepare(
@@ -766,6 +808,149 @@ function compareVersions(a, b) {
 
 function setSetting(env, name, value) {
   return env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)").bind(name, String(value)).run();
+}
+
+// ---------- live streams ----------
+// Creators are registered by the admin (see admin() stream-* actions). The client polls
+// /api/streams, which returns their live status from Twitch/YouTube, cached centrally so a
+// crowd of players never hits the platform APIs directly.
+
+const STREAMS_TTL_MS = 60000;       // how long a cached poll is served before a refresh is kicked off
+const STREAMS_YT_TTL_MS = 180000;   // YouTube is polled less often (its API quota is the tight one)
+
+async function getCreators(env) {
+  const { results } = await env.DB.prepare("SELECT value FROM settings WHERE name = 'stream_creators'").all();
+  if (!results || !results.length) return [];
+  try {
+    const arr = JSON.parse(results[0].value || "[]");
+    return Array.isArray(arr) ? arr.filter((c) => c && c.handle && c.platform) : [];
+  } catch (_) { return []; }
+}
+
+function streamsCors(obj) {
+  return new Response(JSON.stringify(obj), {
+    headers: { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" },
+  });
+}
+
+// Public endpoint the mod calls. Serves cache immediately; refreshes in the background when stale.
+async function streamsPublic(env, ctx) {
+  let cache = await env.LICENSES.get("streams:cache", "json").catch(() => null);
+  const fresh = cache && (Date.now() - (cache.updated || 0) < STREAMS_TTL_MS);
+  if (!cache) {
+    cache = await streamsRefresh(env).catch(() => ({ updated: Date.now(), streams: [] }));
+  } else if (!fresh && ctx && ctx.waitUntil) {
+    ctx.waitUntil(streamsRefresh(env).catch(() => {}));
+  }
+  return streamsCors(cache || { updated: Date.now(), streams: [] });
+}
+
+// Does the actual polling and writes the cache. Safe when secrets are missing (returns offline entries).
+async function streamsRefresh(env) {
+  const creators = await getCreators(env);
+  const out = [];
+  const twitch = creators.filter((c) => c.platform === "twitch");
+  const youtube = creators.filter((c) => c.platform === "youtube");
+
+  // ---- Twitch: one batched call for up to 100 logins ----
+  if (twitch.length && env.TWITCH_CLIENT_ID && env.TWITCH_SECRET) {
+    try {
+      const token = await twitchToken(env);
+      const logins = twitch.slice(0, 100).map((c) => c.handle.toLowerCase());
+      const headers = { "Client-Id": env.TWITCH_CLIENT_ID, Authorization: "Bearer " + token };
+      const sQ = logins.map((l) => "user_login=" + encodeURIComponent(l)).join("&");
+      const uQ = logins.map((l) => "login=" + encodeURIComponent(l)).join("&");
+      const [sRes, uRes] = await Promise.all([
+        fetch("https://api.twitch.tv/helix/streams?" + sQ, { headers }),
+        fetch("https://api.twitch.tv/helix/users?" + uQ, { headers }),
+      ]);
+      const sData = await sRes.json().catch(() => ({}));
+      const uData = await uRes.json().catch(() => ({}));
+      const liveMap = {}, userMap = {};
+      for (const s of sData.data || []) liveMap[(s.user_login || "").toLowerCase()] = s;
+      for (const u of uData.data || []) userMap[(u.login || "").toLowerCase()] = u;
+      for (const c of twitch) {
+        const l = c.handle.toLowerCase();
+        const s = liveMap[l], u = userMap[l];
+        out.push({
+          name: c.name || c.handle, platform: "twitch", handle: c.handle,
+          url: "https://www.twitch.tv/" + c.handle,
+          live: !!s, viewers: s ? s.viewer_count : 0, title: s ? s.title : "",
+          thumb: s ? (s.thumbnail_url || "").replace("{width}", "640").replace("{height}", "360") : "",
+          avatar: u ? u.profile_image_url : "",
+        });
+      }
+    } catch (e) {
+      for (const c of twitch) out.push({ name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
+    }
+  } else {
+    for (const c of twitch) out.push({ name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
+  }
+
+  // ---- YouTube: per channel, cached longer (quota) ----
+  for (const c of youtube) {
+    let entry = { name: c.name || c.handle, platform: "youtube", handle: c.handle, url: "https://www.youtube.com/@" + c.handle + "/live", live: false, viewers: 0, title: "", thumb: "", avatar: "" };
+    if (env.YT_API_KEY) {
+      try {
+        const cached = await env.LICENSES.get("streams:yt:" + c.handle.toLowerCase(), "json").catch(() => null);
+        if (cached && Date.now() - (cached.at || 0) < STREAMS_YT_TTL_MS) {
+          entry = { ...entry, ...cached.e };
+        } else {
+          const y = await youtubeCheck(env, c.handle);
+          entry = { ...entry, ...y };
+          await env.LICENSES.put("streams:yt:" + c.handle.toLowerCase(), JSON.stringify({ at: Date.now(), e: y })).catch(() => {});
+        }
+      } catch (e) { /* leave offline */ }
+    }
+    out.push(entry);
+  }
+
+  out.sort((a, b) => (b.live - a.live) || (b.viewers - a.viewers));
+  const payload = { updated: Date.now(), streams: out };
+  await env.LICENSES.put("streams:cache", JSON.stringify(payload), { expirationTtl: 300 }).catch(() => {});
+  return payload;
+}
+
+// Twitch app access token (client-credentials), cached in KV until shortly before it expires.
+async function twitchToken(env) {
+  const cached = await env.LICENSES.get("streams:twitch_token", "json").catch(() => null);
+  if (cached && cached.token && cached.exp > Date.now() + 60000) return cached.token;
+  const res = await fetch("https://id.twitch.tv/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: "client_id=" + encodeURIComponent(env.TWITCH_CLIENT_ID) + "&client_secret=" + encodeURIComponent(env.TWITCH_SECRET) + "&grant_type=client_credentials",
+  });
+  const d = await res.json();
+  if (!d.access_token) throw new Error("twitch token failed");
+  await env.LICENSES.put("streams:twitch_token", JSON.stringify({ token: d.access_token, exp: Date.now() + (d.expires_in || 3600) * 1000 })).catch(() => {});
+  return d.access_token;
+}
+
+// YouTube live check for one @handle: resolve channel (avatar) + find a live broadcast + its viewer count.
+async function youtubeCheck(env, handle) {
+  const key = env.YT_API_KEY;
+  const h = handle.replace(/^@/, "");
+  const chRes = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&forHandle=" + encodeURIComponent(h) + "&key=" + key);
+  const chData = await chRes.json().catch(() => ({}));
+  const ch = (chData.items || [])[0];
+  if (!ch) return { live: false };
+  const avatar = ch.snippet && ch.snippet.thumbnails && ch.snippet.thumbnails.default ? ch.snippet.thumbnails.default.url : "";
+  const channelId = ch.id;
+  const sRes = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=" + encodeURIComponent(channelId) + "&eventType=live&type=video&maxResults=1&key=" + key);
+  const sData = await sRes.json().catch(() => ({}));
+  const item = (sData.items || [])[0];
+  if (!item) return { live: false, avatar };
+  const videoId = item.id && item.id.videoId;
+  const title = item.snippet ? item.snippet.title : "";
+  const thumb = item.snippet && item.snippet.thumbnails && (item.snippet.thumbnails.high || item.snippet.thumbnails.medium || item.snippet.thumbnails.default);
+  let viewers = 0;
+  if (videoId) {
+    const vRes = await fetch("https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=" + encodeURIComponent(videoId) + "&key=" + key);
+    const vData = await vRes.json().catch(() => ({}));
+    const v = (vData.items || [])[0];
+    if (v && v.liveStreamingDetails && v.liveStreamingDetails.concurrentViewers) viewers = parseInt(v.liveStreamingDetails.concurrentViewers) || 0;
+  }
+  return { live: true, viewers, title, thumb: thumb ? thumb.url : "", avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : "https://www.youtube.com/@" + h + "/live" };
 }
 
 // ---------- players and capes ----------
