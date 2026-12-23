@@ -162,9 +162,14 @@ export default {
         if (await currentUser(request, env)) return Response.redirect(url.origin + "/dashboard", 302);
         // Inject the Turnstile captcha into the signup form only when it's configured (TURNSTILE_SITEKEY set).
         const sitekey = env.TURNSTILE_SITEKEY || "";
+        const gbtn = env.GOOGLE_CLIENT_ID
+          ? '<div class="orsep"><span>or</span></div>' +
+            '<a class="gbtn" href="/auth/google"><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.7-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.6 2.1-5.8 0-10.8-3.9-12.5-9.2H4.1v5.7C7.8 41.1 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.5 27.9c-.5-1.3-.7-2.7-.7-4s.3-2.8.7-4v-5.7H4.1C2.8 16.9 2 20.3 2 24s.8 7.1 2.1 9.9l7.4-6z"/><path fill="#EA4335" d="M24 10.8c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.3 2 7.8 6.9 4.1 14.1l7.4 5.7c1.7-5.2 6.7-9 12.5-9z"/></svg>Continue with Google</a>'
+          : '';
         const html = LOGIN_HTML
           .replace("{{TURNSTILE_SCRIPT}}", sitekey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : "")
-          .replace("{{TURNSTILE_WIDGET}}", sitekey ? '<div class="cf-turnstile" data-sitekey="' + sitekey + '" data-theme="dark" style="margin:10px 0"></div>' : "");
+          .replace("{{TURNSTILE_WIDGET}}", sitekey ? '<div class="cf-turnstile" data-sitekey="' + sitekey + '" data-theme="dark" style="margin:10px 0"></div>' : "")
+          .replace("{{GOOGLE_BTN}}", gbtn);
         return storePage(html);
       }
       if (url.pathname === "/dashboard") {
@@ -184,6 +189,35 @@ export default {
       if (url.pathname === "/api/billing/resume" && request.method === "POST") return await billingResume(request, env);
       if (url.pathname === "/api/billing/switch" && request.method === "POST") return await billingSwitch(request, env);
       if (url.pathname === "/api/billing/upgrade" && request.method === "POST") return await billingUpgrade(request, env, url);
+      // ---- user profile / settings ----
+      if (url.pathname === "/settings") {
+        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login", 302);
+        return storePage(SETTINGS_HTML);
+      }
+      if (url.pathname === "/api/profile" && request.method === "GET") return await getProfile(request, env);
+      if (url.pathname === "/api/profile" && request.method === "POST") return await saveProfile(request, env);
+      // ---- support tickets (bot flow + chat) ----
+      if (url.pathname === "/tickets") {
+        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login", 302);
+        return storePage(TICKETS_HTML);
+      }
+      if (url.pathname === "/api/tickets" && request.method === "GET") return await ticketsList(request, env);
+      if (url.pathname === "/api/tickets" && request.method === "POST") return await ticketCreate(request, env);
+      if (url.pathname.startsWith("/api/tickets/")) {
+        const rest = url.pathname.slice("/api/tickets/".length).replace(/\/+$/, "");
+        const parts = rest.split("/");
+        const tid = decodeURIComponent(parts[0] || "");
+        if (tid) {
+          if (parts.length === 1 && request.method === "GET") return await ticketGet(request, env, tid);
+          if (parts[1] === "messages" && request.method === "GET") return await ticketMessages(request, env, tid);
+          if (parts[1] === "messages" && request.method === "POST") return await ticketReply(request, env, tid);
+          if (parts[1] === "close" && request.method === "POST") return await ticketClose(request, env, tid);
+        }
+        return json({ error: "Not found" }, 404);
+      }
+      // ---- "Log in with Google" (Chrome) — works once GOOGLE_CLIENT_ID/SECRET are set ----
+      if (url.pathname === "/auth/google" && request.method === "GET") return await googleStart(request, env, url);
+      if (url.pathname === "/auth/google/callback" && request.method === "GET") return await googleCallback(request, env, url);
       if (url.pathname === "/success") {
         return await stripeSuccess(request, env, url);
       }
@@ -692,6 +726,11 @@ function setup(env) {
         // One row per (who, Minecraft version): downloads are counted once each, so a re-download never
         // re-counts. "who" is "u:<account id>" for signed-in downloads or "ip:<address>" for public ones.
         env.DB.prepare("CREATE TABLE IF NOT EXISTS dl_log (ident TEXT NOT NULL, mc TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (ident, mc))"),
+        // Per-account profile: Minecraft IGN, platform and linked social accounts (shown on /settings).
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS user_profiles (user_id TEXT PRIMARY KEY, ign TEXT, platform TEXT, yt TEXT, twitch TEXT, tiktok TEXT, x TEXT, updated INTEGER)"),
+        // Support tickets with a bot-driven open flow + a chat thread per ticket.
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, username TEXT, type TEXT, status TEXT NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL)"),
+        env.DB.prepare("CREATE TABLE IF NOT EXISTS ticket_messages (id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL, sender_user_id TEXT, sender_name TEXT, is_admin INTEGER NOT NULL, body TEXT NOT NULL, created INTEGER NOT NULL)"),
       ]);
       // Older databases don't have the cosmetics / role columns yet.
       const cols = await env.DB.prepare("PRAGMA table_info(players)").all();
@@ -1812,6 +1851,244 @@ async function authLogout(request, env) {
   return jsonCookie({ ok: true }, "lc_sess=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
 }
 
+// ========================= profile / settings =========================
+
+function newId() {
+  return hex(crypto.getRandomValues(new Uint8Array(16)));
+}
+
+/** The ticket admin: a signed-in user whose email matches the ADMIN_EMAIL secret set in
+ *  Cloudflare. No email is hardcoded here; until ADMIN_EMAIL is set, no one is ticket admin. */
+function isTicketAdmin(user, env) {
+  if (!user || !user.email) return false;
+  const admin = (env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (!admin) return false;
+  return user.email.trim().toLowerCase() === admin;
+}
+
+async function getProfile(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const p = await env.DB.prepare("SELECT ign, platform, yt, twitch, tiktok, x, updated FROM user_profiles WHERE user_id = ?").bind(user.id).first();
+  return json({
+    ok: true,
+    username: user.username,
+    profile: p || { ign: "", platform: "", yt: "", twitch: "", tiktok: "", x: "", updated: 0 },
+  });
+}
+
+async function saveProfile(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const b = await request.json().catch(() => ({}));
+  const clean = (s, n) => String(s == null ? "" : s).trim().slice(0, n || 300);
+  const ign = clean(b.ign, 16);
+  let platform = clean(b.platform, 16);
+  if (!["Java", "Bedrock", "Both", ""].includes(platform)) platform = "";
+  if (ign && !/^[A-Za-z0-9_]{1,16}$/.test(ign)) return json({ error: "Minecraft usernames are 1–16 letters, numbers or underscores." }, 400);
+  const yt = clean(b.yt, 300), twitch = clean(b.twitch, 300), tiktok = clean(b.tiktok, 300), x = clean(b.x, 300);
+  await env.DB.prepare(
+    "INSERT INTO user_profiles (user_id, ign, platform, yt, twitch, tiktok, x, updated) VALUES (?,?,?,?,?,?,?,?) " +
+    "ON CONFLICT(user_id) DO UPDATE SET ign=excluded.ign, platform=excluded.platform, yt=excluded.yt, twitch=excluded.twitch, tiktok=excluded.tiktok, x=excluded.x, updated=excluded.updated"
+  ).bind(user.id, ign, platform, yt, twitch, tiktok, x, Date.now()).run();
+  return json({ ok: true });
+}
+
+// ========================= support tickets =========================
+
+async function ticketsList(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const admin = isTicketAdmin(user, env);
+  const rows = admin
+    ? (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets ORDER BY (status='open') DESC, updated DESC LIMIT 500").all()).results
+    : (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets WHERE user_id = ? ORDER BY (status='open') DESC, updated DESC LIMIT 200").bind(user.id).all()).results;
+  return json({ ok: true, admin, me: { id: user.id, username: user.username }, tickets: rows });
+}
+
+async function ticketCreate(request, env) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const b = await request.json().catch(() => ({}));
+  const ign = String(b.username || "").trim().slice(0, 16);
+  let type = String(b.type || "").trim();
+  if (type !== "creator" && type !== "support") type = "support";
+  const now = Date.now();
+  const id = newId();
+  const owner = user.username || "user";
+  await env.DB.prepare("INSERT INTO tickets (id, user_id, username, type, status, created, updated) VALUES (?,?,?,?,?,?,?)")
+    .bind(id, user.id, owner, type, "open", now, now).run();
+  const label = type === "creator" ? "Apply for creator" : "Support question";
+  const who = ign || owner;
+  const body = type === "creator"
+    ? "Hey " + who + "! Thanks for applying to become a Lethal Client creator. Tell us about your channel — where you post, your rough follower/subscriber count, and a link or two. The team (LethalLukeYT) will review it and reply right here."
+    : "Hey " + who + "! Thanks for reaching out. Describe what's going on in as much detail as you can and the team (LethalLukeYT) will get back to you in this chat as soon as possible.";
+  await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
+    .bind(newId(), id, null, "Bot", 0, "Ticket opened — " + label + " · Minecraft IGN: " + (ign || "(not given)"), now).run();
+  await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
+    .bind(newId(), id, null, "Bot", 0, body, now + 1).run();
+  return json({ ok: true, id });
+}
+
+async function ticketLoad(env, id) {
+  return await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets WHERE id = ?").bind(id).first();
+}
+
+async function ticketGet(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  const admin = isTicketAdmin(user, env);
+  if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
+  const messages = (await env.DB.prepare("SELECT id, sender_user_id, sender_name, is_admin, body, created FROM ticket_messages WHERE ticket_id = ? ORDER BY created ASC, id ASC").bind(id).all()).results;
+  return json({ ok: true, admin, me: { id: user.id, username: user.username }, ticket: t, messages });
+}
+
+async function ticketMessages(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  const admin = isTicketAdmin(user, env);
+  if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
+  const messages = (await env.DB.prepare("SELECT id, sender_user_id, sender_name, is_admin, body, created FROM ticket_messages WHERE ticket_id = ? ORDER BY created ASC, id ASC").bind(id).all()).results;
+  return json({ ok: true, status: t.status, messages });
+}
+
+async function ticketReply(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  const admin = isTicketAdmin(user, env);
+  if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
+  if (t.status === "closed") return json({ error: "This ticket is closed." }, 400);
+  const b = await request.json().catch(() => ({}));
+  const body = String(b.body || "").trim().slice(0, 4000);
+  if (!body) return json({ error: "Message is empty." }, 400);
+  const now = Date.now();
+  const senderName = admin ? "LethalLukeYT" : (user.username || "user");
+  await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
+    .bind(newId(), id, user.id, senderName, admin ? 1 : 0, body, now).run();
+  await env.DB.prepare("UPDATE tickets SET updated = ? WHERE id = ?").bind(now, id).run();
+  return json({ ok: true });
+}
+
+async function ticketClose(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  const admin = isTicketAdmin(user, env);
+  if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
+  await env.DB.prepare("UPDATE tickets SET status = 'closed', updated = ? WHERE id = ?").bind(Date.now(), id).run();
+  return json({ ok: true });
+}
+
+// ========================= Google ("log in with Chrome") =========================
+
+function decodeJwtPayload(jwt) {
+  try {
+    const part = String(jwt).split(".")[1];
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const pad = b64 + "===".slice((b64.length + 3) % 4);
+    const txt = decodeURIComponent(atob(pad).split("").map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
+    return JSON.parse(txt);
+  } catch (_) {
+    return null;
+  }
+}
+
+async function googleStart(request, env, url) {
+  const cid = env.GOOGLE_CLIENT_ID || "";
+  if (!cid) {
+    return storePage('<!doctype html><meta charset="utf-8"><title>Google sign-in</title>' +
+      '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#06070e;color:#eef1fa;font:16px/1.6 system-ui,sans-serif">' +
+      '<div style="text-align:center;padding:24px"><p>Google sign-in isn\'t set up yet.</p>' +
+      '<p><a style="color:#66c8f4" href="/login">Back to sign in</a></p></div></body>');
+  }
+  const state = hex(crypto.getRandomValues(new Uint8Array(16)));
+  const redirectUri = url.origin + "/auth/google/callback";
+  const auth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  auth.searchParams.set("client_id", cid);
+  auth.searchParams.set("redirect_uri", redirectUri);
+  auth.searchParams.set("response_type", "code");
+  auth.searchParams.set("scope", "openid email profile");
+  auth.searchParams.set("state", state);
+  auth.searchParams.set("prompt", "select_account");
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "Location": auth.toString(),
+      "cache-control": "no-store",
+      "Set-Cookie": "lc_gstate=" + state + "; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=Lax",
+    },
+  });
+}
+
+async function googleCallback(request, env, url) {
+  const cid = env.GOOGLE_CLIENT_ID || "";
+  const secret = env.GOOGLE_CLIENT_SECRET || "";
+  if (!cid || !secret) return Response.redirect(url.origin + "/login", 302);
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lc_gstate=([a-f0-9]+)/);
+  const want = m ? m[1] : "";
+  if (!code || !state || !want || state !== want) return Response.redirect(url.origin + "/login?error=google", 302);
+  const redirectUri = url.origin + "/auth/google/callback";
+  const form = new URLSearchParams();
+  form.set("code", code);
+  form.set("client_id", cid);
+  form.set("client_secret", secret);
+  form.set("redirect_uri", redirectUri);
+  form.set("grant_type", "authorization_code");
+  const tr = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: form,
+  });
+  const td = await tr.json().catch(() => ({}));
+  if (!tr.ok || !(td.id_token || td.access_token)) return Response.redirect(url.origin + "/login?error=google", 302);
+  let email = "", name = "";
+  if (td.id_token) {
+    const claims = decodeJwtPayload(td.id_token);
+    if (claims) {
+      email = String(claims.email || "").trim().toLowerCase();
+      name = String(claims.name || claims.given_name || "");
+    }
+  }
+  if (!email && td.access_token) {
+    const ur = await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: "Bearer " + td.access_token } });
+    const ud = await ur.json().catch(() => ({}));
+    email = String(ud.email || "").trim().toLowerCase();
+    name = name || String(ud.name || "");
+  }
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return Response.redirect(url.origin + "/login?error=google", 302);
+  let uid;
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE lower(email) = ?").bind(email).first();
+  if (existing) {
+    uid = existing.id;
+  } else {
+    uid = newId();
+    let username = (name || email.split("@")[0]).replace(/[^A-Za-z0-9_]/g, "").slice(0, 20);
+    if (username.length < 3) username = "user" + uid.slice(0, 6);
+    const taken = await env.DB.prepare("SELECT id FROM users WHERE lower(username) = ?").bind(username.toLowerCase()).first();
+    if (taken) username = username.slice(0, 14) + uid.slice(0, 6);
+    // Google accounts sign in through Google only: store an unusable password (not pbkdf2 format), so
+    // the password-login path can never match it.
+    const pass = "google$" + hex(crypto.getRandomValues(new Uint8Array(24)));
+    await env.DB.prepare("INSERT INTO users (id, username, email, pass, lic, created) VALUES (?, ?, ?, ?, '', ?)")
+      .bind(uid, username, email, pass, Date.now()).run();
+    // Mirror the normal signup flow: give the new account a free key so the download is unlocked.
+    await grantFreeKey(env, uid, email);
+  }
+  const headers = new Headers({ "Location": url.origin + "/dashboard", "cache-control": "no-store" });
+  headers.append("Set-Cookie", await makeSession(env, uid));
+  headers.append("Set-Cookie", "lc_gstate=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+  return new Response(null, { status: 302, headers });
+}
+
 function planFromNote(note) {
   const n = String(note || "");
   if (n.startsWith("Monthly")) return "Monthly";
@@ -2165,6 +2442,11 @@ const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><
   .sub:hover{filter:brightness(1.08)}.sub:disabled{opacity:.6;cursor:default}
   .msg{min-height:18px;text-align:center;font-size:13.5px;margin-top:4px;color:#ff6b6b}
   .msg.ok{color:#36d39a}
+  .orsep{display:flex;align-items:center;gap:12px;margin:18px 0 14px;color:#55617d;font-size:12px;font-weight:600;letter-spacing:.06em}
+  .orsep::before,.orsep::after{content:"";flex:1;height:1px;background:#1a2740}
+  .gbtn{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;padding:13px;border:1px solid #27344f;border-radius:12px;background:#0d1626;color:#e8eef8;font:700 14px Manrope,sans-serif;cursor:pointer;text-decoration:none;transition:border-color .16s,background .16s,transform .16s}
+  .gbtn:hover{border-color:#66c8f4;background:#101d31;transform:translateY(-1px)}
+  .gbtn svg{flex:none}
 </style></head>
 <body>
 <div class="aura"></div>
@@ -2194,6 +2476,7 @@ const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><
       <button class="sub" id="s_btn">CREATE ACCOUNT</button>
       <div class="msg" id="s_msg"></div>
     </form>
+    {{GOOGLE_BTN}}
   </div>
 </div>
 <script>
@@ -2348,6 +2631,8 @@ const DASHBOARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-
       <button class="on" data-pane="download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>Download</span></button>
       <button data-pane="redeem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.5 12.5 8-8"/><path d="m16 5 3 3"/><path d="m13 8 3 3"/></svg><span>Redeem Key</span></button>
       <button data-pane="billing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Billing</span></button>
+      <a href="/tickets" style="display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;text-decoration:none" onmouseover="this.style.color='#dce6f5'" onmouseout="this.style.color='#8b98b3'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg><span>Support</span></a>
+      <a href="/settings" style="display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;text-decoration:none" onmouseover="this.style.color='#dce6f5'" onmouseout="this.style.color='#8b98b3'"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
     </div>
     <div class="acct">
       <div class="t"><div class="nm" id="meName">—</div><div class="pl" id="mePlan">—</div></div>
@@ -2567,6 +2852,452 @@ const DASHBOARD_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-
     b.disabled=false;
   });
   load();
+</script>
+</body></html>`;
+
+const SETTINGS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lethal Client — Settings</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNjZjOGY0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTU2ZTk3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTMyIDYgNTQgMTR2MTZjMCAxNC05IDI0LTIyIDI4QzE5IDU0IDEwIDQ0IDEwIDMwVjE0eiIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0yMyAzMmw2IDYgMTItMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:#e8eef8;font:15px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;
+    background:radial-gradient(900px 500px at 80% -5%,rgba(21,110,151,.22),transparent 60%),radial-gradient(700px 400px at 0% 0%,rgba(102,200,244,.08),transparent 55%),#070a12}
+  a{color:inherit;text-decoration:none}
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:13px clamp(16px,4vw,40px);
+    background:rgba(8,12,20,.82);backdrop-filter:blur(14px);border-bottom:1px solid #141e31}
+  .logo{display:flex;align-items:center;gap:10px;cursor:pointer;transition:opacity .15s}
+  .logo:hover{opacity:.82}
+  .logo .mk{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#66c8f4,#156e97);display:grid;place-items:center;flex:none}
+  .logo .mk svg{width:18px;height:18px}
+  .logo b{font-family:"Chakra Petch",system-ui;font-weight:700;font-size:17px;letter-spacing:.14em}
+  .navlinks{display:flex;gap:4px;margin-left:8px;background:#0b1424;border:1px solid #17243c;border-radius:12px;padding:4px}
+  .navlinks a{display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;transition:.13s}
+  .navlinks a svg{width:16px;height:16px}
+  .navlinks a:hover{color:#dce6f5}
+  .navlinks a.on{color:#06131d;background:linear-gradient(100deg,#66c8f4,#2e8fc4)}
+  .spacer{margin-left:auto}
+  main{max-width:760px;margin:0 auto;padding:34px clamp(16px,4vw,40px) 70px;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .hl{font-family:"Chakra Petch",system-ui;font-weight:700;font-size:26px;margin:0}
+  .hls{color:#8695af;margin:6px 0 26px;font-size:14px}
+  .card{background:linear-gradient(180deg,#0c1424,#0a1120);border:1px solid #16233a;border-radius:18px;padding:24px;margin-bottom:18px;
+    opacity:0;transform:translateY(16px);animation:rise .55s cubic-bezier(.2,.8,.2,1) forwards}
+  .card:nth-of-type(1){animation-delay:.05s}.card:nth-of-type(2){animation-delay:.14s}.card:nth-of-type(3){animation-delay:.23s}
+  .card h3{font-family:"Chakra Petch",system-ui;font-size:15px;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+  .card h3 svg{width:17px;height:17px;color:#66c8f4}
+  .card .sub{color:#7f8ca6;font-size:13px;margin:0 0 18px}
+  .field{margin-top:16px}
+  .field label{display:block;font-size:12.5px;color:#8695af;margin-bottom:8px;font-weight:600;letter-spacing:.02em}
+  .field input{width:100%;background:#070d18;border:1px solid #223450;border-radius:12px;color:#eef1fa;font:14px Manrope,sans-serif;padding:14px 15px;outline:none;transition:border-color .16s,box-shadow .16s}
+  .field input:focus{border-color:#66c8f4;box-shadow:0 0 0 3px rgba(102,200,244,.14)}
+  .ignrow{display:flex;align-items:center;gap:14px}
+  .ignrow img{width:46px;height:46px;border-radius:10px;background:#0a1322;border:1px solid #1b2944;image-rendering:pixelated;transition:transform .2s}
+  .ignrow img:hover{transform:scale(1.07)}
+  .ignrow .ignfield{flex:1}
+  .seg{display:flex;background:#070d18;border:1px solid #223450;border-radius:12px;padding:4px;max-width:360px}
+  .seg button{flex:1;background:transparent;border:0;color:#8893ac;font:700 13.5px Manrope,sans-serif;padding:11px;border-radius:9px;cursor:pointer;transition:.18s}
+  .seg button:hover{color:#dce6f5}
+  .seg button.on{color:#06131d;background:linear-gradient(100deg,#66c8f4,#2e8fc4);box-shadow:0 8px 20px -10px rgba(70,170,230,.8)}
+  .link{display:flex;align-items:center;gap:12px;margin-top:16px}
+  .link .ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;flex:none;background:#0a1322;border:1px solid #1b2944;transition:transform .2s}
+  .link:hover .ic{transform:translateY(-2px)}
+  .link .ic svg{width:20px;height:20px}
+  .link .body{flex:1}
+  .link .body .lb{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+  .link .body .lb span{font-weight:700;font-size:13px;color:#cdd8ec}
+  .chip{font-size:10.5px;font-weight:800;letter-spacing:.05em;padding:3px 9px;border-radius:999px;text-transform:uppercase;transition:.2s}
+  .chip.no{background:rgba(120,135,160,.12);color:#78879c}
+  .chip.yes{background:rgba(54,211,154,.15);color:#36d39a;box-shadow:0 0 0 1px rgba(54,211,154,.25)}
+  .link input{width:100%;background:#070d18;border:1px solid #223450;border-radius:11px;color:#eef1fa;font:13.5px Manrope,sans-serif;padding:12px 13px;outline:none;transition:border-color .16s,box-shadow .16s}
+  .link input:focus{border-color:#66c8f4;box-shadow:0 0 0 3px rgba(102,200,244,.14)}
+  .btn{display:inline-flex;align-items:center;gap:9px;padding:14px 26px;border:0;border-radius:12px;background:linear-gradient(100deg,#66c8f4,#2e8fc4 55%,#156e97);color:#fff;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 16px 34px -14px rgba(70,170,230,.85);transition:filter .15s,transform .15s}
+  .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}.btn:disabled{opacity:.6;cursor:default;transform:none}
+  .savebar{display:flex;align-items:center;gap:16px;margin-top:6px}
+  .msg{font-size:13.5px;color:#ff6b6b;opacity:0;transition:opacity .2s}.msg.show{opacity:1}.msg.ok{color:#36d39a}
+</style></head>
+<body>
+  <div class="bar">
+    <a class="logo" href="/dashboard" title="Dashboard"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg></span><b>LETHAL</b></a>
+    <div class="navlinks">
+      <a href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+      <a href="/tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg><span>Tickets</span></a>
+      <a class="on" href="/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+    </div>
+    <span class="spacer"></span>
+  </div>
+  <main>
+    <h1 class="hl">Settings</h1>
+    <p class="hls">Set your Minecraft identity and link your channels. Signed in as <b id="meName">—</b>.</p>
+
+    <div class="card">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Minecraft identity</h3>
+      <p class="sub">Your in-game name. We show your player head next to it.</p>
+      <div class="field">
+        <label>Minecraft IGN</label>
+        <div class="ignrow">
+          <img id="ignHead" alt="" src="https://minotar.net/helm/MHF_Steve/64.png">
+          <div class="ignfield"><input id="ign" maxlength="16" placeholder="e.g. Notch" autocomplete="off"></div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Platform</label>
+        <div class="seg" id="platSeg">
+          <button type="button" data-v="Java">Java</button>
+          <button type="button" data-v="Bedrock">Bedrock</button>
+          <button type="button" data-v="Both">Both</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Linked accounts</h3>
+      <p class="sub">Paste the full URL to each channel or profile you want linked.</p>
+      <div class="link">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="#ff4d4d"><path d="M23 7.5a3 3 0 0 0-2.1-2.1C19 4.9 12 4.9 12 4.9s-7 0-8.9.5A3 3 0 0 0 1 7.5 31 31 0 0 0 .5 12 31 31 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5A3 3 0 0 0 23 16.5 31 31 0 0 0 23.5 12 31 31 0 0 0 23 7.5zM9.75 15.3V8.7L15.5 12z"/></svg></span>
+        <div class="body"><div class="lb"><span>YouTube</span><span class="chip no" id="chip-yt">Not linked</span></div><input id="yt" type="url" placeholder="https://youtube.com/@yourchannel"></div>
+      </div>
+      <div class="link">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="#a970ff"><path d="M4 2 2 6v14h5v2h3l2-2h4l5-5V2zm16 11-3 3h-5l-2 2v-2H6V4h14zM15 7h2v5h-2zm-5 0h2v5h-2z"/></svg></span>
+        <div class="body"><div class="lb"><span>Twitch</span><span class="chip no" id="chip-twitch">Not linked</span></div><input id="twitch" type="url" placeholder="https://twitch.tv/yourname"></div>
+      </div>
+      <div class="link">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="#e8eef8"><path d="M16 3c.5 3 2.4 4.8 5 5v3c-1.9 0-3.6-.6-5-1.6V15a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.2a3 3 0 1 0 2 2.8V3z"/></svg></span>
+        <div class="body"><div class="lb"><span>TikTok</span><span class="chip no" id="chip-tiktok">Not linked</span></div><input id="tiktok" type="url" placeholder="https://tiktok.com/@yourname"></div>
+      </div>
+      <div class="link">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="#e8eef8"><path d="M18 2h3l-7.5 8.6L22 22h-6.8l-4.7-6.2L5 22H2l8-9.1L2 2h6.9l4.3 5.7zm-1 18h1.7L7 4H5.2z"/></svg></span>
+        <div class="body"><div class="lb"><span>X</span><span class="chip no" id="chip-x">Not linked</span></div><input id="x" type="url" placeholder="https://x.com/yourname"></div>
+      </div>
+    </div>
+
+    <div class="savebar">
+      <button class="btn" id="save"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Save profile</button>
+      <span class="msg" id="msg"></span>
+    </div>
+  </main>
+<script>
+  function el(id){return document.getElementById(id);}
+  var platform="";
+  function head(name){ name=(name||"").trim(); return name?("https://mc-heads.net/avatar/"+encodeURIComponent(name)+"/64.png"):"https://minotar.net/helm/MHF_Steve/64.png"; }
+  function setPlat(v){ platform=v; Array.prototype.forEach.call(el("platSeg").children,function(b){ b.classList.toggle("on",b.getAttribute("data-v")===v); }); }
+  function chip(id,val){ var c=el("chip-"+id); var ok=!!(val&&val.trim()); c.className="chip "+(ok?"yes":"no"); c.textContent=ok?"Linked":"Not linked"; }
+  ["yt","twitch","tiktok","x"].forEach(function(id){ el(id).addEventListener("input",function(){ chip(id,el(id).value); }); });
+  Array.prototype.forEach.call(el("platSeg").children,function(b){ b.addEventListener("click",function(){ setPlat(b.getAttribute("data-v")); }); });
+  var headT;
+  el("ign").addEventListener("input",function(){ clearTimeout(headT); headT=setTimeout(function(){ el("ignHead").src=head(el("ign").value); },350); });
+  el("ignHead").addEventListener("error",function(){ this.src="https://minotar.net/helm/MHF_Steve/64.png"; });
+  async function load(){
+    var r=await fetch("/api/profile"); if(r.status===401){location.href="/login";return;}
+    var j=await r.json(); if(!j.ok)return;
+    el("meName").textContent=j.username||"—";
+    var p=j.profile||{};
+    el("ign").value=p.ign||""; el("ignHead").src=head(p.ign);
+    setPlat(p.platform||"");
+    ["yt","twitch","tiktok","x"].forEach(function(id){ el(id).value=p[id]||""; chip(id,p[id]); });
+  }
+  el("save").addEventListener("click",async function(){
+    var b=el("save"); b.disabled=true;
+    var m=el("msg"); m.className="msg";
+    var body={ign:el("ign").value.trim(),platform:platform,yt:el("yt").value.trim(),twitch:el("twitch").value.trim(),tiktok:el("tiktok").value.trim(),x:el("x").value.trim()};
+    var r=await fetch("/api/profile",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
+    var j=await r.json().catch(function(){return {};});
+    if(r.ok&&j.ok){ m.className="msg ok show"; m.textContent="Saved!"; }
+    else { m.className="msg show"; m.textContent=j.error||"Could not save."; }
+    b.disabled=false; setTimeout(function(){ m.classList.remove("show"); },2600);
+  });
+  load();
+</script>
+</body></html>`;
+
+const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lethal Client — Support</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJnIiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNjZjOGY0Ii8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMTU2ZTk3Ii8+PC9saW5lYXJHcmFkaWVudD48L2RlZnM+PHBhdGggZD0iTTMyIDYgNTQgMTR2MTZjMCAxNC05IDI0LTIyIDI4QzE5IDU0IDEwIDQ0IDEwIDMwVjE0eiIgZmlsbD0idXJsKCNnKSIvPjxwYXRoIGQ9Ik0yMyAzMmw2IDYgMTItMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4=">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;color:#e8eef8;font:15px/1.55 Manrope,ui-sans-serif,system-ui,sans-serif;
+    background:radial-gradient(900px 500px at 80% -5%,rgba(21,110,151,.22),transparent 60%),radial-gradient(700px 400px at 0% 0%,rgba(102,200,244,.08),transparent 55%),#070a12}
+  a{color:inherit;text-decoration:none}
+  .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;padding:13px clamp(16px,4vw,40px);
+    background:rgba(8,12,20,.82);backdrop-filter:blur(14px);border-bottom:1px solid #141e31}
+  .logo{display:flex;align-items:center;gap:10px;cursor:pointer;transition:opacity .15s}
+  .logo:hover{opacity:.82}
+  .logo .mk{width:32px;height:32px;border-radius:9px;background:linear-gradient(145deg,#66c8f4,#156e97);display:grid;place-items:center;flex:none}
+  .logo .mk svg{width:18px;height:18px}
+  .logo b{font-family:"Chakra Petch",system-ui;font-weight:700;font-size:17px;letter-spacing:.14em}
+  .navlinks{display:flex;gap:4px;margin-left:8px;background:#0b1424;border:1px solid #17243c;border-radius:12px;padding:4px}
+  .navlinks a{display:flex;align-items:center;gap:8px;border-radius:9px;padding:9px 15px;color:#8b98b3;font:700 13.5px Manrope,sans-serif;transition:.13s}
+  .navlinks a svg{width:16px;height:16px}
+  .navlinks a:hover{color:#dce6f5}
+  .navlinks a.on{color:#06131d;background:linear-gradient(100deg,#66c8f4,#2e8fc4)}
+  .adminbadge{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffcf5a;background:rgba(255,207,90,.12);border:1px solid rgba(255,207,90,.3);padding:5px 11px;border-radius:999px}
+  main{max-width:1020px;margin:0 auto;padding:26px clamp(14px,4vw,40px) 50px}
+  .hl{font-family:"Chakra Petch",system-ui;font-weight:700;font-size:25px;margin:0 0 4px}
+  .hls{color:#8695af;margin:0 0 22px;font-size:14px}
+  .wrap{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+  @media(max-width:820px){.wrap{grid-template-columns:1fr}.navlinks a span{display:none}}
+  .side{background:linear-gradient(180deg,#0c1424,#0a1120);border:1px solid #16233a;border-radius:18px;padding:16px;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .newbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#66c8f4,#2e8fc4 55%,#156e97);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 14px 30px -14px rgba(70,170,230,.85);transition:filter .15s,transform .15s}
+  .newbtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+  .listh{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#64788f;font-weight:700;margin:18px 4px 8px}
+  .tk{display:block;padding:12px 13px;border-radius:12px;border:1px solid #16233a;background:#0a1120;margin-bottom:9px;cursor:pointer;transition:border-color .15s,transform .15s,background .15s;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
+  .tk:hover{border-color:#2a3c5e;transform:translateY(-1px)}
+  .tk.sel{border-color:#66c8f4;background:#0d1a2c;box-shadow:0 0 0 1px rgba(102,200,244,.25)}
+  .tk .tt{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .tk .tt b{font-size:13.5px;font-weight:700}
+  .tk .mu{color:#7f8ca6;font-size:12px;margin-top:4px;display:flex;align-items:center;gap:6px}
+  .st{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;flex:none}
+  .st.open{background:rgba(54,211,154,.15);color:#36d39a}
+  .st.closed{background:rgba(255,107,107,.14);color:#ff8a8a}
+  .empty{color:#6b7893;font-size:13px;text-align:center;padding:26px 10px}
+  .panel{min-height:540px;background:linear-gradient(180deg,#0c1424,#0a1120);border:1px solid #16233a;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+  .phead{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid #16233a;background:rgba(10,18,32,.6)}
+  .phead .av{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#66c8f4,#156e97);display:grid;place-items:center;font-weight:800;color:#06131d;flex:none}
+  .phead .pt{flex:1;min-width:0}
+  .phead .pt b{font-size:15px}.phead .pt .mu{color:#7f8ca6;font-size:12.5px}
+  .closebtn{background:#140e16;border:1px solid #512a33;color:#ff8a8a;border-radius:10px;padding:9px 13px;font-weight:700;font-size:12.5px;cursor:pointer;transition:.15s}
+  .closebtn:hover{border-color:#ff6b6b;color:#fff;background:#2a1118}
+  .scroll{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+  .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#1d3350;border-radius:9px}
+  .m{display:flex;gap:10px;max-width:82%;animation:slidein .4s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes slidein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .m .ava{width:32px;height:32px;border-radius:8px;flex:none;background:#0a1322;border:1px solid #1b2944;overflow:hidden;display:grid;place-items:center;image-rendering:pixelated}
+  .m .ava img{width:100%;height:100%;image-rendering:pixelated}
+  .m .ava.me{background:linear-gradient(135deg,#66c8f4,#156e97);color:#06131d;font-weight:800;font-size:13px}
+  .m .ava.bot{background:linear-gradient(135deg,#1b2b44,#132033);color:#66c8f4}
+  .m .bub{background:#0c1627;border:1px solid #1a2840;border-radius:4px 14px 14px 14px;padding:10px 13px}
+  .m .nm{font-size:11.5px;font-weight:800;color:#8fa6c8;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+  .m .tx{font-size:14px;color:#e2e9f6;white-space:pre-wrap;word-break:break-word}
+  .m .tm{font-size:10px;color:#5d6b85;margin-top:5px}
+  .m.bot .bub{background:linear-gradient(170deg,#0e1b2e,#0b1424);border-color:#1d3350}
+  .m.admin .nm{color:#66c8f4}
+  .m.mine{margin-left:auto;flex-direction:row-reverse}
+  .m.mine .bub{background:linear-gradient(120deg,#13385a,#0f2a46);border-color:#2b547d;border-radius:14px 4px 14px 14px}
+  .m.mine .nm{justify-content:flex-end;color:#9fd0f0}
+  .m.mine .tm{text-align:right}
+  .typing{display:flex;gap:10px;align-items:center}
+  .typing .dots{background:linear-gradient(170deg,#0e1b2e,#0b1424);border:1px solid #1d3350;border-radius:4px 14px 14px 14px;padding:14px 16px;display:flex;gap:5px}
+  .typing .dots i{width:7px;height:7px;border-radius:50%;background:#66c8f4;display:inline-block;animation:blink 1.3s infinite both}
+  .typing .dots i:nth-child(2){animation-delay:.2s}.typing .dots i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+  .composer{display:flex;gap:10px;padding:14px 16px;border-top:1px solid #16233a;background:rgba(10,18,32,.6)}
+  .composer input{flex:1;background:#070d18;border:1px solid #223450;border-radius:12px;color:#eef1fa;font:14px Manrope,sans-serif;padding:13px 15px;outline:none;transition:border-color .16s,box-shadow .16s}
+  .composer input:focus{border-color:#66c8f4;box-shadow:0 0 0 3px rgba(102,200,244,.14)}
+  .composer button{border:0;border-radius:12px;padding:0 18px;background:linear-gradient(100deg,#66c8f4,#2e8fc4);color:#fff;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:7px;transition:filter .15s}
+  .composer button:hover{filter:brightness(1.08)}.composer button:disabled{opacity:.5;cursor:default}
+  .closednote{padding:14px 16px;border-top:1px solid #16233a;text-align:center;color:#8a97b2;font-size:13px;background:rgba(10,18,32,.6)}
+  /* bot new-ticket flow */
+  .flow{padding:26px 22px;display:flex;flex-direction:column;gap:16px}
+  .choices{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-left:42px}
+  .choice{display:flex;align-items:center;gap:13px;padding:15px 16px;border:1px solid #223450;border-radius:14px;background:#0a1322;cursor:pointer;text-align:left;color:#dce6f5;transition:border-color .16s,transform .16s,background .16s;animation:slidein .4s both}
+  .choice:nth-child(2){animation-delay:.08s}
+  .choice:hover{border-color:#66c8f4;transform:translateX(3px);background:#0d1a2c}
+  .choice .ci{width:40px;height:40px;border-radius:11px;background:linear-gradient(135deg,#66c8f4,#156e97);display:grid;place-items:center;flex:none;color:#06131d}
+  .choice .ci svg{width:21px;height:21px}
+  .choice .cb b{display:block;font-size:14.5px;font-weight:800}
+  .choice .cb span{font-size:12.5px;color:#8a97b2}
+  .flowfield{display:flex;gap:10px;max-width:420px;margin-left:42px}
+  .flowfield input{flex:1;background:#070d18;border:1px solid #223450;border-radius:12px;color:#eef1fa;font:14px Manrope,sans-serif;padding:13px 15px;outline:none}
+  .flowfield input:focus{border-color:#66c8f4;box-shadow:0 0 0 3px rgba(102,200,244,.14)}
+  .flowfield button{border:0;border-radius:12px;padding:0 20px;background:linear-gradient(100deg,#66c8f4,#2e8fc4);color:#fff;font-weight:800;cursor:pointer}
+  .ph{color:#6b7893;text-align:center;margin:auto;padding:40px;max-width:360px}
+  .ph svg{width:44px;height:44px;color:#2a3c5e;margin-bottom:12px}
+</style></head>
+<body>
+  <div class="bar">
+    <a class="logo" href="/dashboard" title="Dashboard"><span class="mk"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m14 13-7.5 7.5c-.83.83-2.17.83-3 0a2.12 2.12 0 0 1 0-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg></span><b>LETHAL</b></a>
+    <div class="navlinks">
+      <a href="/dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg><span>Dashboard</span></a>
+      <a class="on" href="/tickets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg><span>Tickets</span></a>
+      <a href="/settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></a>
+    </div>
+    <span id="adminBadge" class="adminbadge" style="display:none">Admin</span>
+  </div>
+  <main>
+    <h1 class="hl">Support</h1>
+    <p class="hls" id="subline">Open a ticket and our bot will get you to the right place.</p>
+    <div class="wrap">
+      <div class="side">
+        <button class="newbtn" id="newBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New ticket</button>
+        <div class="listh" id="listh">Your tickets</div>
+        <div id="list"></div>
+      </div>
+      <div class="panel" id="panel"></div>
+    </div>
+  </main>
+<script>
+  function el(id){return document.getElementById(id);}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
+  var ME={}, ADMIN=false, CUR=null, pollT=null, lastCount=0;
+  var ADMIN_HEAD="https://mc-heads.net/avatar/LethalLukeYT/32.png", ADMIN_HEAD_FB="https://minotar.net/helm/LethalLukeYT/32.png";
+  function stopPoll(){ if(pollT){ clearInterval(pollT); pollT=null; } }
+  function when(ts){ try{ return new Date(ts).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
+  function typeLabel(t){ return t==="creator"?"Apply for creator":"Support question"; }
+
+  async function loadList(){
+    var r=await fetch("/api/tickets"); if(r.status===401){location.href="/login";return;}
+    var j=await r.json(); if(!j.ok)return;
+    ME=j.me||{}; ADMIN=!!j.admin;
+    if(ADMIN){ el("adminBadge").style.display="inline-block"; el("listh").textContent="All tickets"; el("subline").textContent="Admin view — every ticket from every user. Open one to reply as LethalLukeYT."; }
+    var box=el("list");
+    if(!j.tickets.length){ box.innerHTML='<div class="empty">No tickets yet.</div>'; return; }
+    box.innerHTML=j.tickets.map(function(t,i){
+      return '<div class="tk'+(CUR===t.id?" sel":"")+'" data-id="'+t.id+'" style="animation-delay:'+(i*0.03)+'s">'+
+        '<div class="tt"><b>'+esc(typeLabel(t.type))+'</b><span class="st '+esc(t.status)+'">'+esc(t.status)+'</span></div>'+
+        '<div class="mu">'+(ADMIN?('<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'+esc(t.username||"user")+' · '):'')+when(t.updated)+'</div></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll(".tk"),function(n){ n.addEventListener("click",function(){ openTicket(n.getAttribute("data-id")); }); });
+  }
+
+  function msgHtml(m){
+    var admin=!!m.is_admin, bot=(!m.sender_user_id && m.sender_name==="Bot");
+    var mine=!admin && !bot && m.sender_user_id===ME.id;
+    var cls="m"+(admin?" admin":"")+(bot?" bot":"")+(mine?" mine":"");
+    var ava, nm;
+    if(bot){ ava='<div class="ava bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M8 13h.01M16 13h.01"/></svg></div>'; nm="Support Bot"; }
+    else if(admin){ ava='<div class="ava"><img src="'+ADMIN_HEAD+'" onerror="this.onerror=null;this.src=\\'' + ADMIN_HEAD_FB + '\\'" alt="L"></div>'; nm="LethalLukeYT"; }
+    else { var n=esc(m.sender_name||"user"); if(mine){ ava='<div class="ava me">'+(n.slice(0,1).toUpperCase()||"U")+'</div>'; } else { ava='<div class="ava"><img src="https://mc-heads.net/avatar/'+encodeURIComponent(m.sender_name||"Steve")+'/32.png" onerror="this.onerror=null;this.src=\\'https://minotar.net/helm/MHF_Steve/32.png\\'" alt=""></div>'; } nm=n; }
+    var badge=admin?' <svg width="12" height="12" viewBox="0 0 24 24" fill="#66c8f4"><path d="m12 2 2.9 6.3L22 9l-5 4.6L18.2 22 12 18.3 5.8 22 7 13.6 2 9l7.1-.7z"/></svg>':'';
+    return '<div class="'+cls+'">'+ava+'<div class="bub"><div class="nm">'+esc(nm)+badge+'</div><div class="tx">'+esc(m.body)+'</div><div class="tm">'+when(m.created)+'</div></div></div>';
+  }
+
+  function renderChat(t,messages){
+    var canClose=(ADMIN||t.user_id===ME.id)&&t.status!=="open"?false:true;
+    var head='<div class="phead"><div class="av">'+esc((t.username||"U").slice(0,1).toUpperCase())+'</div>'+
+      '<div class="pt"><b>'+esc(typeLabel(t.type))+'</b><div class="mu">'+(ADMIN?esc(t.username||"user")+" · ":"")+'<span class="st '+esc(t.status)+'">'+esc(t.status)+'</span></div></div>'+
+      (t.status==="open"?'<button class="closebtn" id="closeBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Close</button>':'')+'</div>';
+    var body='<div class="scroll" id="scroll">'+messages.map(msgHtml).join("")+'</div>';
+    var foot=t.status==="open"
+      ? '<div class="composer"><input id="box" placeholder="Type a message…" autocomplete="off" maxlength="4000"><button id="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Send</button></div>'
+      : '<div class="closednote">This ticket is closed. Open a new ticket if you still need help.</div>';
+    el("panel").innerHTML=head+body+foot;
+    var sc=el("scroll"); sc.scrollTop=sc.scrollHeight;
+    if(el("closeBtn")) el("closeBtn").addEventListener("click",closeCur);
+    if(el("send")){ el("send").addEventListener("click",sendMsg); el("box").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); sendMsg(); } }); el("box").focus(); }
+  }
+
+  async function openTicket(id){
+    CUR=id; stopPoll();
+    Array.prototype.forEach.call(document.querySelectorAll(".tk"),function(n){ n.classList.toggle("sel",n.getAttribute("data-id")===id); });
+    var r=await fetch("/api/tickets/"+encodeURIComponent(id));
+    var j=await r.json(); if(!j.ok){ el("panel").innerHTML='<div class="ph">Could not load this ticket.</div>'; return; }
+    lastCount=j.messages.length; renderChat(j.ticket,j.messages);
+    pollT=setInterval(function(){ pollMessages(id); },4000);
+  }
+
+  async function pollMessages(id){
+    if(CUR!==id)return;
+    var r=await fetch("/api/tickets/"+encodeURIComponent(id)+"/messages");
+    if(!r.ok)return; var j=await r.json(); if(!j.ok)return;
+    var sc=el("scroll"); var box=el("box"); var atBottom=sc?(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-40):true;
+    var typed=box?box.value:""; var focused=box&&document.activeElement===box;
+    if(j.messages.length!==lastCount || (j.status&&j.status!=="open")){
+      lastCount=j.messages.length;
+      renderChat({id:id,type:currentType,username:currentOwner,user_id:currentOwnerId,status:j.status}, j.messages);
+      if(el("box")){ el("box").value=typed; if(focused) el("box").focus(); }
+      var ns=el("scroll"); if(ns&&atBottom) ns.scrollTop=ns.scrollHeight;
+      if(j.status&&j.status!=="open") loadList();
+    }
+  }
+  var currentType="support", currentOwner="", currentOwnerId="";
+  var _open=openTicket;
+  openTicket=async function(id){
+    var r=await fetch("/api/tickets/"+encodeURIComponent(id));
+    var j=await r.json(); if(!j.ok){ el("panel").innerHTML='<div class="ph">Could not load this ticket.</div>'; return; }
+    CUR=id; stopPoll();
+    currentType=j.ticket.type; currentOwner=j.ticket.username; currentOwnerId=j.ticket.user_id;
+    Array.prototype.forEach.call(document.querySelectorAll(".tk"),function(n){ n.classList.toggle("sel",n.getAttribute("data-id")===id); });
+    lastCount=j.messages.length; renderChat(j.ticket,j.messages);
+    pollT=setInterval(function(){ pollMessages(id); },4000);
+  };
+
+  async function sendMsg(){
+    var box=el("box"); if(!box)return; var v=box.value.trim(); if(!v)return;
+    var btn=el("send"); if(btn)btn.disabled=true; box.value="";
+    var r=await fetch("/api/tickets/"+encodeURIComponent(CUR)+"/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({body:v})});
+    var j=await r.json().catch(function(){return {};});
+    if(btn)btn.disabled=false;
+    if(!r.ok||!j.ok){ box.value=v; alert(j.error||"Could not send."); return; }
+    await pollMessages(CUR); box.focus();
+  }
+
+  async function closeCur(){
+    if(!CUR)return;
+    if(!confirm("Close this ticket?"))return;
+    var r=await fetch("/api/tickets/"+encodeURIComponent(CUR)+"/close",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+    var j=await r.json().catch(function(){return {};});
+    if(r.ok&&j.ok){ await openTicket(CUR); loadList(); }
+    else alert(j.error||"Could not close.");
+  }
+
+  // ---- bot-driven new ticket flow ----
+  function startFlow(){
+    CUR=null; stopPoll();
+    Array.prototype.forEach.call(document.querySelectorAll(".tk"),function(n){ n.classList.remove("sel"); });
+    var prefill=(window.__ign||"");
+    el("panel").innerHTML=
+      '<div class="scroll" id="scroll">'+
+        '<div class="m bot"><div class="ava bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M8 13h.01M16 13h.01"/></svg></div><div class="bub"><div class="nm">Support Bot</div><div class="tx">Hey'+(ME.username?" "+esc(ME.username):"")+'! Before we start — what\\'s your Minecraft username?</div></div></div>'+
+        '<div class="typing" id="tp" style="display:none"><div class="ava bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/></svg></div><div class="dots"><i></i><i></i><i></i></div></div>'+
+        '<div id="flowStep"></div>'+
+      '</div>';
+    el("flowStep").innerHTML='<div class="flowfield"><input id="ignBox" maxlength="16" placeholder="Your Minecraft IGN" value="'+esc(prefill)+'"><button id="ignGo">Next</button></div>';
+    el("ignGo").addEventListener("click",askType);
+    el("ignBox").addEventListener("keydown",function(e){ if(e.key==="Enter") askType(); });
+    el("ignBox").focus();
+  }
+
+  function botSay(text){
+    var sc=el("scroll");
+    var d=document.createElement("div"); d.className="m bot";
+    d.innerHTML='<div class="ava bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/></svg></div><div class="bub"><div class="nm">Support Bot</div><div class="tx">'+text+'</div></div>';
+    sc.insertBefore(d, el("tp")); sc.scrollTop=sc.scrollHeight;
+  }
+  function userSay(text){
+    var sc=el("scroll");
+    var d=document.createElement("div"); d.className="m mine";
+    d.innerHTML='<div class="ava me">'+((ME.username||"U").slice(0,1).toUpperCase())+'</div><div class="bub"><div class="nm">'+esc(ME.username||"You")+'</div><div class="tx">'+esc(text)+'</div></div>';
+    sc.insertBefore(d, el("tp")); sc.scrollTop=sc.scrollHeight;
+  }
+
+  var chosenIgn="";
+  function askType(){
+    var v=el("ignBox").value.trim();
+    chosenIgn=v;
+    userSay(v||"(skip)");
+    el("flowStep").innerHTML="";
+    var tp=el("tp"); tp.style.display="flex"; var sc=el("scroll"); sc.scrollTop=sc.scrollHeight;
+    setTimeout(function(){
+      tp.style.display="none";
+      botSay("Great! What is this ticket about? Pick one:");
+      el("flowStep").innerHTML=
+        '<div class="choices">'+
+          '<button class="choice" data-t="creator"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2 2.9 6.3L22 9l-5 4.6L18.2 22 12 18.3 5.8 22 7 13.6 2 9l7.1-.7z"/></svg></span><span class="cb"><b>Apply for creator</b><span>Partner with Lethal Client as a content creator</span></span></button>'+
+          '<button class="choice" data-t="support"><span class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span><span class="cb"><b>Support question</b><span>Help with the client, keys, billing or anything else</span></span></button>'+
+        '</div>';
+      Array.prototype.forEach.call(el("flowStep").querySelectorAll(".choice"),function(c){ c.addEventListener("click",function(){ createTicket(c.getAttribute("data-t")); }); });
+    },900);
+  }
+
+  async function createTicket(type){
+    userSay(type==="creator"?"Apply for creator":"Support question");
+    el("flowStep").innerHTML="";
+    var tp=el("tp"); tp.style.display="flex"; var sc=el("scroll"); sc.scrollTop=sc.scrollHeight;
+    var r=await fetch("/api/tickets",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:chosenIgn,type:type})});
+    var j=await r.json().catch(function(){return {};});
+    if(!r.ok||!j.ok){ tp.style.display="none"; botSay(esc(j.error||"Could not open a ticket.")); return; }
+    await loadList();
+    setTimeout(function(){ openTicket(j.id); },500);
+  }
+
+  el("newBtn").addEventListener("click",startFlow);
+
+  async function boot(){
+    await loadList();
+    try{ var pr=await fetch("/api/profile"); if(pr.ok){ var pj=await pr.json(); if(pj.ok&&pj.profile) window.__ign=pj.profile.ign||""; } }catch(e){}
+    el("panel").innerHTML='<div class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 21l1.9-4.9A8.38 8.38 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg><div>'+(ADMIN?"Select a ticket on the left to read and reply.":"Pick a ticket on the left, or start a new one and the bot will guide you.")+'</div></div>';
+  }
+  boot();
 </script>
 </body></html>`;
 
