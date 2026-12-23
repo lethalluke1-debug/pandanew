@@ -159,13 +159,15 @@ export default {
       }
       await setup(env);
       if (url.pathname === "/login") {
-        if (await currentUser(request, env)) return Response.redirect(url.origin + "/dashboard", 302);
+        // After login, go back to the page they were sent from (?next=/tickets), else the dashboard.
+        // Only same-site absolute paths are honored, never an off-site URL.
+        const rawNext = url.searchParams.get("next") || "";
+        const safeNext = /^\/[A-Za-z0-9/_-]*$/.test(rawNext) && !rawNext.startsWith("//") ? rawNext : "/tickets";
+        if (await currentUser(request, env)) return Response.redirect(url.origin + safeNext, 302);
         // Inject the Turnstile captcha into the signup form only when it's configured (TURNSTILE_SITEKEY set).
         const sitekey = env.TURNSTILE_SITEKEY || "";
-        const gbtn = env.GOOGLE_CLIENT_ID
-          ? '<div class="orsep"><span>or</span></div>' +
-            '<a class="gbtn" href="/auth/google"><svg viewBox="0 0 48 48" width="18" height="18"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.2-3.8 6.6-9.5 6.6-16.1z"/><path fill="#34A853" d="M24 46c6 0 11-2 14.7-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.6 2.1-5.8 0-10.8-3.9-12.5-9.2H4.1v5.7C7.8 41.1 15.3 46 24 46z"/><path fill="#FBBC05" d="M11.5 27.9c-.5-1.3-.7-2.7-.7-4s.3-2.8.7-4v-5.7H4.1C2.8 16.9 2 20.3 2 24s.8 7.1 2.1 9.9l7.4-6z"/><path fill="#EA4335" d="M24 10.8c3.3 0 6.2 1.1 8.5 3.3l6.3-6.3C35 4.1 30 2 24 2 15.3 2 7.8 6.9 4.1 14.1l7.4 5.7c1.7-5.2 6.7-9 12.5-9z"/></svg>Continue with Google</a>'
-          : '';
+        // Google sign-in is turned off for now — show only the email/password forms.
+        const gbtn = '';
         const html = LOGIN_HTML
           .replace("{{TURNSTILE_SCRIPT}}", sitekey ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : "")
           .replace("{{TURNSTILE_WIDGET}}", sitekey ? '<div class="cf-turnstile" data-sitekey="' + sitekey + '" data-theme="dark" style="margin:10px 0"></div>' : "")
@@ -191,14 +193,14 @@ export default {
       if (url.pathname === "/api/billing/upgrade" && request.method === "POST") return await billingUpgrade(request, env, url);
       // ---- user profile / settings ----
       if (url.pathname === "/settings") {
-        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login", 302);
+        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login?next=%2Fsettings", 302);
         return storePage(SETTINGS_HTML);
       }
       if (url.pathname === "/api/profile" && request.method === "GET") return await getProfile(request, env);
       if (url.pathname === "/api/profile" && request.method === "POST") return await saveProfile(request, env);
       // ---- support tickets (bot flow + chat) ----
       if (url.pathname === "/tickets") {
-        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login", 302);
+        if (!(await currentUser(request, env))) return Response.redirect(url.origin + "/login?next=%2Ftickets", 302);
         return storePage(TICKETS_HTML);
       }
       if (url.pathname === "/api/tickets" && request.method === "GET") return await ticketsList(request, env);
@@ -2502,17 +2504,21 @@ const LOGIN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><
     var r=await fetch(url,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
     return {ok:r.ok, j:await r.json().catch(function(){return {};})};
   }
+  function nextDest(){
+    try{ var n=new URLSearchParams(location.search).get("next")||""; if(/^\\/[A-Za-z0-9\\/_-]*$/.test(n)&&n.indexOf("//")!==0) return n; }catch(e){}
+    return "/tickets";
+  }
   el("l_btn").addEventListener("click", async function(e){
     e.preventDefault(); var b=el("l_btn"); b.disabled=true;
     var res=await post("/api/auth/login",{email:el("l_who").value.trim(),password:el("l_pass").value});
-    if(res.ok&&res.j.ok){ location.href="/dashboard"; return; }
+    if(res.ok&&res.j.ok){ location.href=nextDest(); return; }
     el("l_msg").className="msg"; el("l_msg").textContent=res.j.error||"Could not sign in."; b.disabled=false;
   });
   el("s_btn").addEventListener("click", async function(e){
     e.preventDefault(); var b=el("s_btn"); b.disabled=true;
     var token=(window.turnstile&&typeof turnstile.getResponse==="function")?(turnstile.getResponse()||""):"";
     var res=await post("/api/auth/signup",{username:el("s_user").value.trim(),email:el("s_email").value.trim(),password:el("s_pass").value,turnstile:token});
-    if(res.ok&&res.j.ok){ location.href="/dashboard"; return; }
+    if(res.ok&&res.j.ok){ location.href=nextDest(); return; }
     el("s_msg").className="msg"; el("s_msg").textContent=res.j.error||"Could not create account.";
     if(window.turnstile&&typeof turnstile.reset==="function"){ try{turnstile.reset();}catch(_){} }
     b.disabled=false;
