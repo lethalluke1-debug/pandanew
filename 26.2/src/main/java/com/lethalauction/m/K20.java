@@ -936,17 +936,9 @@ extends Screen {
         float pulse = 0.5f + 0.5f * (float)Math.sin((double)now / 350.0);
         float savedH = K18.h;
 
-        // ---- data source: live from the worker, or mock while that's empty/unreachable ----
+        // ---- data source: live from the worker ----
         K76.ensureFresh();
         java.util.List<K76.Stream> base = K76.streams();
-        boolean real = !base.isEmpty() || (K76.everTried() && K76.updatedAt() > 0L);
-        if (!real) {
-            java.util.ArrayList<K76.Stream> mk = new java.util.ArrayList<K76.Stream>();
-            for (int i = 0; i < LS_NAME.length; ++i)
-                mk.add(new K76.Stream(LS_NAME[i], LS_NAME[i], "", LS_TITLE[i], "", LS_PFP[i], LS_PLAT[i], true, LS_VIEW[i]));
-            base = mk;
-        }
-        boolean mock = !real;
 
         // ---- header ----
         K18.b(g, K22.a(61929), 258.0f, (float)(t + 84), 19.0f, acc, K22.a);
@@ -985,11 +977,12 @@ extends Screen {
         K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
         K18.c(g, lc, 1012.0f, (float)(t + 84), 11.0f, muted, K18.a);
 
-        // ---- empty state ----
+        // ---- empty / loading state ----
         if (rows.isEmpty()) {
+            boolean loading = !K76.everTried();
             K18.a(g, 240, t + 132, 772, 268, 14, 0x12FFFFFF, cardBorder);
-            K18.b(g, K22.a(60656), 626.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
-            K18.b(g, "No one is live right now", 626.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
+            K18.b(g, K22.a(loading ? 61929 : 60656), 626.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
+            K18.b(g, loading ? "Loading streams..." : "No one is live right now", 626.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
             K18.b(g, "Creators show up here when they go live.", 626.0f, (float)(t + 306), 10.0f, -8355712, K18.a);
             return t + 450;
         }
@@ -1040,7 +1033,7 @@ extends Screen {
         K18.a(g, fs.name, (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
         int fpl = yt ? 0xFFFF3B30 : 0xFF9146FF;
         K18.b(g, K22.a(yt ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
-        int fView = mock ? this.lsJitter(fs.viewers, f, now) : fs.viewers;
+        int fView = fs.viewers;
         String fline = fLive ? fView + " watching" + (fs.title.isEmpty() ? "" : "  ·  " + fs.title) : (fs.title.isEmpty() ? "Offline" : fs.title);
         K18.a(g, fline, (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
 
@@ -1077,8 +1070,7 @@ extends Screen {
             K18.a(g, s.name, (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
             K18.a(g, s.live ? (s.title.isEmpty() ? "live" : s.title) : "offline", (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
             if (s.live) {
-                int shown = mock ? this.lsJitter(s.viewers, r, now) : s.viewers;
-                String vs = Integer.toString(shown);
+                String vs = Integer.toString(s.viewers);
                 float vx = (float)(lx + lwid) + ox - 9.0f;
                 K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
                 float vsw = K18.a(vs, 11.0f, K18.c);
