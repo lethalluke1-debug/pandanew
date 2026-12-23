@@ -167,13 +167,8 @@ public final class K55 {
         }
         u = false;
         int type = K9.ax;
-        boolean enabled = false;
-        for (int gg : o) {
-            if (gg != type) continue;
-            enabled = true;
-            break;
-        }
-        s = type == 10 || !enabled ? o[(int)(Math.random() * (double)o.length)] : K55.b(type);
+        // Honor the picked game directly (type 0-9); 10 = Random -> any game 0-9.
+        s = type == 10 ? (int)(Math.random() * 10.0) : K55.b(type);
         B = w = (int)(Math.random() * (double)n);
         if (s == 0) {
             double seg = Math.PI * 2 / (double)n;

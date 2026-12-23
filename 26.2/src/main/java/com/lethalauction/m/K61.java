@@ -240,7 +240,9 @@ implements HudElement {
             K75.Avatar hd = K61.head(e.a);
             if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 2, 10, 10, hd.w, hd.h, K18.a(-1, a));
             else K18.a(g, x0 + 6, ty + 4, 6, 6, 1, K18.a(col, a));
-            K18.a(g, "+ " + K61.b(e.a, (float)(W - 44)) + " joined!", (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
+            float fixedW = K18.a("+ ", 8.0f, K18.c) + K18.a(" joined!", 8.0f, K18.c);
+            String tnm = K61.b(e.a, Math.max(8.0f, (float)(W - 19 - 8) - fixedW));
+            K18.a(g, "+ " + tnm + " joined!", (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
             ++shownToasts;
         }
     }

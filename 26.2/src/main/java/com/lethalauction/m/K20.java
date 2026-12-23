@@ -1039,10 +1039,10 @@ extends Screen {
         // ---- empty / loading state ----
         if (rows.isEmpty()) {
             boolean loading = !K76.everTried();
-            K18.a(g, 240, t + 132, 772, 268, 14, 0x12FFFFFF, cardBorder);
-            K18.b(g, K22.a(loading ? 61929 : 60656), 626.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
-            K18.b(g, loading ? "Loading streams..." : "No one is live right now", 626.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
-            K18.b(g, "Creators show up here when they go live.", 626.0f, (float)(t + 306), 10.0f, -8355712, K18.a);
+            K18.a(g, 240, t + 132, 500, 268, 14, 0x12FFFFFF, cardBorder);
+            K18.b(g, K22.a(loading ? 61929 : 60656), 490.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
+            K18.b(g, loading ? "Loading streams..." : "No one is live right now", 490.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
+            K18.b(g, "Creators show up here when they go live.", 490.0f, (float)(t + 306), 10.0f, -8355712, K18.a);
             return t + 450;
         }
         if (this.lsFeatured < 0 || this.lsFeatured >= rows.size()) this.lsFeatured = 0;
@@ -1054,9 +1054,13 @@ extends Screen {
         // ---- featured preview panel (real thumbnail, else animated placeholder) ----
         int px = 240, py = t + 132, pw = 500, ph = 268;
         K75.Avatar thumb = null;
-        if (fs.platform == 1 && fLive) { // YouTube live: try the current-frame storyboard tile
-            K80.Frame fr = K80.liveFrame(fs.handle);
-            if (fr != null) thumb = K75.getLiveCrop(fr.url, fr.cols, fr.rows, fr.tile, 3000L);
+        if (fs.platform == 1 && fLive) { // YouTube live: high-quality thumbnail, full preview
+            K80.Result yr = K80.get(fs.handle);
+            String vid = yr != null ? yr.videoId : null;
+            if (vid != null && !vid.isEmpty()) {
+                thumb = K75.getLive("https://i.ytimg.com/vi/" + vid + "/maxresdefault_live.jpg", 20000L);
+                if (thumb == null) thumb = K75.getLive("https://i.ytimg.com/vi/" + vid + "/hq720_live.jpg", 20000L);
+            }
         } else if (fs.platform == 0 && fLive) { // Twitch live: auto-updating preview image
             String login = fs.handle.toLowerCase().replaceAll("[^a-z0-9_]", "");
             if (!login.isEmpty()) thumb = K75.getLive("https://static-cdn.jtvnw.net/previews-ttv/live_user_" + login + "-640x360.jpg", 60000L);
