@@ -129,8 +129,8 @@ implements HudElement {
         int acc = K32.a();
         int gold = 0xFFFFC24A;
         int goldHi = 0xFFFFD98A;
-        // light dim so the world still shows through (see-through)
-        K18.a(g, 0, 0, W, H, 0x3C000000);
+        // backdrop: a solid dark background if enabled, else a light dim so the world shows through
+        K18.a(g, 0, 0, W, H, K9.bn ? 0xF2080A10 : 0x3C000000);
         if (K55.i()) {
             // Winner reveal: no game frame, zoom in on the winner full-screen.
             String win = K55.l();

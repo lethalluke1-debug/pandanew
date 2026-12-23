@@ -36,8 +36,8 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Claw", "50/50 Lava", "Trapdoor", "Meteor"};
-    private static final long[] r = new long[]{20000L, 22000L, 18000L, 19000L};
+    public static final String[] n = new String[]{"50/50 Lava", "Trapdoor", "Meteor"};
+    private static final long[] r = new long[]{22000L, 18000L, 19000L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
@@ -271,20 +271,16 @@ public final class K55 {
         try {
             float r = (float)Math.random();
             switch (s) {
-                case 1: {   // Lava: a burning sizzle only when someone burns
+                case 0: {   // 50/50 Lava: a burning sizzle only when someone burns
                     mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.FIRE_EXTINGUISH, (float)(0.9f + r * 0.3f), (float)0.4f));
                     break;
                 }
-                case 2: {   // Trapdoor: a low wooden thud as the floor gives way
+                case 1: {   // Trapdoor: a low wooden thud as the floor gives way
                     mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.7f + r * 0.3f), (float)0.35f));
                     break;
                 }
-                case 3: {   // Meteor: a sharp impact
+                default: {   // Meteor: a sharp impact
                     mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_SNARE.value()), (float)(0.8f + r * 0.3f), (float)0.35f));
-                    break;
-                }
-                default: {   // Claw: a soft mechanical tick
-                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)(1.0f + r * 0.4f), (float)0.3f));
                 }
             }
         }
@@ -359,8 +355,9 @@ public final class K55 {
                 return;
             }
             String prize = K9.bh == null ? "" : K9.bh.trim();
-            // Plain ASCII only — servers (DonutSMP) reject messages with fancy dashes/symbols ("You can't send that message").
-            String msg = "[Giveaway] Winner: " + win + (prize.isEmpty() ? "" : " won " + prize);
+            // No brackets/symbols — servers (DonutSMP) reject bracketed tags that look like staff prefixes
+            // ("You can't send that message"). Keep it a plain player-style sentence so it posts.
+            String msg = "Giveaway winner is " + win + (prize.isEmpty() ? "! Congrats" : " and won " + prize + "! Congrats");
             mc.getConnection().sendChat(msg);
             // local confirmation shows exactly what was announced (in case the server filters it)
             if (mc.player != null) {

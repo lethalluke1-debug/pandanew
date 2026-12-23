@@ -10,7 +10,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class K56 {
-    static final String[] NAMES = new String[]{"Claw", "50/50 Lava", "Trapdoor", "Meteor"};
+    static final String[] NAMES = new String[]{"50/50 Lava", "Trapdoor", "Meteor"};
     private static final int[] TAGS = new int[]{0xFF54C7D4, 0xFFD99A4E, 0xFFD46BA0, 0xFF6BBE5A, 0xFF9B8CEA, 0xFFE0C04E, 0xFFE0643A, 0xFF4EC98B};
 
     private K56() {
@@ -18,11 +18,10 @@ final class K56 {
 
     static void a(GuiGraphicsExtractor g, int game, List<K55.C106> e, int n, int winner, float p, boolean running, int ax, int ay, int aw, int ah) {
         switch (game) {
-            case 0: { claw(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 1: { lava(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 2: { trapdoor(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 3: { meteor(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            default: { claw(g, e, n, winner, p, ax, ay, aw, ah); }
+            case 0: { lava(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 1: { trapdoor(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 2: { meteor(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            default: { lava(g, e, n, winner, p, ax, ay, aw, ah); }
         }
     }
 

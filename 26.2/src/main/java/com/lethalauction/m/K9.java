@@ -147,6 +147,7 @@ public final class K9 {
     public static String bh = "";
     public static String bi = "";   // optional Minecraft item shown as the prize "emoji" (registry id, e.g. minecraft:elytra)
     public static boolean bj = false;   // show the live-chat box as a movable on-screen overlay
+    public static boolean bn = false;   // solid dark background behind the giveaway games (vs world showing through)
     public static float bk = 0.02f;      // chat overlay x (fraction)
     public static float bl = 0.25f;      // chat overlay y (fraction)
     public static float bm = 1.0f;       // chat overlay scale
@@ -296,10 +297,11 @@ public final class K9 {
                 av = Integer.parseInt(p.getProperty("wheelTimer", "0"));
                 aw = p.getProperty("wheelImage", "");
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
-                if (ax < 0 || ax > 3) ax = 0;
+                if (ax < 0 || ax > 2) ax = 0;
                 bh = p.getProperty("giveawayPrize", "");
                 bi = p.getProperty("giveawayPrizeItem", "");
                 bj = Boolean.parseBoolean(p.getProperty("chatOverlayOn", "false"));
+                bn = Boolean.parseBoolean(p.getProperty("giveawayBg", "false"));
                 bk = Float.parseFloat(p.getProperty("chatOverlayX", "0.02"));
                 bl = Float.parseFloat(p.getProperty("chatOverlayY", "0.25"));
                 bm = Float.parseFloat(p.getProperty("chatOverlayScale", "1.0"));
@@ -448,6 +450,7 @@ public final class K9 {
         p.setProperty("giveawayPrize", bh);
         p.setProperty("giveawayPrizeItem", bi);
         p.setProperty("chatOverlayOn", Boolean.toString(bj));
+        p.setProperty("giveawayBg", Boolean.toString(bn));
         p.setProperty("chatOverlayX", Float.toString(bk));
         p.setProperty("chatOverlayY", Float.toString(bl));
         p.setProperty("chatOverlayScale", Float.toString(bm));

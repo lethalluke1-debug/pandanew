@@ -2965,7 +2965,12 @@ extends Screen {
             int gv = K9.ax < 0 || K9.ax >= K55.n.length ? 0 : K9.ax;
             K55.preview(gv);
         });
-        return selY + selH + 8;
+        // Giveaway background toggle: solid dark backdrop vs the world showing through
+        int by2 = selY + selH + 14;
+        K18.a(g, "Dark background behind games", 257.0f, (float)(by2 + 7), 11.5f, -789515, K18.b);
+        K18.a(g, "Fills the screen behind the games instead of showing the world.", 257.0f, (float)(by2 + 22), 9.0f, -7568235, K18.a);
+        this.a(g, 945, by2, K9.bn, () -> { K9.bn = !K9.bn; K9.b(); });
+        return by2 + 42;
     }
 
     private void a(GuiGraphicsExtractor g, int game, int x, int y, int w, int h) {
