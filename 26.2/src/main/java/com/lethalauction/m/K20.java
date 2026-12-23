@@ -836,13 +836,13 @@ extends Screen {
         int infoX = px + 18;
         K75.Avatar fp = K75.get(LS_PFP[f]);
         if (fp != null) {
-            K18.a(g, px + 16, py + ph - 54, 38, 38, 9, 0x66000000);
-            K18.a(g, fp.id, px + 19, py + ph - 51, 32, 32, fp.w, fp.h, -1);
-            infoX = px + 62;
+            K18.a(g, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
+            infoX = px + 60;
         }
         K18.a(g, LS_NAME[f], (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
-        K18.a(g, (float)(infoX + 2), (float)(py + ph - 20), 3.0f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
-        K18.a(g, LS_VIEW[f] + " watching  ·  " + LS_TITLE[f], (float)(infoX + 12), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+        int fpl = LS_PLAT[f] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
+        K18.a(g, infoX + 1, py + ph - 24, 8, 8, 2, fpl);
+        K18.a(g, this.lsViewers(f, now) + " watching  ·  " + LS_TITLE[f], (float)(infoX + 14), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
 
         // ---- WATCH LIVE button (orange) ----
         final int ff = f;
@@ -866,17 +866,20 @@ extends Screen {
             int av = LS_PLAT[i] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
-            K18.a(g, avx, avy, 24, 24, 6, 0x33000000 | (av & 0xFFFFFF), av);
             K75.Avatar pfp = K75.get(LS_PFP[i]);
             if (pfp != null) {
-                K18.a(g, pfp.id, avx + 1, avy + 1, 22, 22, pfp.w, pfp.h, -1);
+                K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
             } else {
+                K18.a(g, (float)(avx + 12), (float)(avy + 12), 12.0f, 0x22FFFFFF);
                 K18.b(g, LS_NAME[i].substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
             }
             K18.a(g, LS_NAME[i], (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
             K18.a(g, LS_TITLE[i], (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
-            K18.a(g, (float)(lx + lwid) + ox - 13.0f, (float)(rowY + 14), 2.6f, (((int)(pulse * 160.0f) + 80) << 24) | 0xF04747);
-            K18.c(g, Integer.toString(LS_VIEW[i]), (float)(lx + lwid) + ox - 9.0f, (float)(rowY + 26), 11.0f, -2500135, K18.c);
+            String vs = Integer.toString(this.lsViewers(i, now));
+            float vx = (float)(lx + lwid) + ox - 9.0f;
+            K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
+            float vsw = K18.a(vs, 11.0f, K18.c);
+            K18.a(g, Math.round(vx - vsw) - 13, rowY + 15, 8, 8, 2, av);
             final int fi2 = i;
             this.a(lx, rowY, lwid, 40, () -> {
                 if (this.lsFeatured != fi2) {
@@ -888,6 +891,13 @@ extends Screen {
         }
         K18.h = savedH;
         return t + 450;
+    }
+
+    // mock viewer count with a quick live-feeling jitter (swapped for the real number once the backend feeds it)
+    private int lsViewers(int i, long now) {
+        int wig = (int)Math.round(Math.sin((double)now / 400.0 + (double)i * 1.7) * 2.0)
+                + (int)Math.round(Math.sin((double)now / 150.0 + (double)i) * 1.0);
+        return Math.max(0, LS_VIEW[i] + wig);
     }
 
     private void lsFrame(GuiGraphicsExtractor g, int x, int y, int w, int h, int frame, float alpha, long now) {

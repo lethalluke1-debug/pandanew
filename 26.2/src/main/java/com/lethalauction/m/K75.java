@@ -80,9 +80,22 @@ public final class K75 {
             int w = bi.getWidth();
             int h = bi.getHeight();
             NativeImage img = new NativeImage(w, h, true);
+            // circular alpha mask with a ~1.5px soft edge, so the avatar draws as a clean circle over any background
+            float cx = (w - 1) / 2.0f;
+            float cy = (h - 1) / 2.0f;
+            float rad = Math.min(w, h) / 2.0f;
             for (int y = 0; y < h; ++y) {
                 for (int x = 0; x < w; ++x) {
-                    img.setPixel(x, y, 0xFF000000 | bi.getRGB(x, y));
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    float d = (float)Math.sqrt(dx * dx + dy * dy);
+                    int a = 255;
+                    if (d > rad) {
+                        a = 0;
+                    } else if (d > rad - 1.5f) {
+                        a = (int)(255.0f * (rad - d) / 1.5f);
+                    }
+                    img.setPixel(x, y, a << 24 | bi.getRGB(x, y) & 0xFFFFFF);
                 }
             }
             Minecraft.getInstance().execute(() -> K75.register(url, img, w, h));
