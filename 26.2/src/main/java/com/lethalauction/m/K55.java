@@ -271,7 +271,10 @@ public final class K55 {
         if (who.length() > 24) {
             who = who.substring(0, 24);
         }
-        K55.a(who, platform, false);
+        // One entry per real chatter: key on the sender's own platform+username, so typing
+        // "!join someoneelse" (or !join repeatedly) can't stack multiple entries for one person.
+        String src = platform + ":" + (name == null ? who : name).toLowerCase(java.util.Locale.ROOT).trim();
+        K55.a(who, platform, src, false);
     }
 
     public static void a(String plain) {
@@ -287,10 +290,10 @@ public final class K55 {
         if (amount != (need = Math.max(1L, Auctions.e(K9.at.trim())))) {
             return;
         }
-        K55.a(in.group("name"), "game", false);
+        K55.a(in.group("name"), "game", "game:" + in.group("name").toLowerCase(java.util.Locale.ROOT), false);
     }
 
-    private static synchronized void a(String name, String platform, boolean allowDupe) {
+    private static synchronized void a(String name, String platform, String src, boolean allowDupe) {
         if (v || t.size() >= 300) {
             return;
         }
@@ -299,11 +302,13 @@ public final class K55 {
         }
         if (!allowDupe) {
             for (C106 e : t) {
-                if (!e.a.equalsIgnoreCase(name)) continue;
-                return;
+                // Reject if the same entry name is already in, OR this exact chatter already joined.
+                if (e.a.equalsIgnoreCase(name) || (!src.isEmpty() && src.equalsIgnoreCase(e.d))) {
+                    return;
+                }
             }
         }
-        t.add(new C106(name, platform));
+        t.add(new C106(name, platform, src));
         C = System.currentTimeMillis();
         D = name;
     }
@@ -326,11 +331,17 @@ public final class K55 {
         public final String a;
         public final String b;
         public final long c;
+        public final String d;   // sender identity ("platform:chatter"), used to stop one person joining twice
 
         C106(String name, String platform) {
+            this(name, platform, platform + ":" + (name == null ? "" : name.toLowerCase(java.util.Locale.ROOT)));
+        }
+
+        C106(String name, String platform, String src) {
             this.a = name;
             this.b = platform;
             this.c = System.currentTimeMillis();
+            this.d = src == null ? "" : src;
         }
     }
 }

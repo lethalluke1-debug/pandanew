@@ -454,9 +454,9 @@ extends Screen {
             this.drawBookmarkEditor(g);
         }
         // Fixed bottom-right button: opens the Lethal Client website + Support/Tickets page.
-        int wbW = 156, wbH = 24, wbX = 1016 - wbW, wbY = 502 - wbH;
+        int wbW = 176, wbH = 24, wbX = 1016 - wbW, wbY = 502 - wbH;
         boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
-        this.a(g, wbX, wbY, wbW, wbH, "Website / Support",
+        this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
             this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
             () -> this.openUrl("https://lethalclient.com/tickets"));
         p.popMatrix();
@@ -1079,7 +1079,18 @@ extends Screen {
         }
         if (thumb == null && !fs.thumb.isEmpty()) thumb = K75.getLive(fs.thumb, 10000L);
         if (thumb != null) {
-            K18.a(g, thumb.id, px, py, pw, ph, thumb.w, thumb.h, -1);
+            // Cover-fit: scale the thumbnail to fill the whole preview without distortion,
+            // centered, cropping the small overflow (clipped to the preview rect).
+            int iw = thumb.w > 0 ? thumb.w : pw;
+            int ih = thumb.h > 0 ? thumb.h : ph;
+            float sc = Math.max((float)pw / (float)iw, (float)ph / (float)ih);
+            int dw = Math.max(pw, Math.round((float)iw * sc));
+            int dh = Math.max(ph, Math.round((float)ih * sc));
+            int dx = px + (pw - dw) / 2;
+            int dy = py + (ph - dh) / 2;
+            g.enableScissor(px, py, px + pw, py + ph);
+            K18.a(g, thumb.id, dx, dy, dw, dh, iw, ih, -1);
+            g.disableScissor();
         } else {
             K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
             if (now - this.lsPreviewAt > 4000L) {
