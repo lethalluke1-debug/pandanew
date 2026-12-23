@@ -32,6 +32,8 @@ public final class K9 {
     public static String j = "";
     public static boolean bookmarksShown = true;
     public static String bookmarks = "AUCTION,TRANSACTIONS,SCOREBOARD";
+    // custom bookmark presets (besides the fixed "All"): presets split by ';', fields by '|' => name|icon|showName|TAB,TAB
+    public static String bookmarkPresets = "Trading|61940|1|AUCTION,RECENT,TRANSACTIONS;Fun|60690|1|STATS,SKY,LIVESTREAMS";
     public static boolean k = false;
     public static boolean l = true;
     public static boolean m = false;
@@ -185,6 +187,7 @@ public final class K9 {
             g = Boolean.parseBoolean(p.getProperty("moduleSound", "true"));
             bookmarksShown = Boolean.parseBoolean(p.getProperty("bookmarksShown", Boolean.toString(bookmarksShown)));
             bookmarks = p.getProperty("bookmarks", bookmarks);
+            bookmarkPresets = p.getProperty("bookmarkPresets", bookmarkPresets);
             ba = p.getProperty("lastPage", ba);
             bb = p.getProperty("formMinBid", bb);
             bc = p.getProperty("formQuantity", bc);
@@ -335,6 +338,7 @@ public final class K9 {
         p.setProperty("seeThrough", Boolean.toString(d));
         p.setProperty("bookmarksShown", Boolean.toString(bookmarksShown));
         p.setProperty("bookmarks", bookmarks);
+        p.setProperty("bookmarkPresets", bookmarkPresets);
         p.setProperty("frostedBlur", Boolean.toString(e));
         p.setProperty("ambientBackground", Boolean.toString(f));
         p.setProperty("moduleSound", Boolean.toString(g));

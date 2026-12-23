@@ -217,6 +217,13 @@ extends Screen {
     private int aK;
     private ItemStack aL = ItemStack.EMPTY;
     private K31 aM;
+    // ----- bookmarks (filter presets) -----
+    private boolean bmEdit = false;      // editor overlay open
+    private int bmSel = 0;               // selected chip: 0 = All, 1.. = custom preset (index+1)
+    private int bmEditIdx = -1;          // custom preset being edited in the panel; -1 = none
+    private int bmNameBound = -2;        // which preset the rename field is currently seeded from
+    private final K31 bmNameField = K31.a(16);
+    private java.util.List<BmPreset> bmModel = null;  // live editing copy while the editor is open
     private List<ItemStack> aN = List.of();
     private List<ItemStack> aO = List.of();
     private String aP;
@@ -442,6 +449,9 @@ extends Screen {
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
         }
+        if (this.bmEdit) {
+            this.drawBookmarkEditor(g);
+        }
         p.popMatrix();
     }
 
@@ -632,45 +642,44 @@ extends Screen {
         K18.a(g, "LETHAL", 74.0f, 45.0f, 12.0f, -1186062, K18.d);
         K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 61.0f, 8.5f, -8355712, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
-        // ---- bookmarks on/off toggle (top-right of the sidebar) ----
+        // ---- bookmark preset chips (filter the module list) ----
         int accc = this.ak;
-        boolean bmHov = mx >= 193.0f && mx < 213.0f && my >= 22.0f && my < 42.0f;
-        K18.a(g, 194, 24, 16, 16, 5,
-            K9.bookmarksShown ? K18.a(accc, 0.85f) : (bmHov ? 0x22FFFFFF : 0x14FFFFFF),
-            K9.bookmarksShown ? accc : 0x22FFFFFF);
-        K18.a(g, 200, 27, 4, 7, 1, K9.bookmarksShown ? 0xFF11161C : 0x55FFFFFF);
-        this.a(193, 22, 20, 20, () -> {
-            K9.bookmarksShown = !K9.bookmarksShown;
-            K9.b();
-            LethalAuctionClient.playClick();
-        });
-        // ---- bookmarks bar (when the feature is on and you have some) ----
         boolean feat = K9.bookmarksShown;
-        java.util.List<C82> bms = feat ? K20.bookmarkedTabs() : java.util.Collections.<C82>emptyList();
-        boolean showBar = !bms.isEmpty();
+        java.util.List<BmPreset> presets = this.bmModel != null ? this.bmModel : bmLoad();
+        if (this.bmSel > presets.size()) this.bmSel = 0;
         int ty, step, half, iconSz, barH, barY;
         float labelSz;
-        if (showBar) {
+        if (feat) {
             K18.a(g, "BOOKMARKS", 26.0f, 100.0f, 10.0f, -7568235, K18.a);
             float bxr = 26.0f;
-            int shownC = 0;
-            for (C82 bm : bms) {
-                if (shownC >= 6) break;
-                boolean on = bm == this.O;
+            int chips = 1 + presets.size();
+            String hoverName = null;
+            float hoverX = 0.0f;
+            for (int ci = 0; ci < chips; ++ci) {
+                boolean on = this.bmSel == ci;
                 boolean hv = mx >= bxr && mx < bxr + 27.0f && my >= 108.0f && my < 130.0f;
                 K18.a(g, Math.round(bxr), 108, 27, 22, 6,
                     on ? K18.a(this.a(-14013902, 0.22f), 0.6f) : (hv ? 1077289536 : 0x0CFFFFFF),
                     on ? accc : 0x14FFFFFF);
-                K18.b(g, K22.a(bm.icon), bxr + 13.5f, 119.0f, 15.0f, on ? K18.a(accc, -1, 0.08f) : -5924947, bm.iconFont);
-                final C82 fbm = bm;
-                this.a(Math.round(bxr), 108, 27, 22, () -> {
-                    if (this.O != fbm) this.Y = System.currentTimeMillis();
-                    this.O = fbm;
-                    N = fbm;
-                    K9.ba = fbm.name();
-                });
+                int icol = on ? K18.a(accc, -1, 0.08f) : -5924947;
+                if (ci == 0) {
+                    K18.b(g, "All", bxr + 13.5f, 119.0f, 10.0f, icol, K18.c);
+                } else {
+                    K18.b(g, K22.a(presets.get(ci - 1).icon), bxr + 13.5f, 119.0f, 15.0f, icol, K22.a);
+                }
+                if (hv) {
+                    boolean show = ci == 0 || presets.get(ci - 1).showName;
+                    if (show) { hoverName = ci == 0 ? "All" : presets.get(ci - 1).name; hoverX = bxr + 13.5f; }
+                }
+                final int fci = ci;
+                this.a(Math.round(bxr), 108, 27, 22, () -> { this.bmSel = fci; LethalAuctionClient.playClick(); });
                 bxr += 29.0f;
-                ++shownC;
+            }
+            if (hoverName != null) {
+                float tw = K18.a(hoverName, 9.5f, K18.c) + 12.0f;
+                float tx = Math.max(26.0f, Math.min(hoverX - tw / 2.0f, 204.0f - tw));
+                K18.a(g, Math.round(tx), 131, Math.round(tw), 15, 4, 0xE6121820, K18.a(accc, 0.5f));
+                K18.b(g, hoverName, tx + tw / 2.0f, 138.5f, 9.5f, -789515, K18.c);
             }
             K18.a(g, 26, 136, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
             K18.a(g, "MODULES", 26.0f, 150.0f, 12.5f, -7568235, K18.a);
@@ -681,6 +690,7 @@ extends Screen {
         }
         for (C82 pg : C82.values()) {
             if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (!this.bmTabShown(pg, presets)) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
             if (active) {
@@ -692,20 +702,6 @@ extends Screen {
             int activeColor = K18.a(this.ak, -1, 0.08f);
             K18.b(g, K22.a(pg.icon), 47.0f, (float)ty, (float)iconSz, active ? activeColor : -5924947, pg.iconFont);
             K18.a(g, pg.label, 75.0f, (float)ty, labelSz, active ? activeColor : -4477500, active ? K18.c : K18.b);
-            // bookmark star (hitbox registered first so a click here toggles the
-            // bookmark instead of switching tabs); only while the feature is on
-            if (feat) {
-                boolean marked = K20.isBookmarked(pg);
-                boolean starHov = mx >= 188.0f && mx < 210.0f && my >= (float)(ty - half) && my < (float)(ty + half);
-                if (marked) {
-                    K18.a(g, 195, ty - 6, 10, 12, 3, K18.a(accc, 0.9f));
-                    K18.a(g, 198, ty - 3, 3, 5, 1, 0xFF11161C);
-                } else if (starHov || active) {
-                    K18.a(g, 195, ty - 6, 10, 12, 3, 0x12FFFFFF, 0x30FFFFFF);
-                }
-                final C82 sp = pg;
-                this.a(188, ty - half, 24, half * 2, () -> this.toggleBookmark(sp));
-            }
             this.a(24, ty - half, 188, half * 2, () -> {
                 if (this.O != pg) {
                     this.Y = System.currentTimeMillis();
@@ -719,44 +715,213 @@ extends Screen {
         K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
-        K18.a(g, K20.a(K20.g(), 100.0f, 13.0f, K18.c), 75.0f, 465.0f, 13.0f, -789515, K18.c);
+        K18.a(g, K20.a(K20.g(), 92.0f, 13.0f, K18.c), 75.0f, 465.0f, 13.0f, -789515, K18.c);
         K18.a(g, K14.a(K37.h()), 75.0f, 483.0f, 11.5f, -7371369, K18.a);
-        K18.a(g, 191.0f, 473.0f, 7.0f, 860081279);
-        K18.a(g, 191.0f, 473.0f, 4.5f, 2000931967);
-        K18.a(g, 191.0f, 473.0f, 3.5f, -12333953);
+        K18.a(g, 178.0f, 491.0f, 5.5f, 860081279);
+        K18.a(g, 178.0f, 491.0f, 4.0f, 2000931967);
+        K18.a(g, 178.0f, 491.0f, 3.0f, -12333953);
+        // ---- bookmarks edit button (next to the player card) ----
+        boolean edHov = mx >= 188.0f && mx < 206.0f && my >= 455.0f && my < 473.0f;
+        K18.a(g, 188, 455, 18, 18, 5, this.bmEdit ? K18.a(accc, 0.85f) : (edHov ? K18.a(accc, 0.5f) : 0x16FFFFFF), this.bmEdit ? accc : 0x22FFFFFF);
+        K18.b(g, K22.a(60192), 197.0f, 467.0f, 12.0f, this.bmEdit ? 0xFF11161C : (edHov ? K18.a(accc, -1, 0.1f) : -5924947), K22.a);
+        this.a(187, 454, 20, 20, () -> this.bmOpenEditor(!this.bmEdit));
     }
 
-    // ----- bookmarks: a user-chosen set of quick-access tabs -----
-    private static java.util.List<C82> bookmarkedTabs() {
-        java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
-        for (String s : K9.bookmarks.split(",")) {
-            String t = s.trim();
-            if (t.isEmpty()) continue;
-            for (C82 pg : C82.values()) {
-                if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
-                if (pg.name().equals(t) && !out.contains(pg)) { out.add(pg); break; }
+    private void bmOpenEditor(boolean open) {
+        if (open) {
+            this.bmModel = bmLoad();
+            this.bmEditIdx = -1;
+            this.bmNameBound = -2;
+            this.bmEdit = true;
+        } else {
+            if (this.bmModel != null) bmSave(this.bmModel);
+            this.bmModel = null;
+            this.aM = null;
+            this.bmEdit = false;
+        }
+        LethalAuctionClient.playClick();
+    }
+
+    private void drawBookmarkEditor(GuiGraphicsExtractor g) {
+        int acc = this.ak;
+        float mx = this.aU, my = this.aV;
+        if (this.bmModel == null) this.bmModel = bmLoad();
+        java.util.List<BmPreset> model = this.bmModel;
+        // dim everything and take over every click (modal)
+        this.S.clear();
+        this.U = false;
+        K18.a(g, 0, 0, 1036, 518, 0xB6000000);
+        int x = 400, y = 95, w = 460, h = 372;
+        K18.a(g, x - 2, y - 2, w + 4, h + 4, 18, K18.a(acc, 0.14f));
+        K18.a(g, x, y, w, h, 16, 0xF4121820, K18.a(acc, 0.4f));
+        K18.a(g, "EDIT BOOKMARKS", (float)(x + 24), (float)(y + 26), 15.0f, -789515, K18.d);
+        // close X
+        boolean cxh = mx >= (float)(x + w - 34) && mx < (float)(x + w - 14) && my >= (float)(y + 14) && my < (float)(y + 34);
+        K18.a(g, x + w - 34, y + 14, 20, 20, 6, cxh ? 0x33FF5555 : 0x18FFFFFF);
+        K18.b(g, K22.a(60245), (float)(x + w - 24), (float)(y + 28), 12.0f, cxh ? -1 : -5924947, K22.a);
+        this.a(x + w - 34, y + 14, 20, 20, () -> this.bmOpenEditor(false));
+        // master enable toggle
+        K18.a(g, "Show bookmarks bar", (float)(x + 24), (float)(y + 52), 11.5f, -789515, K18.c);
+        this.a(g, x + w - 58, y + 52, K9.bookmarksShown, () -> { K9.bookmarksShown = !K9.bookmarksShown; K9.b(); LethalAuctionClient.playClick(); });
+        K18.a(g, x + 20, y + 70, w - 40, 1, 0x22FFFFFF);
+        // preset selector row: All + customs + add
+        float cx = x + 24;
+        int cy = y + 84;
+        boolean allSel = this.bmEditIdx < 0;
+        K18.a(g, Math.round(cx), cy, 44, 26, 7, allSel ? K18.a(acc, 0.22f) : 0x10FFFFFF, allSel ? acc : 0x18FFFFFF);
+        K18.b(g, "All", cx + 22.0f, (float)(cy + 13), 10.5f, allSel ? -1 : -6710887, K18.c);
+        this.a(Math.round(cx), cy, 44, 26, () -> { this.bmEditIdx = -1; this.bmNameBound = -2; this.aM = null; });
+        cx += 50.0f;
+        for (int i = 0; i < model.size(); ++i) {
+            boolean sel = this.bmEditIdx == i;
+            K18.a(g, Math.round(cx), cy, 36, 26, 7, sel ? K18.a(acc, 0.22f) : 0x10FFFFFF, sel ? acc : 0x18FFFFFF);
+            K18.b(g, K22.a(model.get(i).icon), cx + 18.0f, (float)(cy + 13), 14.0f, sel ? -1 : -6710887, K22.a);
+            final int fi = i;
+            this.a(Math.round(cx), cy, 36, 26, () -> { this.bmEditIdx = fi; this.bmNameBound = -2; this.aM = null; });
+            cx += 42.0f;
+        }
+        if (model.size() < BM_MAX) {
+            boolean ah = mx >= cx && mx < cx + 30.0f && my >= (float)cy && my < (float)(cy + 26);
+            K18.a(g, Math.round(cx), cy, 30, 26, 7, ah ? K18.a(acc, 0.3f) : 0x10FFFFFF, 0x22FFFFFF);
+            K18.b(g, "+", cx + 15.0f, (float)(cy + 13), 15.0f, -789515, K18.c);
+            this.a(Math.round(cx), cy, 30, 26, () -> {
+                BmPreset np = new BmPreset("New", BM_ICONS[this.bmModel.size() % BM_ICONS.length], true);
+                this.bmModel.add(np);
+                this.bmEditIdx = this.bmModel.size() - 1;
+                this.bmNameBound = -2;
+                bmSave(this.bmModel);
+                LethalAuctionClient.playClick();
+            });
+        }
+        if (this.bmEditIdx < 0 || this.bmEditIdx >= model.size()) {
+            K18.b(g, "Select a preset to edit, or tap + to add one (max " + (BM_MAX + 1) + ").", (float)(x + w / 2), (float)(y + 210), 11.0f, -8355712, K18.a);
+        } else {
+            BmPreset pe = model.get(this.bmEditIdx);
+            if (this.bmNameBound != this.bmEditIdx) { this.bmNameField.b = pe.name; this.bmNameField.c = false; this.bmNameBound = this.bmEditIdx; }
+            pe.name = this.bmNameField.b;
+            // name field + name-on-hover toggle
+            K18.a(g, "NAME", (float)(x + 24), (float)(y + 110), 8.5f, -8355712, K18.c);
+            this.a(g, this.bmNameField, x + 24, y + 120, 184, 26, "Bookmark name");
+            K18.a(g, "Name on hover", (float)(x + 224), (float)(y + 128), 10.5f, -789515, K18.a);
+            this.a(g, x + w - 58, y + 128, pe.showName, () -> { pe.showName = !pe.showName; bmSave(this.bmModel); LethalAuctionClient.playClick(); });
+            // icon picker (2 rows of 10)
+            K18.a(g, "ICON", (float)(x + 24), (float)(y + 160), 8.5f, -8355712, K18.c);
+            for (int k = 0; k < BM_ICONS.length; ++k) {
+                float gx = x + 24 + (k % 10) * 22;
+                int gy = y + 170 + (k / 10) * 22;
+                boolean cur = pe.icon == BM_ICONS[k];
+                boolean gh = mx >= gx && mx < gx + 20.0f && my >= (float)gy && my < (float)(gy + 20);
+                K18.a(g, Math.round(gx), gy, 20, 20, 5, cur ? K18.a(acc, 0.25f) : (gh ? 0x18FFFFFF : 0x0CFFFFFF), cur ? acc : 0x14FFFFFF);
+                K18.b(g, K22.a(BM_ICONS[k]), gx + 10.0f, (float)(gy + 10), 12.0f, cur ? -1 : -6710887, K22.a);
+                final int fk = k;
+                this.a(Math.round(gx), gy, 20, 20, () -> { pe.icon = BM_ICONS[fk]; bmSave(this.bmModel); LethalAuctionClient.playClick(); });
             }
+            // tabs in this preset (3 columns)
+            K18.a(g, "TABS IN THIS PRESET", (float)(x + 24), (float)(y + 224), 8.5f, -8355712, K18.c);
+            java.util.List<C82> vis = bmVisibleTabs();
+            int tcol = 0, trow = 0;
+            for (C82 tb : vis) {
+                float gx = x + 24 + tcol * 138;
+                int gy = y + 234 + trow * 22;
+                boolean inc = pe.tabs.contains(tb.name());
+                boolean gh = mx >= gx && mx < gx + 132.0f && my >= (float)gy && my < (float)(gy + 20);
+                K18.a(g, Math.round(gx), gy, 132, 20, 6, inc ? K18.a(acc, 0.18f) : (gh ? 0x16FFFFFF : 0x0AFFFFFF), inc ? acc : 0x14FFFFFF);
+                K18.b(g, K22.a(tb.icon), gx + 13.0f, (float)(gy + 10), 11.0f, inc ? -1 : -7368817, tb.iconFont);
+                K18.a(g, tb.label, (float)(gx + 25), (float)(gy + 10), 9.5f, inc ? -789515 : -7368817, K18.a);
+                final C82 ftb = tb;
+                this.a(Math.round(gx), gy, 132, 20, () -> {
+                    if (pe.tabs.contains(ftb.name())) pe.tabs.remove(ftb.name());
+                    else pe.tabs.add(ftb.name());
+                    bmSave(this.bmModel);
+                    LethalAuctionClient.playClick();
+                });
+                if (++tcol >= 3) { tcol = 0; ++trow; }
+            }
+            // delete this preset
+            boolean dh = mx >= (float)(x + w - 94) && mx < (float)(x + w - 24) && my >= (float)(y + h - 34) && my < (float)(y + h - 10);
+            K18.a(g, x + w - 94, y + h - 34, 70, 24, 7, dh ? 0x44FF4444 : 0x18FF5555, 0x55FF5555);
+            K18.b(g, "Delete", (float)(x + w - 59), (float)(y + h - 21), 10.5f, dh ? -1 : 0xFFFF8888, K18.c);
+            this.a(x + w - 94, y + h - 34, 70, 24, () -> {
+                if (this.bmEditIdx >= 0 && this.bmEditIdx < this.bmModel.size()) {
+                    this.bmModel.remove(this.bmEditIdx);
+                    this.bmEditIdx = -1;
+                    this.bmNameBound = -2;
+                    if (this.bmSel > this.bmModel.size()) this.bmSel = 0;
+                    bmSave(this.bmModel);
+                    this.aM = null;
+                }
+                LethalAuctionClient.playClick();
+            });
+        }
+        // clicking empty panel space does nothing; clicking outside closes
+        this.a(x, y, w, h, () -> {});
+        this.a(0, 0, 1036, 518, () -> this.bmOpenEditor(false));
+    }
+
+    // ----- bookmarks: filter presets (a fixed "All" chip plus up to 4 custom) -----
+    static final int[] BM_ICONS = {60206, 60690, 61488, 60261, 60264, 60058, 60402, 60427, 60751, 61430, 63191, 61929, 60161, 60208, 60170, 60194, 60081, 60237, 60302, 61944};
+    static final int BM_MAX = 4; // custom presets; with the built-in "All" that is 5 chips total
+
+    static final class BmPreset {
+        String name;
+        int icon;
+        boolean showName;
+        final java.util.List<String> tabs = new java.util.ArrayList<String>();
+        BmPreset(String name, int icon, boolean showName) { this.name = name; this.icon = icon; this.showName = showName; }
+    }
+
+    private static java.util.List<BmPreset> bmLoad() {
+        java.util.ArrayList<BmPreset> out = new java.util.ArrayList<BmPreset>();
+        for (String chunk : K9.bookmarkPresets.split(";")) {
+            if (chunk.trim().isEmpty()) continue;
+            String[] f = chunk.split("\\|", -1);
+            String name = f.length > 0 && !f[0].trim().isEmpty() ? f[0] : "Bookmark";
+            int icon = 60206;
+            try { if (f.length > 1) icon = Integer.parseInt(f[1].trim()); } catch (Exception e) {}
+            boolean sn = f.length <= 2 || !"0".equals(f[2].trim());
+            BmPreset p = new BmPreset(name, icon, sn);
+            if (f.length > 3) {
+                for (String tn : f[3].split(",")) {
+                    String t = tn.trim();
+                    if (!t.isEmpty()) p.tabs.add(t);
+                }
+            }
+            out.add(p);
+            if (out.size() >= BM_MAX) break;
         }
         return out;
     }
 
-    private static boolean isBookmarked(C82 tab) {
-        for (String s : K9.bookmarks.split(",")) if (s.trim().equals(tab.name())) return true;
-        return false;
+    private static void bmSave(java.util.List<BmPreset> list) {
+        StringBuilder sb = new StringBuilder();
+        for (BmPreset p : list) {
+            if (sb.length() > 0) sb.append(';');
+            String nm = p.name.replace(';', ' ').replace('|', ' ').trim();
+            if (nm.isEmpty()) nm = "Bookmark";
+            sb.append(nm).append('|').append(p.icon).append('|').append(p.showName ? '1' : '0').append('|');
+            StringBuilder tb = new StringBuilder();
+            for (String t : p.tabs) { if (tb.length() > 0) tb.append(','); tb.append(t); }
+            sb.append(tb);
+        }
+        K9.bookmarkPresets = sb.toString();
+        K9.b();
     }
 
-    private void toggleBookmark(C82 tab) {
-        java.util.List<C82> list = K20.bookmarkedTabs();
-        if (list.contains(tab)) list.remove(tab);
-        else list.add(tab);
-        StringBuilder sb = new StringBuilder();
-        for (C82 pg : list) {
-            if (sb.length() > 0) sb.append(',');
-            sb.append(pg.name());
+    private static java.util.List<C82> bmVisibleTabs() {
+        java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
+        for (C82 pg : C82.values()) {
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            out.add(pg);
         }
-        K9.bookmarks = sb.toString();
-        K9.b();
-        LethalAuctionClient.playClick();
+        return out;
+    }
+
+    // is `tab` shown under the currently selected bookmark chip? ("All" / feature off => everything)
+    private boolean bmTabShown(C82 tab, java.util.List<BmPreset> presets) {
+        if (!K9.bookmarksShown || this.bmSel <= 0) return true;
+        int ci = this.bmSel - 1;
+        if (ci >= presets.size()) return true;
+        return presets.get(ci).tabs.contains(tab.name());
     }
 
     // ===================== Live Streams tab =====================
@@ -4685,6 +4850,9 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
 
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         this.e();
+        if (this.bmEdit) {
+            return true;
+        }
         if (this.O == C82.AUCTION && this.a(this.a(mouseX), this.b(mouseY))) {
             this.aS = (float)Math.max(0.0, Math.min((double)this.aT, (double)this.aS - scrollY * 41.0));
             return true;
@@ -4705,6 +4873,10 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
     }
 
     public boolean keyPressed(KeyEvent event) {
+        if (this.bmEdit && this.aM == null && event.isEscape()) {
+            this.bmOpenEditor(false);
+            return true;
+        }
         if (this.T != null) {
             int kc = event.key();
             if (kc == 261 || kc == 259 || kc == 256) {
