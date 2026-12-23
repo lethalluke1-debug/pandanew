@@ -3999,7 +3999,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         float ga0 = K18.h;
         int col = 0;
         int rowY = y;
-        List<K12.C79> figs = pack.c();
+        List<K12.C79> figs = K12.packFigs(pack);
         for (int i = 0; i < figs.size(); ++i) {
             K12.C79 fig = figs.get(i);
             int fx = cx + col * (cardW + gap);
@@ -4018,7 +4018,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
                     K18.a(g, fx, ry, cardW, cardH, 10, this.a(-15462119), hov ? pc : cardBorder);
                 }
                 K18.a(g, fx + 8, ry + 8, cardW - 16, 116, 7, this.a(-15987951));
-                K20.a(g, fig.c(), fx + cardW / 2, ry + 16, 3);
+                K20.a(g, K12.tex(fig), fx + cardW / 2, ry + 16, 3);
                 if (on) {
                     K18.a(g, fx + cardW - 15, ry + 15, 6.5f, this.ak);
                     K18.a(g, fx + cardW - 15, ry + 15, 3.0f, -16052716);
@@ -4045,7 +4045,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         int rowGap = 12;
         int col = 0;
         int rowY = y;
-        for (K12.C79 fig : pack.c()) {
+        for (K12.C79 fig : K12.packFigs(pack)) {
             int fx = cx + col * (cardW + gap);
             boolean on = fig.a().equals(K9.aI);
             if (on) {
@@ -4055,7 +4055,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
                 K18.a(g, fx, rowY, cardW, cardH, 10, this.a(-15462119), cardBorder);
             }
             K18.a(g, fx + 8, rowY + 8, cardW - 16, 116, 7, this.a(-15987951));
-            K20.a(g, fig.c(), fx + cardW / 2, rowY + 16, 3);
+            K20.a(g, K12.tex(fig), fx + cardW / 2, rowY + 16, 3);
             if (on) {
                 K18.a(g, fx + cardW - 15, rowY + 15, 6.5f, this.ak);
                 K18.a(g, fx + cardW - 15, rowY + 15, 3.0f, -16052716);

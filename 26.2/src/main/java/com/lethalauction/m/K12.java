@@ -131,6 +131,18 @@ public final class K12 {
         return list;
     }
 
+    // Figures to show for a pack: the baked ones, plus admin-added creators on the "creator" pack.
+    public static List<C79> packFigs(C80 pack) {
+        List<C79> base = pack.c();
+        List<C79> extra = cf;
+        if (pack == null || extra.isEmpty() || !"creator".equals(pack.a())) {
+            return base;
+        }
+        java.util.ArrayList<C79> list = new java.util.ArrayList<C79>(base);
+        list.addAll(extra);
+        return list;
+    }
+
     // data: each entry is {uuid, name}. Builds creator figures; placeholder texture (c) is never
     // rendered because tex()/slim() resolve the live skin for any figure with a non-null owner uuid.
     public static void setCreators(List<String[]> data) {
