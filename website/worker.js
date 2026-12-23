@@ -314,6 +314,7 @@ async function verify(request, env) {
     let needCape = false;
     if (/^[0-9a-f]{64}$/.test(cape)) needCape = !(await env.DB.prepare("SELECT sha FROM capes WHERE sha = ?").bind(cape).first());
     const { players, ranks, ranks2, cosmetics, figures } = await modUsers(env, Array.isArray(body.nearby) ? body.nearby : [], now);
+    const creatorFigures = await getCreatorFigures(env);
     const settings = await getSettings(env);
     const rank = cleanRank(myRole || "");
     const rank2 = cleanRank(myRole2 || "");
@@ -347,13 +348,13 @@ async function verify(request, env) {
       }
     }
     if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
-      return signed(env, { ok: false, status: "outdated", message: "A new version of Lethal Client is out. You need it to keep using the client.", ...base, required: settings.requiredVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, needCape });
+      return signed(env, { ok: false, status: "outdated", message: "A new version of Lethal Client is out. You need it to keep using the client.", ...base, required: settings.requiredVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
     }
     return signed(env, {
       ok: true, status: "active", message: "Lethal Client active.", ...base,
       validUntil: now + GRACE_MS, expires: 0, owned: freeOwned,
       maintenance: settings.maintenance, rank, rank2, ...update,
-    }, { players, ranks, ranks2, cosmetics, figures, needCape });
+    }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
   }
 
   if (!key || !hwid) return reply("invalid", "Invalid license key.");
@@ -483,14 +484,14 @@ async function verify(request, env) {
   if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
     return reply("outdated", "A new version of Lethal Client is out. You need it to keep using the client.", {
       required: settings.requiredVersion, rank, rank2, ...update,
-    }, { players, ranks, ranks2, cosmetics, figures, needCape });
+    }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
   }
 
   const validUntil = rec.expires ? Math.min(rec.expires, now + GRACE_MS) : now + GRACE_MS;
   return reply("active", "License active.", {
     validUntil, expires: rec.expires || 0, owned: [...owned],
     maintenance: settings.maintenance, rank, rank2, ...update,
-  }, { players, ranks, ranks2, cosmetics, figures, needCape });
+  }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
 }
 
 // ---------- admin endpoints ----------
@@ -591,6 +592,33 @@ async function admin(action, request, env) {
     return json({ ok: true, creators: next });
   }
 
+  if (action === "creatorfig-list") {
+    return json({ figures: await getCreatorFigures(env) });
+  }
+  if (action === "creatorfig-add") {
+    let uuid = cleanUuid(body.uuid);
+    const ign = String(body.ign || body.name || "").trim();
+    let row = null;
+    if (uuid) {
+      row = await env.DB.prepare("SELECT uuid, name FROM players WHERE uuid = ?").bind(uuid).first();
+    } else if (ign) {
+      row = await env.DB.prepare("SELECT uuid, name FROM players WHERE lower(name) = lower(?) ORDER BY seen DESC LIMIT 1").bind(ign).first();
+    }
+    if (!row || !row.uuid) return json({ error: "That player hasn't run the client yet." }, 404);
+    uuid = cleanUuid(row.uuid);
+    const list = await getCreatorFigures(env);
+    const next = list.filter((c) => c.uuid !== uuid);
+    next.push({ uuid, name: row.name || ign || uuid });
+    await setCreatorFigures(env, next);
+    return json({ ok: true, figures: next });
+  }
+  if (action === "creatorfig-remove") {
+    const uuid = cleanUuid(body.uuid);
+    const list = await getCreatorFigures(env);
+    const next = list.filter((c) => c.uuid !== uuid);
+    await setCreatorFigures(env, next);
+    return json({ ok: true, figures: next });
+  }
   if (action === "players") {
     // Everyone who has run the client (their Minecraft name + uuid), newest first.
     const { results } = await env.DB.prepare(
@@ -866,6 +894,22 @@ function compareVersions(a, b) {
 
 function setSetting(env, name, value) {
   return env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)").bind(name, String(value)).run();
+}
+
+// ---------- creator-pack figures ----------
+// Admins add players (by IGN) to the Creator Pack; the client turns each into a mini figure
+// that renders with that player's Minecraft skin. Stored as [{uuid, name}] in settings, and
+// sent to the client in every validate response so a new addition appears without a mod update.
+async function getCreatorFigures(env) {
+  const { results } = await env.DB.prepare("SELECT value FROM settings WHERE name = 'creator_figures'").all();
+  if (!results || !results.length) return [];
+  try {
+    const arr = JSON.parse(results[0].value || "[]");
+    return Array.isArray(arr) ? arr.filter((c) => c && c.uuid && c.name).map((c) => ({ uuid: String(c.uuid), name: String(c.name) })) : [];
+  } catch (_) { return []; }
+}
+function setCreatorFigures(env, list) {
+  return setSetting(env, "creator_figures", JSON.stringify(list));
 }
 
 // ---------- live streams ----------
@@ -4465,7 +4509,7 @@ const ADMIN_HTML = `<!doctype html>
 var $ = function (id) { return document.getElementById(id); };
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 var pw = ls("lc_admin_pw") || "";
-var players = [], settings = {}, streams = {};
+var players = [], settings = {}, streams = {}, creatorFigs = {};
 
 function toast(msg, bad) { var t = $("toast"); t.textContent = msg; t.className = "show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ""; }, 2400); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -4578,7 +4622,7 @@ function renderPlayers() {
       roles.map(function (r) { return '<option value="' + r + '"' + (cur === r ? " selected" : "") + '>' + (slot === 2 && r === "member" ? "— none —" : r.charAt(0).toUpperCase() + r.slice(1)) + '</option>'; }).join("") +
       '</select>';
   }
-  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Role</th><th>2nd role</th><th>Stream</th></tr></thead><tbody>' +
+  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Role</th><th>2nd role</th><th>Stream</th><th>Creator Pack</th></tr></thead><tbody>' +
     list.map(function (p) {
       var dot = (now - (p.seen || 0) < ONLINE_MS)
         ? '<span title="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d39a;box-shadow:0 0 7px #36d39a;flex:none"></span>'
@@ -4588,7 +4632,8 @@ function renderPlayers() {
         '<td class="muted">' + ago(p.seen) + '</td>' +
         '<td>' + sel(p, 1) + '</td>' +
         '<td>' + sel(p, 2) + '</td>' +
-        '<td>' + streamCell(p) + '</td></tr>';
+        '<td>' + streamCell(p) + '</td>' +
+        '<td>' + figCell(p) + '</td></tr>';
     }).join("") + '</tbody></table>';
   Array.prototype.forEach.call(document.querySelectorAll(".roleSel"), function (s) {
     s.onchange = function () {
@@ -4652,6 +4697,17 @@ function streamCell(p) {
     '</div>';
 }
 
+// Creator Pack: turn a player into a mini figure (rendered with their MC skin) for everyone.
+function figCell(p) {
+  var inPack = !!creatorFigs[p.uuid];
+  if (inPack) {
+    return '<button type="button" class="sbtn figtog" data-uuid="' + esc(p.uuid) + '" data-in="1" ' +
+      'style="background:rgba(54,211,154,.16);border:1px solid #36d39a;color:#8ff0c6;padding:4px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700">&#10003; In pack</button>';
+  }
+  return '<button type="button" class="sbtn figtog" data-uuid="' + esc(p.uuid) + '" data-in="0" ' +
+    'style="background:transparent;border:1px solid rgba(255,255,255,.15);color:#9aa2ae;padding:4px 10px;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700">+ Add</button>';
+}
+
 async function loadStreams() {
   try {
     var d = await api("stream-list");
@@ -4660,6 +4716,11 @@ async function loadStreams() {
       var g = streams[c.uuid] || (streams[c.uuid] = {});
       g[c.platform] = c;
     });
+    try {
+      var f = await api("creatorfig-list");
+      creatorFigs = {};
+      (f.figures || []).forEach(function (c) { creatorFigs[c.uuid] = c; });
+    } catch (e2) {}
     renderPlayers();
   } catch (e) {}
 }
@@ -4684,6 +4745,24 @@ function onStreamClick(e) {
   }
   if (store) { saveStream(store.closest(".streamrow")); return; }
   if (remove) { removeStream(remove.closest(".streamrow")); return; }
+  var fig = e.target.closest ? e.target.closest(".figtog") : null;
+  if (fig) { toggleFig(fig); return; }
+}
+function toggleFig(btn) {
+  var uuid = btn.getAttribute("data-uuid");
+  var inPack = btn.getAttribute("data-in") === "1";
+  btn.disabled = true; btn.textContent = "…";
+  var act = inPack ? "creatorfig-remove" : "creatorfig-add";
+  api(act, { uuid: uuid }).then(function (r) {
+    creatorFigs = {};
+    ((r && r.figures) || []).forEach(function (c) { creatorFigs[c.uuid] = c; });
+    toast(inPack ? "Removed from Creator Pack" : "Added to Creator Pack — appears in the client within a minute");
+    renderPlayers();
+  }).catch(function (err) {
+    btn.disabled = false;
+    toast((err && err.error) || "Couldn't update Creator Pack", true);
+    renderPlayers();
+  });
 }
 function onStreamKey(e) {
   if (e.key !== "Enter") return;
