@@ -453,6 +453,12 @@ extends Screen {
         if (this.bmEdit) {
             this.drawBookmarkEditor(g);
         }
+        // Fixed bottom-right button: opens the Lethal Client website + Support/Tickets page.
+        int wbW = 156, wbH = 24, wbX = 1016 - wbW, wbY = 502 - wbH;
+        boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
+        this.a(g, wbX, wbY, wbW, wbH, "Website / Support",
+            this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
+            () -> this.openUrl("https://lethalclient.com/tickets"));
         p.popMatrix();
     }
 
@@ -1054,12 +1060,18 @@ extends Screen {
         // ---- featured preview panel (real thumbnail, else animated placeholder) ----
         int px = 240, py = t + 132, pw = 500, ph = 268;
         K75.Avatar thumb = null;
-        if (fs.platform == 1 && fLive) { // YouTube live: high-quality thumbnail, full preview
+        if (fs.platform == 1 && fLive) { // YouTube live: highest-quality thumbnail available, full preview
             K80.Result yr = K80.get(fs.handle);
             String vid = yr != null ? yr.videoId : null;
             if (vid != null && !vid.isEmpty()) {
-                thumb = K75.getLive("https://i.ytimg.com/vi/" + vid + "/maxresdefault_live.jpg", 20000L);
-                if (thumb == null) thumb = K75.getLive("https://i.ytimg.com/vi/" + vid + "/hq720_live.jpg", 20000L);
+                String ytBase = "https://i.ytimg.com/vi/" + vid + "/";
+                // Try crispest first; fall through to variants that always exist so it never gets stuck
+                // on a blurry frame. The _live variants auto-update; the plain ones are the still thumbnail.
+                String[] names = { "maxresdefault_live.jpg", "maxresdefault.jpg", "hq720_live.jpg", "hq720.jpg", "sddefault_live.jpg", "sddefault.jpg", "hqdefault_live.jpg", "hqdefault.jpg" };
+                for (String nm : names) {
+                    thumb = K75.getLive(ytBase + nm, 20000L);
+                    if (thumb != null) break;
+                }
             }
         } else if (fs.platform == 0 && fLive) { // Twitch live: auto-updating preview image
             String login = fs.handle.toLowerCase().replaceAll("[^a-z0-9_]", "");
@@ -1232,6 +1244,14 @@ extends Screen {
                 mc.player.sendSystemMessage((net.minecraft.network.chat.Component)msg);
             }
             mc.gui.setScreen((net.minecraft.client.gui.screens.Screen)null);
+        } catch (Exception ignored) {}
+        LethalAuctionClient.playClick();
+    }
+
+    // Opens a URL (the website / Support page) in the player's default browser.
+    private void openUrl(String url) {
+        try {
+            Util.getPlatform().openUri(url);
         } catch (Exception ignored) {}
         LethalAuctionClient.playClick();
     }
