@@ -898,13 +898,15 @@ async function streamsRefresh(env) {
   await Promise.all(youtube.map(async (c) => {
     let entry = { name: c.name || c.handle, platform: "youtube", handle: c.handle, url: "https://www.youtube.com/@" + c.handle + "/live", live: false, viewers: 0, title: "", thumb: "", avatar: "" };
     try {
-      const cached = await env.LICENSES.get("streams:yt:" + c.handle.toLowerCase(), "json").catch(() => null);
-      if (cached && Date.now() - (cached.at || 0) < STREAMS_YT_TTL_MS) {
+      const cached = await env.LICENSES.get("streams:yt2:" + c.handle.toLowerCase(), "json").catch(() => null);
+      // live results are cached ~5 min; offline is rechecked every ~60s so going-live shows up fast
+      if (cached && Date.now() - (cached.at || 0) < (cached.ttl || STREAMS_YT_TTL_MS)) {
         entry = { ...entry, ...cached.e };
       } else {
         const y = await youtubeCheck(env, c.handle);
         entry = { ...entry, ...y };
-        await env.LICENSES.put("streams:yt:" + c.handle.toLowerCase(), JSON.stringify({ at: Date.now(), e: y }), { expirationTtl: 1800 }).catch(() => {});
+        const ttl = y.live ? STREAMS_YT_TTL_MS : 60000;
+        await env.LICENSES.put("streams:yt2:" + c.handle.toLowerCase(), JSON.stringify({ at: Date.now(), e: y, ttl }), { expirationTtl: 1800 }).catch(() => {});
       }
     } catch (e) { /* leave offline */ }
     out.push(entry);
@@ -970,10 +972,18 @@ function extractJson(html, name) {
   return null;
 }
 
-// YouTube live check by scraping the channel's /live page — 0 API quota, so it scales to many channels.
+// YouTube live check. Tries to read the channel's /live page first (0 API quota, scales to many
+// channels); if YouTube serves the worker a consent/bot page we can't read, falls back to the API.
 async function youtubeCheck(env, handle) {
-  const h = handle.replace(/^@/, "");
   const meta = await youtubeMeta(env, handle);
+  const scraped = await youtubeScrape(env, handle, meta);
+  if (scraped.readable) return scraped.result;          // page was real: trust live/offline from it
+  if (env.YT_API_KEY) return await youtubeApi(env, handle, meta.avatar); // page was blocked: use the API
+  return { live: false, avatar: meta.avatar };
+}
+
+async function youtubeScrape(env, handle, meta) {
+  const h = handle.replace(/^@/, "");
   const liveUrl = meta.channelId
     ? "https://www.youtube.com/channel/" + meta.channelId + "/live"
     : "https://www.youtube.com/@" + encodeURIComponent(h) + "/live";
@@ -987,21 +997,60 @@ async function youtubeCheck(env, handle) {
       },
     });
     html = await res.text();
-  } catch (e) { return { live: false, avatar: meta.avatar }; }
+  } catch (e) { return { readable: false, result: { live: false, avatar: meta.avatar } }; }
+
+  // Only a genuine YouTube page carries these blobs; a consent/bot interstitial doesn't.
+  const readable = html.indexOf("ytInitialPlayerResponse") >= 0 || html.indexOf("ytInitialData") >= 0;
+  if (!readable) return { readable: false, result: { live: false, avatar: meta.avatar } };
 
   const pr = extractJson(html, "ytInitialPlayerResponse");
   const vd = (pr && pr.videoDetails) || null;
   const status = (pr && pr.playabilityStatus && pr.playabilityStatus.status) || "";
-  const isLive = !!(vd && vd.isLive) && status === "OK";
-  if (!isLive) return { live: false, avatar: meta.avatar };
-  const videoId = vd.videoId || "";
-  const title = vd.title || "";
+  let isLive = !!(vd && vd.isLive) && status === "OK";
+  if (!isLive && (html.indexOf('"isLive":true') >= 0 || html.indexOf("hlsManifestUrl") >= 0)) isLive = true;
+  if (!isLive) return { readable: true, result: { live: false, avatar: meta.avatar } };
+
+  const videoId = (vd && vd.videoId) || (html.match(/"videoId":"([\w-]{11})"/) || [])[1] || "";
+  const title = (vd && vd.title) || "";
   let viewers = 0;
   const mWatch = html.match(/"viewCount":\{"runs":\[\{"text":"([\d,]+)"/) || html.match(/([\d,]+) watching now/);
   if (mWatch) viewers = parseInt(mWatch[1].replace(/,/g, "")) || 0;
-  // the _live variant updates every few seconds while they're broadcasting (near-live preview frame)
   const thumb = videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault_live.jpg" : "";
-  return { live: true, viewers, title, thumb, avatar: meta.avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : liveUrl };
+  return { readable: true, result: { live: true, viewers, title, thumb, avatar: meta.avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : liveUrl } };
+}
+
+// API fallback (uses quota: ~101 units/check) — only hit when scraping can't read the page.
+async function youtubeApi(env, handle, avatar) {
+  const key = env.YT_API_KEY;
+  const h = handle.replace(/^@/, "");
+  try {
+    let channelId = "";
+    const chRes = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&forHandle=" + encodeURIComponent(h) + "&key=" + key);
+    const chData = await chRes.json().catch(() => ({}));
+    const ch = (chData.items || [])[0];
+    if (ch) {
+      channelId = ch.id;
+      if (!avatar) { const th = (ch.snippet && ch.snippet.thumbnails) || {}; avatar = ((th.medium || th.high || th.default) || {}).url || ""; }
+    }
+    if (!channelId) return { live: false, avatar };
+    const sRes = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=" + encodeURIComponent(channelId) + "&eventType=live&type=video&maxResults=1&key=" + key);
+    const sData = await sRes.json().catch(() => ({}));
+    const item = (sData.items || [])[0];
+    if (!item) return { live: false, avatar };
+    const videoId = item.id && item.id.videoId;
+    const title = item.snippet ? item.snippet.title : "";
+    let viewers = 0;
+    if (videoId) {
+      const vRes = await fetch("https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=" + encodeURIComponent(videoId) + "&key=" + key);
+      const vData = await vRes.json().catch(() => ({}));
+      const v = (vData.items || [])[0];
+      if (v && v.liveStreamingDetails && v.liveStreamingDetails.concurrentViewers) viewers = parseInt(v.liveStreamingDetails.concurrentViewers) || 0;
+    }
+    const thumb = videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault_live.jpg" : "";
+    return { live: true, viewers, title, thumb, avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : "https://www.youtube.com/@" + h + "/live" };
+  } catch (e) {
+    return { live: false, avatar };
+  }
 }
 
 // ---------- players and capes ----------
