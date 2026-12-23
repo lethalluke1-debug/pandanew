@@ -228,50 +228,29 @@ implements HudElement {
         } else if (n == 0) {
             K18.b(g, "Waiting for !join\u2026", (float)W / 2.0f, (float)listTop + 3.0f, 8.5f, 0xFF8A8F98, K18.a);
         }
-        // join pop-ups: centered under the box, scale-pop in with slight overshoot, then fade.
+        // join message: bottom-right under the box, right-aligned, accent-coloured — matches the screenshot.
         int shownToasts = 0;
         long now2 = System.currentTimeMillis();
         for (int i = n - 1; i >= 0 && shownToasts < 2; --i) {
             K55.C106 e = entries.get(i);
             long age = now2 - e.c;
             if (age > 2600L) continue;
-            float in = age < 260L ? (float)age / 260.0f : 1.0f;
+            float in = age < 200L ? (float)age / 200.0f : 1.0f;
             float fade = age > 2200L ? 1.0f - (float)(age - 2200L) / 400.0f : 1.0f;
             float a = Math.max(0.0f, Math.min(1.0f, in * fade));
-            // ease-out pop with a small overshoot so it "bounces" in
-            float ease = 1.0f - (float)Math.pow(1.0f - in, 3.0);
-            float scale = 0.62f + 0.38f * ease + 0.07f * (float)Math.sin(Math.min(1.0f, in) * Math.PI);
-            int pcol = K61.platColor(e.b);
-            String nm = K61.b(e.a, 112.0f);
-            float wPlus = K18.a("+ ", 8.5f, K18.c);
-            float wName = K18.a(nm, 8.5f, K18.c);
-            float wJoin = K18.a(" joined!", 8.5f, K18.c);
-            int bw = Math.round(20.0f + wPlus + wName + wJoin + 12.0f);
-            int x0 = (W - bw) / 2;                      // centered horizontally in the box
-            int ty = H + 8 + shownToasts * 22;
-            float cxBox = x0 + bw / 2.0f, cyBox = ty + 9.0f;
-            Matrix3x2fStack pp = g.pose();
-            pp.pushMatrix();
-            pp.translate(cxBox, cyBox);
-            pp.scale(scale);
-            pp.translate(-cxBox, -cyBox);
-            int fill = K18.a(K18.a(acc, 0xFF0C0E14, 0.84f), 0.62f * a);
-            K18.a(g, x0 - 1, ty - 1, bw + 2, 20, 7, 0, K18.a(acc, 0.20f * a)); // soft glow
-            K18.a(g, x0, ty, bw, 18, 6, fill, K18.a(acc, 0.95f * a));
-            K75.Avatar hd = K61.head(e.a);
-            if (hd != null) {
-                K18.a(g, hd.id, x0 + 5, ty + 4, 10, 10, hd.w, hd.h, K18.a(-1, a));
-                K18.a(g, x0 + 4, ty + 12, 3, 3, 1, K18.a(pcol, a));
-            } else {
-                K18.a(g, x0 + 6, ty + 6, 6, 6, 1, K18.a(pcol, a));
-            }
-            float tx = (float)(x0 + 20);
-            float cyT = (float)(ty + 6);
-            K18.a(g, "+ " + nm + " joined!", tx + 1.0f, cyT + 1.0f, 8.5f, K18.a(0xFF000000, 0.55f * a), K18.c);
-            K18.a(g, "+ ", tx, cyT, 8.5f, K18.a(acc, a), K18.c);
-            K18.a(g, nm, tx + wPlus, cyT, 8.5f, K18.a(-1, a), K18.c);
-            K18.a(g, " joined!", tx + wPlus + wName, cyT, 8.5f, K18.a(accHi, a), K18.c);
-            pp.popMatrix();
+            String nm = K61.b(e.a, 118.0f);
+            String full = "+ " + nm + " joined!";
+            float txtW = K18.a(full, 8.5f, K18.c);
+            int bw = Math.round(txtW + 14.0f);
+            int ty = H + 6 + shownToasts * 18;
+            int rightEdge = W - 4;
+            int x0 = rightEdge - bw + (int)((1.0f - in) * 8.0f);   // right-aligned, tiny slide-in
+            // subtle dark pill (like the screenshot) + accent text with a soft shadow
+            K18.a(g, x0, ty, bw, 15, 4, K18.a(0xFF0B0D12, 0.80f * a), K18.a(acc, 0.85f * a));
+            float tx = (float)(x0 + 7);
+            float cyT = (float)(ty + 4);
+            K18.a(g, full, tx + 1.0f, cyT + 1.0f, 8.5f, K18.a(0xFF000000, 0.55f * a), K18.c); // shadow
+            K18.a(g, full, tx, cyT, 8.5f, K18.a(acc, a), K18.c);
             ++shownToasts;
         }
     }
