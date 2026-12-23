@@ -64,6 +64,54 @@ public final class K77 {
         try { K55.a(plat == YOUTUBE ? "youtube" : "twitch", user, text); } catch (Throwable ignored) {}
     }
 
+    // ---- live viewer counts for the giveaway overlay (-1 = unknown/offline) ----
+    private static volatile int twViewers = -1;
+    private static volatile long twViewersAt = 0L;
+    private static volatile boolean twViewersLoading = false;
+
+    public static int youtubeViewers() {
+        String yt = K9.af == null ? "" : K9.af.trim();
+        if (yt.isEmpty()) return -1;
+        K80.Result r = K80.get(yt);
+        return r != null && r.live ? r.viewers : -1;
+    }
+
+    public static int twitchViewers() {
+        if (!on) return -1;
+        String ch = K9.ae == null ? "" : K9.ae.trim().replaceFirst("^#", "");
+        if (ch.isEmpty()) return -1;
+        long now = System.currentTimeMillis();
+        if (!twViewersLoading && now - twViewersAt > 30000L) {
+            twViewersLoading = true;
+            twViewersAt = now;
+            final String c = ch.toLowerCase();
+            Thread t = new Thread(() -> {
+                try { twViewers = fetchTwitchViewers(c); }
+                catch (Throwable e) {}
+                finally { twViewersLoading = false; }
+            }, "lethal-tw-viewers");
+            t.setDaemon(true);
+            t.start();
+        }
+        return twViewers;
+    }
+
+    // anonymous Twitch GQL (public web client-id) — no account/token, runs on the user's PC
+    private static int fetchTwitchViewers(String channel) throws Exception {
+        java.net.http.HttpClient c = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(8L)).build();
+        String body = "[{\"operationName\":\"UseLive\",\"variables\":{\"channelLogin\":\"" + channel
+            + "\"},\"query\":\"query UseLive($channelLogin: String!) { user(login: $channelLogin) { stream { id viewersCount } } }\"}]";
+        java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://gql.twitch.tv/gql"))
+            .timeout(java.time.Duration.ofSeconds(10L))
+            .header("Client-Id", "kimne78kx3ncx6brgo4mv6wki5h1ko")
+            .header("Content-Type", "application/json")
+            .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body)).build();
+        java.net.http.HttpResponse<String> res = c.send(req, java.net.http.HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() / 100 != 2) return -1;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"viewersCount\":(\\d+)").matcher(res.body());
+        return m.find() ? Integer.parseInt(m.group(1)) : -1;
+    }
+
     public static List<Msg> recent(int n) {
         synchronized (BUF) {
             int skip = Math.max(0, BUF.size() - n);

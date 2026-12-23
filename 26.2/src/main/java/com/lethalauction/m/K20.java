@@ -257,6 +257,7 @@ extends Screen {
     private final K31 br = new K31(K9.at, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bs = new K31(K9.C, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bt = new K31("", 16, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
+    private final K31 prizeField = new K31(K9.bh, 40, c -> c >= 32 && c != 127);
     private boolean bu;
     private K4.C64 bv;
     private boolean bw;
@@ -2752,7 +2753,12 @@ extends Screen {
     }
 
     private int b(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
+        K9.bh = this.prizeField.b;
         K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
+        K18.a(g, "Prize", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
+        K18.a(g, "Shown on the giveaway overlay.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
+        this.a(g, this.prizeField, 560, y + 11, 442, 28, "e.g. ELYTRA, 1B, Nether Star");
+        K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Center image", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
         boolean hasImg = K9.aw != null && !K9.aw.isBlank();
         K18.a(g, hasImg ? "Custom PNG in the middle of the wheel." : "Import a PNG for the middle of the wheel.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);

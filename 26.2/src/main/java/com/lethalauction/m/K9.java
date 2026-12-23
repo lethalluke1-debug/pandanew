@@ -144,6 +144,7 @@ public final class K9 {
     public static String bd = "60";
     public static String be = "";
     public static String bf = "Pay over = I keep";
+    public static String bh = "";
 
     private K9() {
     }
@@ -288,6 +289,7 @@ public final class K9 {
                 av = Integer.parseInt(p.getProperty("wheelTimer", "0"));
                 aw = p.getProperty("wheelImage", "");
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
+                bh = p.getProperty("giveawayPrize", "");
                 aa = Integer.parseInt(p.getProperty("headphonesColor", "0"));
                 az = Integer.parseInt(p.getProperty("lyricsStyle", "1"));
                 aA = Integer.parseInt(p.getProperty("lyricsPlacement", "1"));
@@ -429,6 +431,7 @@ public final class K9 {
         p.setProperty("wheelTimer", Integer.toString(av));
         p.setProperty("wheelImage", aw);
         p.setProperty("chatGameType", Integer.toString(ax));
+        p.setProperty("giveawayPrize", bh);
         p.setProperty("headphones", Boolean.toString(Z));
         p.setProperty("headphonesColor", Integer.toString(aa));
         p.setProperty("skyLyrics", Boolean.toString(ay));
