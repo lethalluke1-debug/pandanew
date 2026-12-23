@@ -193,7 +193,6 @@ implements HudElement {
                 K18.h = prevA;
             }
         }
-        K18.c(g, "ESC to end early", (float)(W - 12), (float)(H - 14), 9.0f, 0xFF8A8F98, K18.MC);
     }
 
     public static float a() {

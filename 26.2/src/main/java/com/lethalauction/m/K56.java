@@ -25,9 +25,8 @@ final class K56 {
         switch (game) {
             case 0: { K56.climb(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 1: { K56.chairs(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 2: { K56.snowball(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 3: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 4: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 2: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 3: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
         }
     }
 
@@ -426,23 +425,23 @@ final class K56 {
         K18.d(g, ax, ay, aw, ah, 0xC8201A10, 0xC8130F08);
         long t = K56.now();
         int acc = K32.a();
-        int CAP = Math.min(n, 28);
+        int CAP = Math.min(n, 24);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
         // big target on the right
-        float tcx = ax + aw - 72.0f;
+        float tcx = ax + aw - 74.0f;
         float tcy = ay + ah * 0.5f;
         int[] rings = new int[]{0xFFEDEDED, 0xFF2B2B2B, 0xFF3A7BD5, 0xFFE0453E, 0xFFF2C14E};
-        float[] rr = new float[]{48.0f, 38.0f, 28.0f, 18.0f, 9.0f};
+        float[] rr = new float[]{50.0f, 39.0f, 28.0f, 18.0f, 9.0f};
         for (int r = 0; r < rings.length; ++r) {
             K18.a(g, tcx, tcy, rr[r], rings[r]);
         }
         K18.a(g, tcx, tcy, 4.0f, 0xFF111111);
-        float left = ax + 42.0f;
-        float top = ay + 54.0f;
-        float bottom = ay + ah - 30.0f;
+        float left = ax + 44.0f;
+        float top = ay + 56.0f;
+        float bottom = ay + ah - 28.0f;
         float rowH = (bottom - top) / (float)Math.max(1, m);
         for (int i = 0; i < m; ++i) {
             int idx = vs[i];
@@ -450,19 +449,26 @@ final class K56 {
             float cy = top + rowH * ((float)i + 0.5f);
             float ep = K56.elimP(rk[i], m);
             boolean alive = p < ep || win;
-            float a = alive ? 1.0f : Math.max(0.2f, 1.0f - 0.7f * K56.clamp01((p - ep) / 0.14f));
-            K56.actor(g, K56.name(e, idx), left, cy + 11.0f, 22.0f, a, win && p >= 1.0f);
+            float fade = alive ? 0.0f : K56.clamp01((p - ep) / 0.14f);
+            float a = alive ? 1.0f : Math.max(0.18f, 1.0f - 0.7f * fade);
+            float bob = alive ? (float)Math.sin(t / 240.0 + (double)idx) * 1.2f : 6.0f * fade;
+            K56.actor(g, K56.name(e, idx), left, cy + 11.0f + bob, 22.0f, a, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), left, cy - 15.0f, 6.0f, win, a);
-            float fly = K56.ease(K56.clamp01(p / Math.max(0.001f, win ? 1.0f : ep)));
-            float endX = win ? tcx : tcx + 16.0f + (float)(rk[i] % 3) * 8.0f;
-            float endY = win ? tcy : cy + (i % 2 == 0 ? -1.0f : 1.0f) * (14.0f + (float)rk[i] * 3.0f);
-            float arx = K56.lerp(left + 14.0f, endX, fly);
-            float ary = K56.lerp(cy, endY, fly);
-            K18.a(g, (int)(arx - 10.0f), (int)ary, 10, 1, K18.a(win ? acc : 0xFFE0C070, a));
-            K18.a(g, arx, ary, win ? 2.6f : 2.0f, K18.a(win ? acc : 0xFFE0C070, a));
-            if (win && p >= 1.0f) {
-                K18.a(g, tcx, tcy, 52.0f, K18.a(acc, 0.2f));
+            // everyone keeps loosing arrows on a repeating cycle, so there's always motion
+            if (alive) {
+                boolean stick = win && p >= 1.0f;
+                float fc = stick ? 1.0f : ((float)t / 1000.0f + K56.rnd(idx)) % 1.0f;
+                float endX = win ? tcx : tcx + 14.0f + K56.rnd(idx * 7) * 18.0f;
+                float endY = win ? tcy : tcy + (K56.rnd(idx * 3) - 0.5f) * 52.0f;
+                float fly = K56.ease(K56.clamp01(fc / 0.72f));
+                float arx = fc < 0.1f ? left + 14.0f : K56.lerp(left + 16.0f, endX, fly);
+                float ary = fc < 0.1f ? cy : K56.lerp(cy, endY, fly);
+                K18.a(g, (int)(arx - 10.0f), (int)ary, 10, 1, K18.a(win ? acc : 0xFFE0C070, a));
+                K18.a(g, arx, ary, win ? 2.6f : 2.0f, K18.a(win ? acc : 0xFFE0C070, a));
             }
+        }
+        if (p >= 1.0f) {
+            K18.a(g, tcx, tcy, 54.0f, K18.a(acc, 0.22f));
         }
     }
 
@@ -486,9 +492,9 @@ final class K56 {
         // the doll's head, glowing with the current light
         K18.a(g, finishX + 18.0f, ay + 62.0f, 11.0f, K18.a(light, 0.3f));
         K18.a(g, finishX + 18.0f, ay + 62.0f, 7.0f, light);
-        float startX = ax + 38.0f;
-        float top = ay + 54.0f;
-        float bottom = ay + ah - 28.0f;
+        float startX = ax + 40.0f;
+        float top = ay + 56.0f;
+        float bottom = ay + ah - 26.0f;
         float rowH = (bottom - top) / (float)Math.max(1, m);
         float lane = finishX - 14.0f - startX;
         for (int i = 0; i < m; ++i) {
@@ -500,8 +506,10 @@ final class K56 {
             float out = alive ? 0.0f : K56.clamp01((p - ep) / 0.12f);
             float a = alive ? 1.0f : Math.max(0.15f, 1.0f - 0.8f * out);
             float adv = win ? 1.0f : (alive ? K56.clamp01(p / Math.max(0.001f, ep)) : ep);
-            float px = startX + lane * adv;
-            K56.actor(g, K56.name(e, idx), px, cy + 11.0f + out * 12.0f, 20.0f, a, win && p >= 1.0f);
+            // visible walk shuffle while GREEN, frozen on RED
+            float walk = alive && green ? (float)Math.sin(t / 110.0 + (double)idx * 1.7) * 2.4f : 0.0f;
+            float px = startX + lane * adv + (alive && green ? Math.abs(walk) : 0.0f);
+            K56.actor(g, K56.name(e, idx), px, cy + 11.0f + walk + out * 13.0f, 20.0f, a, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), px, cy - 14.0f, 6.0f, win, a);
             if (!alive && out < 0.4f) {
                 K56.burst(g, px, cy, 4.0f * (1.0f - out), 0xFFE5484D, 1.0f - out);

@@ -158,7 +158,6 @@ implements ClientModInitializer {
     private static final boolean DEV_CYCLE;
     private static final String[] DEV_PAGES;
     private int devTicks = -1;
-    private boolean giveawayEsc = false;
     private boolean devWorldRequested;
     private boolean licenseChecked;
     private boolean wasMaintenance;
@@ -319,18 +318,6 @@ implements ClientModInitializer {
             K40.a(mc);
             K46.a(mc);
             K55.s();
-            // ESC ends an in-progress giveaway early (and types the winner in chat).
-            // Pressing ESC in-world opens the pause screen; use that as the signal.
-            if (K55.e() || (K55.d() && K55.c() >= 2)) {
-                boolean paused = mc.gui.screen() instanceof net.minecraft.client.gui.screens.PauseScreen;
-                if (paused && !this.giveawayEsc) {
-                    K55.endEarly();
-                    mc.gui.setScreen((Screen)null);
-                }
-                this.giveawayEsc = paused;
-            } else {
-                this.giveawayEsc = false;
-            }
             K38.a(mc);
             K12.d(mc);
             while (figureWaypoint.consumeClick()) {

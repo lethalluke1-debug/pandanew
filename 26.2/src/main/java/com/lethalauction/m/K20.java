@@ -2933,43 +2933,37 @@ extends Screen {
             K55.a(true);
             this.minecraft.gui.setScreen((Screen)new K19(this, K61.e));
         });
-        K18.a(g, "Games", 257.0f, (float)((y += 74) + 10), 12.5f, -789515, K18.c);
-        K18.a(g, "Pick the event \u2014 hover to preview. Random plays a different one each round.", 310.0f, (float)(y + 10), 10.0f, -5001030, K18.b);
-        y += 24;
-        int[] opts = new int[]{0, 1, 2, 3, 4, 5};
-        int perRow = 6;
-        int tw = 112;
-        int th = 100;
-        int tgap = 9;
-        int rowH = th + 10;
-        boolean anyHover = false;
-        for (int i = 0; i < opts.length; ++i) {
-            boolean hover;
-            int gid = opts[i];
-            int tx = 257 + i % perRow * (tw + tgap);
-            int ty = y + i / perRow * rowH;
-            boolean sel = K9.ax == gid;
-            boolean bl = hover = this.aU >= (float)tx && this.aU < (float)(tx + tw) && this.aV >= (float)ty && this.aV < (float)(ty + th);
-            if (hover) {
-                anyHover = true;
-                if (this.aW != i) {
-                    this.aW = i;
-                    LethalAuctionClient.playClick();
-                }
-            }
-            K18.a(g, tx, ty, tw, th, 10, sel ? this.a(this.a(-15395813, 0.3f)) : this.a(-15724011), sel ? this.ak : (hover ? -12105140 : -14014925));
-            this.a(g, gid, tx + 10, ty + 8, tw - 20, th - 34);
-            K18.b(g, K55.n[gid], (float)tx + (float)tw / 2.0f, (float)(ty + th - 14), 11.0f, sel ? this.am : -789515, K18.c);
-            this.a(tx, ty, tw, th, () -> {
-                K9.ax = gid;
-                K9.b();
-            });
+        // Game-mode selector: clip left/right through the games, one at a time.
+        K18.a(g, "GAME MODE", 257.0f, (float)((y += 74) + 8), 10.0f, -5001030, K18.b);
+        y += 22;
+        int selX = 257;
+        int selY = y;
+        int selW = 749;
+        int selH = 38;
+        int chW = 48;
+        int gc = K55.n.length;
+        int cur = K9.ax < 0 || K9.ax >= gc ? 0 : K9.ax;
+        K18.a(g, selX, selY, selW, selH, 9, this.a(-15724011), -13356484);
+        boolean lh = this.aU >= (float)selX && this.aU < (float)(selX + chW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
+        boolean rh = this.aU >= (float)(selX + selW - chW) && this.aU < (float)(selX + selW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
+        if (lh || rh) {
+            K18.a(g, lh ? selX : selX + selW - chW, selY, chW, selH, 9, this.a(-15395813, 0.5f), -13356484);
         }
-        if (!anyHover) {
-            this.aW = -1;
-        }
-        int rows = (opts.length + perRow - 1) / perRow;
-        return y + rows * rowH;
+        K18.b(g, "<", (float)(selX + chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, lh ? this.am : -789515, K18.c);
+        K18.b(g, ">", (float)(selX + selW - chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, rh ? this.am : -789515, K18.c);
+        K18.b(g, K55.n[cur], (float)(selX + selW / 2), (float)selY + (float)selH / 2.0f, 15.0f, this.ak, K18.MC);
+        int gcc = gc;
+        this.a(selX, selY, chW, selH, () -> {
+            K9.ax = (K9.ax % gcc + gcc - 1) % gcc;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        this.a(selX + selW - chW, selY, chW, selH, () -> {
+            K9.ax = (K9.ax % gcc + 1) % gcc;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        return selY + selH + 8;
     }
 
     private void a(GuiGraphicsExtractor g, int game, int x, int y, int w, int h) {
