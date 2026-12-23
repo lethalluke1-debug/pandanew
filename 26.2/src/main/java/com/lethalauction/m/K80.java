@@ -90,6 +90,40 @@ public final class K80 {
         return handle == null ? "" : handle.trim().replaceFirst("^@", "").toLowerCase(Locale.ROOT);
     }
 
+    // Channel avatar (works even when offline): scraped once from the channel page, then cached.
+    private static final java.util.Map<String, String> AVATARS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<String> AV_INFLIGHT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    public static String avatar(String handle) {
+        String h = key(handle);
+        if (h.isEmpty()) return null;
+        String v = AVATARS.get(h);
+        if (v != null) return v.isEmpty() ? null : v;
+        if (AV_INFLIGHT.add(h)) {
+            Thread t = new Thread(() -> {
+                try {
+                    String html = fetch("https://www.youtube.com/@" + h);
+                    String url = html == null ? null : extractAvatar(html);
+                    AVATARS.put(h, url == null ? "" : url);
+                } catch (Throwable ignored) { AVATARS.put(h, ""); }
+                finally { AV_INFLIGHT.remove(h); }
+            }, "lethal-yt-avatar");
+            t.setDaemon(true);
+            t.start();
+        }
+        return null;
+    }
+
+    private static String extractAvatar(String html) {
+        // On a CHANNEL page, og:image is the channel's avatar.
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "<meta property=\"og:image\" content=\"([^\"]+)\"").matcher(html);
+        if (m.find()) return m.group(1);
+        m = java.util.regex.Pattern.compile("\"avatar\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"").matcher(html);
+        if (m.find()) return m.group(1);
+        return null;
+    }
+
     private static void refresh(String h) {
         if (!INFLIGHT.add(h)) return;
         Thread t = new Thread(() -> {

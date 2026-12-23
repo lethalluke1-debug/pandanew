@@ -1110,25 +1110,40 @@ extends Screen {
             K18.a(g, px + 12, py + 12, 62, 20, 6, 0xB0000000);
             K18.a(g, "OFFLINE", (float)(px + 19), (float)(py + 22), 9.0f, -6710887, K18.c);
         }
-        boolean yt = fs.platform == 1;
-        int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
-        K18.a(g, px + pw - 84, py + 12, 72, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
-        K18.b(g, K22.a(yt ? 60560 : 60677), (float)(px + pw - 66), (float)(py + 23), 11.0f, -1, K22.a);
-        K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 38), (float)(py + 22), 9.5f, -1, K18.c);
+        int tmask = fd.iconMask();
+        if ((tmask & 3) == 3) {
+            // Both platforms: one purple->red gradient box, Twitch on the left half, YouTube on the right.
+            int bw2 = 130, bx = px + pw - 12 - bw2, by = py + 12, half = bw2 / 2;
+            K18.a(g, bx, by, bw2, 20, 6, 0xCC000000);
+            K18.d(g, bx + 1, by + 1, bw2 - 2, 18, 0xFF9146FF, 0xFFFF3B30);
+            K18.a(g, bx + half, by + 3, 1, 14, 0x66FFFFFF);
+            K18.b(g, K22.a(60677), (float)(bx + 12), (float)(by + 11), 11.0f, -1, K22.a);
+            K18.a(g, "Twitch", (float)(bx + 22), (float)(by + 10), 8.5f, -1, K18.c);
+            K18.b(g, K22.a(60560), (float)(bx + half + 10), (float)(by + 11), 11.0f, -1, K22.a);
+            K18.a(g, "YouTube", (float)(bx + half + 20), (float)(by + 10), 8.5f, -1, K18.c);
+        } else {
+            boolean yt = fs.platform == 1;
+            int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
+            K18.a(g, px + pw - 84, py + 12, 72, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
+            K18.b(g, K22.a(yt ? 60560 : 60677), (float)(px + pw - 66), (float)(py + 23), 11.0f, -1, K22.a);
+            K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 38), (float)(py + 22), 9.5f, -1, K18.c);
+        }
         for (int i = 0; i < 68; ++i) {
             int a = (int)(((float)i / 68.0f) * 185.0f);
             K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
         }
         int infoX = px + 18;
-        K75.Avatar fp = K75.get(fs.avatar.isEmpty() ? STEVE_PFP : fs.avatar);
+        String favUrl = fs.avatar;
+        if (favUrl.isEmpty() && fs.platform == 1) { String yav = K80.avatar(fs.handle); if (yav != null) favUrl = yav; }
+        K75.Avatar fp = K75.get(favUrl.isEmpty() ? STEVE_PFP : favUrl);
         if (fp != null) {
             K18.a(g, fp.id, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
             infoX = px + 60;
         }
         float fNameW = (float)(px + pw - 14 - infoX);
-        K18.a(g, lsFit(lsClean(fd.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.c);
+        K18.a(g, lsFit(lsClean(fd.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 37), 19.0f, -1, K18.c);
         // platform icon(s) — both when live on both — then the total viewer count + title
-        int fmask = fd.iconMask();
+        int fmask = tmask;
         float ix = (float)(infoX + 8);
         if ((fmask & 1) != 0) { K18.b(g, K22.a(60677), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFF9146FF : 0x66FFFFFF, K22.a); ix += 16.0f; }
         if ((fmask & 2) != 0) { K18.b(g, K22.a(60560), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFFFF3B30 : 0x66FFFFFF, K22.a); ix += 16.0f; }
@@ -1164,7 +1179,9 @@ extends Screen {
                 sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
-            K75.Avatar pfp = K75.get(s.avatar.isEmpty() ? STEVE_PFP : s.avatar);
+            String rowAv = s.avatar;
+            if (rowAv.isEmpty() && s.platform == 1) { String yav = K80.avatar(s.handle); if (yav != null) rowAv = yav; }
+            K75.Avatar pfp = K75.get(rowAv.isEmpty() ? STEVE_PFP : rowAv);
             if (pfp != null) {
                 K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
             } else {

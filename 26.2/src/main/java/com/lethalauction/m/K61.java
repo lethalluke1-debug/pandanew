@@ -235,19 +235,19 @@ implements HudElement {
             float a = Math.max(0.0f, Math.min(1.0f, in * fade));
             int x0 = (int)((1.0f - in) * 34.0f);
             int col = K61.platColor(e.b);
-            int ty = H + 4 + shownToasts * 16;
+            int ty = H + 4 + shownToasts * 19;
             // Size the bubble to its text so the name never spills outside: head gutter (19) + text + right pad (11).
             String tnm = K61.b(e.a, 118.0f);           // cap only very long names
             String full = "+ " + tnm + " joined!";
             float txtW = K18.a(full, 8.0f, K18.c);
             int bw = Math.round(19.0f + txtW + 13.0f);
             // No black fill — just the rounded accent outline; a soft shadow keeps the text readable.
-            K18.a(g, x0, ty, bw, 14, 4, 0, K18.a(col, a));
+            K18.a(g, x0, ty, bw, 16, 5, 0, K18.a(col, a));
             K75.Avatar hd = K61.head(e.a);
-            if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 2, 10, 10, hd.w, hd.h, K18.a(-1, a));
-            else K18.a(g, x0 + 6, ty + 4, 6, 6, 1, K18.a(col, a));
-            K18.a(g, full, (float)(x0 + 20), (float)(ty + 4), 8.0f, K18.a(0xFF000000, 0.65f * a), K18.c);
-            K18.a(g, full, (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
+            if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 3, 10, 10, hd.w, hd.h, K18.a(-1, a));
+            else K18.a(g, x0 + 6, ty + 5, 6, 6, 1, K18.a(col, a));
+            K18.a(g, full, (float)(x0 + 20), (float)(ty + 6), 8.0f, K18.a(0xFF000000, 0.65f * a), K18.c);
+            K18.a(g, full, (float)(x0 + 19), (float)(ty + 5), 8.0f, K18.a(-1, a), K18.c);
             ++shownToasts;
         }
     }
