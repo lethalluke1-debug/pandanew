@@ -2897,7 +2897,7 @@ extends Screen {
         K18.a(g, "Games", 257.0f, (float)((y += 74) + 10), 12.5f, -789515, K18.c);
         K18.a(g, "Pick the event \u2014 hover to preview. Random plays a different one each round.", 310.0f, (float)(y + 10), 10.0f, -5001030, K18.b);
         y += 24;
-        int[] opts = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+        int[] opts = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8};
         int perRow = 6;
         int tw = 112;
         int th = 100;
@@ -2938,100 +2938,83 @@ extends Screen {
         float cx = (float)x + (float)w / 2.0f;
         float cy = (float)y + (float)h / 2.0f;
         switch (game) {
-            case 0: {
-                int i;
-                float r = (float)Math.min(w, h) / 2.0f - 2.0f;
-                for (i = 0; i < 6; ++i) {
-                    double a0 = (double)i / 6.0 * 6.283;
-                    double a1 = (double)(i + 1) / 6.0 * 6.283;
-                    K18.a(g, cx, cy, r, -15986400);
+            case 0: { // Paper Planes: darts flying toward a finish line
+                for (int i = 0; i < 3; ++i) {
+                    float py = (float)(y + 10) + (float)(i * (h - 20)) / 2.5f;
+                    float px = cx - 10.0f + (float)i * 9.0f;
+                    K18.a(g, Math.round(px - 6.0f), Math.round(py - 1.0f), 6, 2, C[i]);
+                    K18.a(g, px + 2.0f, py, 2.6f, C[i]);
                 }
-                for (i = 0; i < 6; ++i) {
-                    double a = (double)i / 6.0 * 6.283 + 0.5;
-                    K18.a(g, cx + (float)Math.cos(a) * r * 0.55f, cy + (float)Math.sin(a) * r * 0.55f, r * 0.26f, C[i]);
-                }
-                K18.a(g, cx, cy, r * 0.22f, -15797);
-                K18.b(g, "$", cx, cy, r * 0.5f, -12965114, K18.c);
+                K18.a(g, x + w - 6, y + 6, 2, h - 12, 1, K18.a(-1, 0.6f));
                 break;
             }
-            case 1: {
-                for (int r = 0; r < 4; ++r) {
-                    for (int c = 0; c < 4; ++c) {
-                        K18.a(g, (float)(x + 10) + (float)(c * (w - 20)) / 3.0f + (float)(r % 2 * 5), (float)(y + 6) + (float)(r * (h - 24)) / 3.0f, 1.6f, -12957850);
-                    }
-                }
-                K18.a(g, cx + 6.0f, y + 10, 4.0f, -15797);
+            case 1: { // Last Stand: a line of fighters, the middle one crowned
                 for (int i = 0; i < 5; ++i) {
-                    K18.a(g, Math.round((float)(x + 4) + (float)(i * (w - 8)) / 5.0f), Math.round(y + h - 8), Math.round((float)(w - 8) / 5.0f - 2.0f), 8, 2, K18.a(C[i], 0.5f));
+                    float bx = (float)(x + 10) + (float)(i * (w - 20)) / 4.0f;
+                    boolean win = i == 2;
+                    int bh = 16 - (i == 4 ? 6 : 0);
+                    K18.a(g, Math.round(bx - 2.0f), Math.round((float)(y + h - 8) - (float)bh), 5, bh, 2, win ? C[2] : -14536622);
+                    K18.a(g, bx, (float)(y + h - 10) - (float)bh, 3.0f, win ? C[2] : C[i % 6]);
                 }
                 break;
             }
-            case 6: {
-                float r = (float)Math.min(w, h) / 2.0f - 2.0f;
-                K18.a(g, cx, cy, r, -15797);
-                K18.a(g, cx, cy, r - 2.0f, -15986400);
-                K18.a(g, cx - 7.0f, cy, 6.0f, C[0]);
-                K18.a(g, cx + 7.0f, cy, 6.0f, C[1]);
-                break;
-            }
-            case 7: {
-                for (int r = 0; r < 3; ++r) {
-                    float rx = (float)(x + 4) + (float)(r * (w - 8)) / 3.0f;
-                    K18.a(g, Math.round(rx), y + 4, Math.round((float)(w - 8) / 3.0f - 4.0f), h - 8, 3, -15986400);
-                    K18.a(g, Math.round(rx + 3.0f), Math.round(cy - 5.0f), Math.round((float)(w - 8) / 3.0f - 10.0f), 10, 2, C[r]);
+            case 2: { // Dodgeball: dots on a court with a center line + ball
+                K18.a(g, Math.round(cx), y + 6, 1, h - 12, 0x55FFFFFF);
+                for (int i = 0; i < 6; ++i) {
+                    float px = (float)(x + 12) + (float)(i % 3) * (float)(w - 24) / 2.0f;
+                    float py = (float)(y + 12) + (float)(i / 3) * (float)(h - 26);
+                    K18.a(g, px, py, 4.0f, C[i]);
                 }
+                K18.a(g, cx + 4.0f, cy, 2.6f, -1);
                 break;
             }
-            case 8: {
-                K18.a(g, Math.round(cx), y + 4, 2, Math.round((float)h * 0.4f), -7695450);
-                K18.a(g, Math.round(cx - 6.0f), Math.round((float)(y + 4) + (float)h * 0.4f), 12, 5, 2, -4735284);
+            case 3: { // King of the Hill: green hill, flag, players near the peak
+                for (int bb = 0; bb < 5; ++bb) {
+                    float fy = (float)bb / 5.0f;
+                    float yy = (float)(y + 10) + ((float)(y + h - 6) - (float)(y + 10)) * fy;
+                    float ww = (float)w * 0.4f * fy;
+                    K18.a(g, Math.round(cx - ww), Math.round(yy), Math.round(ww * 2.0f), Math.round((float)(h - 16) / 5.0f + 1.0f), K18.a(-14646875, -15791351, fy));
+                }
+                K18.a(g, Math.round(cx), y + 6, 1, 8, C[3]);
+                K18.a(g, Math.round(cx), y + 6, 5, 3, C[3]);
+                K18.a(g, cx, y + 15, 3.0f, C[0]);
+                K18.a(g, cx - 7.0f, y + 22, 3.0f, C[1]);
+                K18.a(g, cx + 7.0f, y + 22, 3.0f, C[2]);
+                break;
+            }
+            case 4: { // Snowball: players in a row, snow, a big snowball
+                for (int s = 0; s < 6; ++s) K18.a(g, (float)(x + 8 + s * 11 % Math.max(1, w - 16)), (float)(y + 6 + s * 9 % Math.max(1, h - 14)), 1.0f, 0x66FFFFFF);
                 for (int i = 0; i < 4; ++i) {
-                    K18.a(g, Math.round((float)(x + 6) + (float)(i * (w - 12)) / 4.0f), Math.round(y + h - 16), Math.round((float)(w - 12) / 4.0f - 4.0f), 14, 4, C[i]);
+                    float px = (float)(x + 12) + (float)(i * (w - 24)) / 4.0f;
+                    K18.a(g, px, cy, 4.0f, C[i]);
                 }
+                K18.a(g, cx, y + 10, 3.0f, -1);
                 break;
             }
-            case 2: { // Lottery: numbered balls
-                float r = (float)Math.min(w, h) / 6.5f;
-                for (int i = 0; i < 3; ++i) {
-                    float bx = cx + (float)(i - 1) * (r * 2.3f);
-                    K18.a(g, bx, cy, r, C[i]);
-                    K18.a(g, bx, cy, r - 2.0f, -15986400);
-                    K18.b(g, Integer.toString(i * 3 + 4), bx, cy, r * 1.1f, C[i], K18.c);
-                }
+            case 5: { // Archery: a target + an arrow
+                float r = (float)Math.min(w, h) / 2.0f - 4.0f;
+                float tcx = cx + 8.0f, tcy = cy;
+                int[] rings = new int[]{-1184275, -13421773, -13402155, -2080962, -877234};
+                for (int rr = 0; rr < 5; ++rr) K18.a(g, tcx, tcy, r - (float)rr * (r / 6.0f), rings[rr]);
+                K18.a(g, tcx, tcy, 2.0f, -16777216);
+                K18.a(g, x + 6, Math.round(cy), Math.round(tcx - 6.0f - (float)(x + 6)), 1, C[0]);
+                K18.a(g, tcx - 2.0f, tcy, 2.0f, C[0]);
                 break;
             }
-            case 3: { // Horse Race: lanes + finish line
-                for (int i = 0; i < 4; ++i) {
-                    float ly = (float)(y + 8) + (float)(i * (h - 22)) / 4.0f;
-                    K18.a(g, x + 6, Math.round(ly), w - 12, 5, 2, -15986400);
-                    K18.a(g, (float)(x + 10) + (float)(i * 7), ly + 2.5f, 3.0f, C[i]);
-                }
-                K18.a(g, x + w - 10, y + 6, 2, h - 12, 1, -1);
+            case 6: { // Red Light: a signal light, players advancing to a finish
+                K18.a(g, x + w - 6, y + 6, 2, h - 12, 0x55FFFFFF);
+                K18.a(g, x + 9.0f, y + 9.0f, 3.5f, -13381526);
+                for (int i = 0; i < 4; ++i) K18.a(g, (float)(x + 12) + (float)(i * (w - 26)) / 4.0f, (float)(y + 14 + i * 7), 3.5f, C[i]);
                 break;
             }
-            case 4: { // Drag Strip: two lanes + cars
-                for (int i = 0; i < 2; ++i) {
-                    int lx = Math.round((float)(x + 12) + (float)(i * (w - 36)));
-                    K18.a(g, lx, y + 4, 14, h - 10, 3, -15986400);
-                    K18.a(g, lx + 2, Math.round((float)(y + 8) + (float)(i * 12)), 10, 14, 2, C[i * 3]);
+            case 7: { // Island: a shrinking green island in water, players ringed
+                float r = (float)Math.min(w, h) / 2.6f;
+                K18.a(g, cx, cy, r + 2.0f, -9680086);
+                K18.a(g, cx, cy, r, -12605340);
+                for (int i = 0; i < 5; ++i) {
+                    double a = (double)i / 5.0 * 6.283;
+                    K18.a(g, cx + (float)Math.cos(a) * r * 0.5f, cy + (float)Math.sin(a) * r * 0.5f, 3.0f, C[i]);
                 }
-                for (int d = 0; d < 3; ++d) K18.a(g, Math.round(cx - 1.0f), Math.round((float)(y + 6) + (float)(d * (h - 12)) / 3.0f), 2, 4, 1, 0x66FFFFFF);
-                break;
-            }
-            case 5: { // Ice Boat: water band + boats
-                K18.a(g, x + 2, Math.round(cy - 7.0f), w - 4, 16, 3, -12806401);
-                for (int i = 0; i < 3; ++i) {
-                    float bx = (float)(x + 14) + (float)(i * (w - 26)) / 3.0f;
-                    K18.a(g, Math.round(bx), Math.round(cy - 3.0f), 9, 6, 2, C[i + 1]);
-                }
-                break;
-            }
-            case 9: { // Pinata: body + tassels
-                float r = (float)Math.min(w, h) / 3.2f;
-                K18.a(g, cx, cy, r, C[5]);
-                K18.a(g, cx, cy, r - 3.0f, C[0]);
-                K18.a(g, Math.round(cx), Math.round(cy - r - 4.0f), 2, 6, 1, -1);
-                for (int i = 0; i < 4; ++i) K18.a(g, cx + (float)(i - 2) * 5.0f + 2.0f, cy + r + 2.0f, 2.0f, C[i]);
                 break;
             }
             default: {

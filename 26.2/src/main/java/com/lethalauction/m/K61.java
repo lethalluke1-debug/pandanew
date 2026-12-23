@@ -264,7 +264,7 @@ implements HudElement {
         List<K55.C106> entries = K55.b();
         int n = entries.size();
         K18.a(g, 0, 0, 182, 208, 14, -435548650, 0x30FFFFFF);
-        game = K55.e() || K55.i() ? K55.a() : (K9.ax == 10 ? -1 : K9.ax);
+        game = K55.e() || K55.i() ? K55.a() : (K9.ax == 8 ? -1 : K9.ax);
         if (n < 2) {
             K61.a(g, game);
             K61.b(g, n);
@@ -273,9 +273,7 @@ implements HudElement {
             K61.d(g);
             return;
         }
-        if (game == 0) {
-            K61.a(g, entries, n);
-        } else if (game == -1) {
+        if (game == -1) {
             K61.c(g);
         } else {
             K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), 6, 6, 170, 170);
@@ -334,8 +332,6 @@ implements HudElement {
     private static void a(GuiGraphicsExtractor g, int game) {
         if (game == -1) {
             K61.c(g);
-        } else if (game == 0) {
-            K61.a(g, n, n.size());
         } else {
             K56.a(g, game, n, n.size(), -1, 0.0f, false, 6, 6, 170, 170);
         }

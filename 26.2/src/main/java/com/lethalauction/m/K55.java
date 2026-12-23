@@ -36,9 +36,9 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Wheel", "Plinko", "Lottery", "Horse Race", "Drag Strip", "Ice Boat", "Sumo", "Slot", "Claw", "Pinata", "Random"};
-    private static final long[] r = new long[]{5500L, 3600L, 4600L, 6000L, 4600L, 5000L, 5400L, 4600L, 4600L, 3600L};
-    public static final int[] o = new int[]{0, 1, 6, 7};
+    public static final String[] n = new String[]{"Paper Planes", "Last Stand", "Dodgeball", "King of Hill", "Snowball", "Archery", "Red Light", "Island", "Random"};
+    private static final long[] r = new long[]{5200L, 5600L, 5000L, 5200L, 5000L, 5200L, 6000L, 5600L};
+    public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
     private static final List<C106> t = new ArrayList<C106>();
@@ -167,18 +167,9 @@ public final class K55 {
         }
         u = false;
         int type = K9.ax;
-        // Honor the picked game directly (type 0-9); 10 = Random -> any game 0-9.
-        s = type == 10 ? (int)(Math.random() * 10.0) : K55.b(type);
+        // Honor the picked game directly (type 0-7); 8 = Random -> any game 0-7.
+        s = type == 8 ? (int)(Math.random() * 8.0) : K55.b(type);
         B = w = (int)(Math.random() * (double)n);
-        if (s == 0) {
-            double seg = Math.PI * 2 / (double)n;
-            double center = (double)w * seg + seg / 2.0;
-            double base = -1.5707963267948966 - center;
-            int turns = 4 + (int)(Math.random() * 3.0);
-            y = K55.g();
-            for (z = base - Math.PI * 2 * (double)turns; z > y; z -= Math.PI * 2) {
-            }
-        }
         x = r[K55.b(s)] + (long)(Math.random() * 500.0);
         K55.w = System.currentTimeMillis();
         v = true;
