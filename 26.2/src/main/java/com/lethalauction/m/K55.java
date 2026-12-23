@@ -195,23 +195,7 @@ public final class K55 {
             K55.p();
         }
         if (v) {
-            float p = K55.r();
-            float ease = 1.0f - (float)Math.pow(1.0f - p, 3.0);
-            int ratchet = (int)(ease * 34.0f);
-            if (ratchet != I) {
-                I = ratchet;
-                if (s != 1) {
-                    K55.u();
-                }
-            }
-            if (s == 1) {
-                // Archery: play the arrow sound once per volley (lines up with the on-screen launch).
-                int vol = (int)(System.currentTimeMillis() / 850L);
-                if (vol != V) {
-                    V = vol;
-                    K55.shoot();
-                }
-            }
+            // Games removed for now: no per-tick game sounds, just resolve the winner when time's up.
             if (System.currentTimeMillis() >= w + x) {
                 v = false;
                 A = z;
@@ -261,13 +245,8 @@ public final class K55 {
             return;
         }
         try {
-            if (s == 1) {
-                // Archery: the winning arrow thuds into the bullseye
-                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.ARROW_HIT_PLAYER, (float)1.0f, (float)1.0f));
-            } else {
-                // Red Light: a clean win chime
-                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.1f, (float)0.8f));
-            }
+            // Clean winner chime
+            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.1f, (float)0.8f));
         }
         catch (Exception exception) {
             // empty catch block

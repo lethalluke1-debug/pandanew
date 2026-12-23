@@ -131,11 +131,8 @@ implements HudElement {
         int goldHi = 0xFFFFD98A;
         // light dim so the world still shows through (see-through)
         K18.a(g, 0, 0, W, H, 0x3C000000);
-        String gname = game >= 0 && game < K55.n.length ? K55.n[game] : "Giveaway";
         // top-left banner
         K18.a(g, "GIVEAWAY", 12.0f, 14.0f, 12.0f, acc, K18.MC);
-        float gw = K18.a("GIVEAWAY  ", 12.0f, K18.MC);
-        K18.a(g, gname, 12.0f + gw, 14.0f, 12.0f, -1, K18.MC);
         // top-right HUD: prize (+ item icon) and number of players
         String pz = K9.bh == null ? "" : K9.bh.trim();
         String pit = K9.bi == null ? "" : K9.bi.trim();
@@ -165,31 +162,28 @@ implements HudElement {
                 K18.b(g, "wins " + prize, (float)W / 2.0f, cy + 92.0f, 16.0f, gold, K18.MC);
             }
         } else {
-            // Phase 1: a full-screen announcement plays first, then fades out and the game fades in.
+            // No games for now: a short announcement, then a "picking a winner" name shuffle.
             float prog = K55.r();
-            float titleA = 1.0f - K61.clamp01((prog - 0.14f) / 0.12f);   // full until 14%, gone by 26%
-            float gameA = K61.clamp01((prog - 0.20f) / 0.14f);           // appears at 20%, full by 34%
-            if (gameA > 0.01f && n >= 2) {
-                int bw = Math.min(W - 60, 920);
-                int bh = Math.min(H - 150, 470);
-                int bx = (W - bw) / 2;
-                int by = Math.round((float)H * 0.15f);
-                float prevG = K18.h;
-                K18.h = prevG * gameA;
-                K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
-                K18.h = prevG;
-            }
-            if (titleA > 0.01f) {
-                String title = gname.toUpperCase(java.util.Locale.ROOT);
-                float ty = (float)H * 0.42f;
-                float pop = K61.clamp01(prog / 0.10f);   // quick scale-in on first appearance
-                float sz = 30.0f + 16.0f * K61.clamp01(pop);
+            float cy = (float)H * 0.40f;
+            float introA = 1.0f - K61.clamp01((prog - 0.32f) / 0.12f);   // intro fades out by ~44%
+            float pickA = K61.clamp01((prog - 0.30f) / 0.10f);           // shuffle appears from ~30%
+            if (introA > 0.01f) {
+                float pop = K61.clamp01(prog / 0.10f);
+                float sz = 34.0f + 14.0f * pop;
                 float prevA = K18.h;
-                K18.h = prevA * titleA;
-                K18.b(g, "THE GAME IS", (float)W / 2.0f, ty - 46.0f, 15.0f, 0xFFEFF3F8, K18.MC);
-                K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, sz, 0xCC000000, K18.MC);
-                K18.b(g, title, (float)W / 2.0f, ty, sz, goldHi, K18.MC);
-                K18.b(g, n + " players entered", (float)W / 2.0f, ty + 40.0f, 16.0f, acc, K18.MC);
+                K18.h = prevA * introA;
+                K18.b(g, "GIVEAWAY", (float)W / 2.0f + 3.0f, cy + 3.0f, sz, 0xCC000000, K18.MC);
+                K18.b(g, "GIVEAWAY", (float)W / 2.0f, cy, sz, goldHi, K18.MC);
+                K18.b(g, n + " players entered", (float)W / 2.0f, cy + 40.0f, 16.0f, acc, K18.MC);
+                K18.h = prevA;
+            }
+            if (pickA > 0.01f && n > 0) {
+                float prevA = K18.h;
+                K18.h = prevA * pickA;
+                K18.b(g, "PICKING A WINNER", (float)W / 2.0f, cy - 34.0f, 16.0f, acc, K18.MC);
+                String shown = entries.get((int)(System.currentTimeMillis() / 70L % (long)n)).a;
+                K18.b(g, shown, (float)W / 2.0f + 2.0f, cy + 14.0f, 30.0f, 0xCC000000, K18.MC);
+                K18.b(g, shown, (float)W / 2.0f, cy + 12.0f, 30.0f, -1, K18.MC);
                 K18.h = prevA;
             }
         }
@@ -379,7 +373,7 @@ implements HudElement {
         List<K55.C106> entries = K55.b();
         int n = entries.size();
         K18.a(g, 0, 0, 182, 208, 14, -435548650, 0x30FFFFFF);
-        game = K55.e() || K55.i() ? K55.a() : (K9.ax == 8 ? -1 : K9.ax);
+        game = -1;   // games removed for now: HUD shows the neutral picker, not a mini-game
         if (n < 2) {
             K61.a(g, game);
             K61.b(g, n);
