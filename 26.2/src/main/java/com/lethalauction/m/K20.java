@@ -1032,12 +1032,14 @@ extends Screen {
             K18.a(g, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
             infoX = px + 60;
         }
-        K18.a(g, fs.name, (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
+        float fNameW = (float)(px + pw - 14 - infoX);
+        K18.a(g, lsFit(lsClean(fs.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.c);
         int fpl = yt ? 0xFFFF3B30 : 0xFF9146FF;
         K18.b(g, K22.a(yt ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
-        int fView = fs.viewers;
-        String fline = fLive ? fView + " watching" + (fs.title.isEmpty() ? "" : "  ·  " + fs.title) : (fs.title.isEmpty() ? "Offline" : fs.title);
-        K18.a(g, fline, (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+        String fttl = lsClean(fs.title);
+        String fline = fLive ? fs.viewers + " watching" + (fttl.isEmpty() ? "" : "  -  " + fttl) : (fttl.isEmpty() ? "Offline" : fttl);
+        fline = lsFit(fline, (float)(px + pw - 14 - (infoX + 16)), 10.5f, K18.c);
+        K18.a(g, fline, (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.c);
 
         // ---- WATCH LIVE button ----
         final K76.Stream fsb = fs;
@@ -1069,8 +1071,10 @@ extends Screen {
                 K18.a(g, (float)(avx + 12), (float)(avy + 12), 12.0f, 0x22FFFFFF);
                 K18.b(g, s.name.isEmpty() ? "?" : s.name.substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
             }
-            K18.a(g, s.name, (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
-            K18.a(g, s.live ? (s.title.isEmpty() ? "live" : s.title) : "offline", (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
+            float rowTxtW = (float)(lwid - 40 - 58);
+            K18.a(g, lsFit(lsClean(s.name), rowTxtW, 12.0f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
+            String rttl = s.live ? (lsClean(s.title).isEmpty() ? "live" : lsClean(s.title)) : "offline";
+            K18.a(g, lsFit(rttl, rowTxtW, 8.5f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.c);
             if (s.live) {
                 String vs = Integer.toString(s.viewers);
                 float vx = (float)(lx + lwid) + ox - 9.0f;
@@ -1093,11 +1097,28 @@ extends Screen {
         return t + 450;
     }
 
-    // mock viewer count with a quick live-feeling jitter (real counts come straight from the worker)
-    private int lsJitter(int baseV, int seed, long now) {
-        int wig = (int)Math.round(Math.sin((double)now / 400.0 + (double)seed * 1.7) * 2.0)
-                + (int)Math.round(Math.sin((double)now / 150.0 + (double)seed) * 1.0);
-        return Math.max(0, baseV + wig);
+    // strip characters the client font can't render (emoji, non-Latin) so titles never show tofu squares
+    private static String lsClean(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); ++i) {
+            char c = s.charAt(i);
+            if (c >= 0x20 && c <= 0x7E) b.append(c);
+        }
+        return b.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    // trim text with an ellipsis so it never overflows its column
+    private static String lsFit(String s, float maxW, float size, net.minecraft.resources.Identifier font) {
+        if (s == null || s.isEmpty()) return "";
+        if (K18.a(s, size, font) <= maxW) return s;
+        float dw = K18.a("...", size, font);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); ++i) {
+            if (K18.a(b.toString() + s.charAt(i), size, font) + dw > maxW) break;
+            b.append(s.charAt(i));
+        }
+        return b.toString().trim() + "...";
     }
 
     private void lsFrame(GuiGraphicsExtractor g, int x, int y, int w, int h, int frame, float alpha, long now) {

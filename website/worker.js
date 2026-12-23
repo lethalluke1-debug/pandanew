@@ -502,7 +502,12 @@ async function admin(action, request, env) {
   // ---- streaming: manage which Creators show up on the client's Live Streams tab ----
   if (action === "stream-list") {
     const creators = await getCreators(env);
-    const cache = await env.LICENSES.get("streams:cache", "json").catch(() => null);
+    // Admin is low-traffic, so refresh synchronously when the cache is missing/stale — otherwise the
+    // panel can show "offline" for a creator who is actually live (the client poll hasn't rebuilt it yet).
+    let cache = await env.LICENSES.get("streams:cache", "json").catch(() => null);
+    if (!cache || Date.now() - (cache.updated || 0) >= STREAMS_TTL_MS) {
+      cache = await streamsRefresh(env).catch(() => cache);
+    }
     const live = {};
     if (cache && Array.isArray(cache.streams)) for (const s of cache.streams) live[(s.platform + ":" + s.handle).toLowerCase()] = s;
     return json({
@@ -934,7 +939,8 @@ async function youtubeCheck(env, handle) {
   const chData = await chRes.json().catch(() => ({}));
   const ch = (chData.items || [])[0];
   if (!ch) return { live: false };
-  const avatar = ch.snippet && ch.snippet.thumbnails && ch.snippet.thumbnails.default ? ch.snippet.thumbnails.default.url : "";
+  const th = (ch.snippet && ch.snippet.thumbnails) || {};
+  const avatar = ((th.medium || th.high || th.default) || {}).url || "";
   const channelId = ch.id;
   const sRes = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=" + encodeURIComponent(channelId) + "&eventType=live&type=video&maxResults=1&key=" + key);
   const sData = await sRes.json().catch(() => ({}));
