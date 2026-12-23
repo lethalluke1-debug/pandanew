@@ -821,7 +821,7 @@ function setSetting(env, name, value) {
 // crowd of players never hits the platform APIs directly.
 
 const STREAMS_TTL_MS = 60000;       // how long a cached poll is served before a refresh is kicked off
-const STREAMS_YT_TTL_MS = 180000;   // YouTube is polled less often (its API quota is the tight one)
+const STREAMS_YT_TTL_MS = 300000;   // YouTube is polled every ~5 min (its API quota is the tight one)
 
 async function getCreators(env) {
   const { results } = await env.DB.prepare("SELECT value FROM settings WHERE name = 'stream_creators'").all();
