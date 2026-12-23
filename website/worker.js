@@ -892,23 +892,23 @@ async function streamsRefresh(env) {
     for (const c of twitch) out.push({ name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
   }
 
-  // ---- YouTube: per channel, cached longer (quota) ----
-  for (const c of youtube) {
+  // ---- YouTube: per channel, scraped from the /live page (0 API quota) so it scales to many channels.
+  //      Checked in parallel, each result cached ~5 min. The API key (if set) is only used, cheaply and
+  //      rarely, to fetch the channel's avatar + id (cached ~2 days), so quota is no longer the limit. ----
+  await Promise.all(youtube.map(async (c) => {
     let entry = { name: c.name || c.handle, platform: "youtube", handle: c.handle, url: "https://www.youtube.com/@" + c.handle + "/live", live: false, viewers: 0, title: "", thumb: "", avatar: "" };
-    if (env.YT_API_KEY) {
-      try {
-        const cached = await env.LICENSES.get("streams:yt:" + c.handle.toLowerCase(), "json").catch(() => null);
-        if (cached && Date.now() - (cached.at || 0) < STREAMS_YT_TTL_MS) {
-          entry = { ...entry, ...cached.e };
-        } else {
-          const y = await youtubeCheck(env, c.handle);
-          entry = { ...entry, ...y };
-          await env.LICENSES.put("streams:yt:" + c.handle.toLowerCase(), JSON.stringify({ at: Date.now(), e: y })).catch(() => {});
-        }
-      } catch (e) { /* leave offline */ }
-    }
+    try {
+      const cached = await env.LICENSES.get("streams:yt:" + c.handle.toLowerCase(), "json").catch(() => null);
+      if (cached && Date.now() - (cached.at || 0) < STREAMS_YT_TTL_MS) {
+        entry = { ...entry, ...cached.e };
+      } else {
+        const y = await youtubeCheck(env, c.handle);
+        entry = { ...entry, ...y };
+        await env.LICENSES.put("streams:yt:" + c.handle.toLowerCase(), JSON.stringify({ at: Date.now(), e: y }), { expirationTtl: 1800 }).catch(() => {});
+      }
+    } catch (e) { /* leave offline */ }
     out.push(entry);
-  }
+  }));
 
   out.sort((a, b) => (b.live - a.live) || (b.viewers - a.viewers));
   const payload = { updated: Date.now(), streams: out };
@@ -931,32 +931,76 @@ async function twitchToken(env) {
   return d.access_token;
 }
 
-// YouTube live check for one @handle: resolve channel (avatar) + find a live broadcast + its viewer count.
-async function youtubeCheck(env, handle) {
-  const key = env.YT_API_KEY;
+// Channel id + avatar for a @handle. Costs 1 API unit (if a key is set), cached ~2 days since it
+// basically never changes. Without a key, we still work — just no avatar (client shows a Steve head).
+async function youtubeMeta(env, handle) {
   const h = handle.replace(/^@/, "");
-  const chRes = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&forHandle=" + encodeURIComponent(h) + "&key=" + key);
-  const chData = await chRes.json().catch(() => ({}));
-  const ch = (chData.items || [])[0];
-  if (!ch) return { live: false };
-  const th = (ch.snippet && ch.snippet.thumbnails) || {};
-  const avatar = ((th.medium || th.high || th.default) || {}).url || "";
-  const channelId = ch.id;
-  const sRes = await fetch("https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=" + encodeURIComponent(channelId) + "&eventType=live&type=video&maxResults=1&key=" + key);
-  const sData = await sRes.json().catch(() => ({}));
-  const item = (sData.items || [])[0];
-  if (!item) return { live: false, avatar };
-  const videoId = item.id && item.id.videoId;
-  const title = item.snippet ? item.snippet.title : "";
-  const thumb = item.snippet && item.snippet.thumbnails && (item.snippet.thumbnails.high || item.snippet.thumbnails.medium || item.snippet.thumbnails.default);
-  let viewers = 0;
-  if (videoId) {
-    const vRes = await fetch("https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=" + encodeURIComponent(videoId) + "&key=" + key);
-    const vData = await vRes.json().catch(() => ({}));
-    const v = (vData.items || [])[0];
-    if (v && v.liveStreamingDetails && v.liveStreamingDetails.concurrentViewers) viewers = parseInt(v.liveStreamingDetails.concurrentViewers) || 0;
+  const cached = await env.LICENSES.get("streams:ytmeta:" + h.toLowerCase(), "json").catch(() => null);
+  if (cached && Date.now() - (cached.at || 0) < 172800000) return cached.m;
+  let m = { channelId: "", avatar: "" };
+  if (env.YT_API_KEY) {
+    try {
+      const r = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&forHandle=" + encodeURIComponent(h) + "&key=" + env.YT_API_KEY);
+      const d = await r.json().catch(() => ({}));
+      const ch = (d.items || [])[0];
+      if (ch) {
+        const th = (ch.snippet && ch.snippet.thumbnails) || {};
+        m = { channelId: ch.id || "", avatar: ((th.medium || th.high || th.default) || {}).url || "" };
+      }
+    } catch (e) { /* fall through */ }
   }
-  return { live: true, viewers, title, thumb: thumb ? thumb.url : "", avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : "https://www.youtube.com/@" + h + "/live" };
+  await env.LICENSES.put("streams:ytmeta:" + h.toLowerCase(), JSON.stringify({ at: Date.now(), m }), { expirationTtl: 172800 }).catch(() => {});
+  return m;
+}
+
+// Pull a `var NAME = {...};` (or "NAME":{...}) blob out of an HTML page and JSON.parse it, balancing braces.
+function extractJson(html, name) {
+  let i = html.indexOf(name + " = ");
+  if (i >= 0) i = html.indexOf("{", i);
+  else { i = html.indexOf('"' + name + '":'); if (i >= 0) i = html.indexOf("{", i); }
+  if (i < 0) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let j = i; j < html.length; j++) {
+    const ch = html[j];
+    if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; }
+    else if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}") { if (--depth === 0) { try { return JSON.parse(html.slice(i, j + 1)); } catch (e) { return null; } } }
+  }
+  return null;
+}
+
+// YouTube live check by scraping the channel's /live page — 0 API quota, so it scales to many channels.
+async function youtubeCheck(env, handle) {
+  const h = handle.replace(/^@/, "");
+  const meta = await youtubeMeta(env, handle);
+  const liveUrl = meta.channelId
+    ? "https://www.youtube.com/channel/" + meta.channelId + "/live"
+    : "https://www.youtube.com/@" + encodeURIComponent(h) + "/live";
+  let html = "";
+  try {
+    const res = await fetch(liveUrl + "?hl=en", {
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "accept-language": "en-US,en;q=0.9",
+        "cookie": "CONSENT=YES+1; SOCS=CAI",
+      },
+    });
+    html = await res.text();
+  } catch (e) { return { live: false, avatar: meta.avatar }; }
+
+  const pr = extractJson(html, "ytInitialPlayerResponse");
+  const vd = (pr && pr.videoDetails) || null;
+  const status = (pr && pr.playabilityStatus && pr.playabilityStatus.status) || "";
+  const isLive = !!(vd && vd.isLive) && status === "OK";
+  if (!isLive) return { live: false, avatar: meta.avatar };
+  const videoId = vd.videoId || "";
+  const title = vd.title || "";
+  let viewers = 0;
+  const mWatch = html.match(/"viewCount":\{"runs":\[\{"text":"([\d,]+)"/) || html.match(/([\d,]+) watching now/);
+  if (mWatch) viewers = parseInt(mWatch[1].replace(/,/g, "")) || 0;
+  const thumb = videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg" : "";
+  return { live: true, viewers, title, thumb, avatar: meta.avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : liveUrl };
 }
 
 // ---------- players and capes ----------

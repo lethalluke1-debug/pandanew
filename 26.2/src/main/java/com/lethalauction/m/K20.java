@@ -998,7 +998,7 @@ extends Screen {
         K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
         K75.Avatar thumb = fs.thumb.isEmpty() ? null : K75.getRect(fs.thumb);
         if (thumb != null) {
-            K18.a(g, px, py, pw, ph, thumb.w, thumb.h, -1);
+            K18.a(g, thumb.id, px, py, pw, ph, thumb.w, thumb.h, -1);
         } else {
             if (now - this.lsPreviewAt > 4000L) {
                 this.lsPrevFrame = this.lsCurFrame;
@@ -1029,7 +1029,7 @@ extends Screen {
         int infoX = px + 18;
         K75.Avatar fp = K75.get(fs.avatar.isEmpty() ? STEVE_PFP : fs.avatar);
         if (fp != null) {
-            K18.a(g, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
+            K18.a(g, fp.id, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
             infoX = px + 60;
         }
         float fNameW = (float)(px + pw - 14 - infoX);
