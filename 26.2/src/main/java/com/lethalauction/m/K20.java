@@ -988,7 +988,7 @@ extends Screen {
 
         // ---- data source: live from the worker ----
         K76.ensureFresh();
-        java.util.List<K76.Stream> base = K76.streams();
+        java.util.List<K76.Stream> base = K76.streamsLive();
 
         // ---- header ----
         K18.b(g, K22.a(61929), 258.0f, (float)(t + 84), 19.0f, acc, K22.a);

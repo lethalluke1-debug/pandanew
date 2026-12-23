@@ -53,6 +53,27 @@ public final class K76 {
         return STREAMS;
     }
 
+    // Like streams(), but YouTube entries are corrected by a client-side live check
+    // (K80), which runs on the player's own PC where YouTube answers normally. This
+    // fixes creators the worker wrongly reports offline. Non-blocking: reads K80's
+    // cache and schedules refreshes. Call this from the Live Streams tab each frame.
+    public static List<Stream> streamsLive() {
+        List<Stream> src = STREAMS;
+        ArrayList<Stream> out = new ArrayList<Stream>(src.size());
+        for (Stream s : src) {
+            if (s.platform != 1 || s.handle == null || s.handle.isEmpty()) { out.add(s); continue; }
+            K80.Result r = K80.get(s.handle);
+            if (r == null) { out.add(s); continue; } // not checked yet: keep worker's value
+            boolean live = r.live;
+            String url = live && !r.videoId.isEmpty() ? "https://www.youtube.com/watch?v=" + r.videoId : s.url;
+            String title = live && !r.title.isEmpty() ? r.title : s.title;
+            String thumb = live && !r.thumb.isEmpty() ? r.thumb : (live ? s.thumb : "");
+            int viewers = live ? (r.viewers > 0 ? r.viewers : s.viewers) : 0;
+            out.add(new Stream(s.uuid, s.name, s.handle, url, title, thumb, s.avatar, 1, live, viewers));
+        }
+        return out;
+    }
+
     public static long updatedAt() {
         return updated;
     }
