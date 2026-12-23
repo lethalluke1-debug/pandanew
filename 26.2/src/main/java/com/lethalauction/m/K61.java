@@ -131,90 +131,116 @@ implements HudElement {
         p.popMatrix();
     }
 
-    // Image-27 style giveaway lobby shown while entries are open: GIVEAWAY header + live
-    // viewer counts, timer, !join prompt, prize, progress bar, entrant list w/ platform
-    // dots, and join toasts. When the timer ends / START is pressed, b() falls through to
-    // the chosen game's spin.
+    // Minecraft player head for an entrant name (async-loaded, cached). Null for names that
+    // can't be a Minecraft IGN, so the caller falls back to a platform-coloured dot.
+    private static K75.Avatar head(String name) {
+        if (name == null) return null;
+        String n = name.replaceAll("[^A-Za-z0-9_]", "");
+        if (n.length() < 3 || n.length() > 16) return null;
+        return K75.getRect("https://mc-heads.net/avatar/" + n + "/16.png");
+    }
+
+    private static int platColor(String p) {
+        return "youtube".equals(p) ? 0xFFFF3B30 : ("twitch".equals(p) ? 0xFF9146FF : 0xFFFFAA00);
+    }
+
+    // Image-27 style giveaway lobby shown while entries are open: GIVEAWAY header (lowered
+    // below the pink accent) + live viewer counts, timer, !join prompt, prize, progress bar,
+    // entrant list w/ player heads + centred names, and animated join toasts. When the timer
+    // ends / START is pressed, b() falls through to the chosen game's spin.
     private static void lobby(GuiGraphicsExtractor g) {
         java.util.List<K55.C106> entries = K55.b();
         int n = entries.size();
         int W = 182;
-        int rowH = 12;
-        int maxRows = 7;
+        int rowH = 14;
+        int maxRows = 6;
         int shown = Math.min(n, maxRows);
-        int listTop = 94;
+        int listTop = 98;
         int listH = Math.max(rowH, shown * rowH);
         int H = listTop + listH + 8;
         K18.a(g, 0, 0, W, H, 12, -435548650, 0x30FFFFFF);
-        K18.a(g, 6, 0, W - 12, 3, 2, 0xFFE24AA0);
-        // header
-        K18.b(g, K22.a(61929), 13.0f, 13.0f, 11.0f, -1, K22.a);
-        K18.a(g, "GIVEAWAY", 22.0f, 8.0f, 11.0f, -1, K18.c);
-        // live viewer counts (right side)
+        // pink top accent
+        K18.a(g, 6, 0, W - 12, 4, 2, 0xFFE24AA0);
+        // header, lowered so it sits below the pink bar (not overlapped)
+        K18.b(g, K22.a(61929), 14.0f, 20.0f, 11.0f, -1, K22.a);
+        K18.a(g, "GIVEAWAY", 23.0f, 15.0f, 11.0f, -1, K18.c);
+        // live viewer counts (right side of the header row)
         float vx = (float)(W - 8);
         int ytv = K77.youtubeViewers();
         int twv = K77.twitchViewers();
         if (ytv >= 0) {
             String s = Integer.toString(ytv);
-            K18.c(g, s, vx, 8.0f, 9.0f, -1, K18.c);
+            K18.c(g, s, vx, 15.0f, 9.0f, -1, K18.c);
             vx -= K18.a(s, 9.0f, K18.c) + 4.0f;
-            K18.b(g, K22.a(60560), vx, 12.5f, 9.0f, 0xFFFF3B30, K22.a);
+            K18.b(g, K22.a(60560), vx, 19.5f, 9.0f, 0xFFFF3B30, K22.a);
             vx -= 14.0f;
         }
         if (twv >= 0) {
             String s = Integer.toString(twv);
-            K18.c(g, s, vx, 8.0f, 9.0f, -1, K18.c);
+            K18.c(g, s, vx, 15.0f, 9.0f, -1, K18.c);
             vx -= K18.a(s, 9.0f, K18.c) + 4.0f;
-            K18.b(g, K22.a(60677), vx, 12.5f, 9.0f, 0xFF9146FF, K22.a);
+            K18.b(g, K22.a(60677), vx, 19.5f, 9.0f, 0xFF9146FF, K22.a);
         }
         // timer + type-in-chat prompt
         int secs = K55.n();
-        if (secs >= 0) {
-            String tm = secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60;
-            K18.a(g, tm, 8.0f, 26.0f, 16.0f, -1, K18.c);
-        } else {
-            K18.a(g, Integer.toString(n), 8.0f, 26.0f, 16.0f, -1, K18.c);
-        }
-        K18.a(g, "Type in chat:", 70.0f, 27.0f, 8.0f, 0xFFB9B9C3, K18.a);
-        K18.a(g, "!join <username>", 70.0f, 38.0f, 9.5f, 0xFF7FD4FF, K18.c);
-        // prize
+        String tm = secs >= 0 ? secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60 : Integer.toString(n);
+        K18.a(g, tm, 8.0f, 33.0f, 16.0f, -1, K18.c);
+        K18.a(g, "Type in chat:", 70.0f, 34.0f, 8.0f, 0xFFB9B9C3, K18.a);
+        K18.a(g, "!join <username>", 70.0f, 45.0f, 9.5f, 0xFF7FD4FF, K18.c);
+        // prize, centred (label + value as one centred unit)
         String prize = K9.bh == null ? "" : K9.bh.trim();
         if (!prize.isEmpty()) {
-            K18.a(g, "Prize:", 8.0f, 56.0f, 9.0f, 0xFFFFC24A, K18.c);
-            float px = 8.0f + K18.a("Prize: ", 9.0f, K18.c);
-            K18.a(g, K61.b(prize, (float)(W - 8) - px), px, 56.0f, 9.0f, -1, K18.c);
+            String pv = K61.b(prize, 118.0f);
+            float lw = K18.a("Prize: ", 9.0f, K18.c);
+            float pw = K18.a(pv, 9.0f, K18.c);
+            float sx = ((float)W - (lw + pw)) / 2.0f;
+            K18.a(g, "Prize:", sx, 64.0f, 9.0f, 0xFFFFC24A, K18.c);
+            K18.a(g, pv, sx + lw, 64.0f, 9.0f, -1, K18.c);
         }
-        // progress bar (timer)
+        // progress bar (how much of the entry timer is left)
         float frac = secs >= 0 && K9.av > 0 ? Math.max(0.0f, Math.min(1.0f, (float)K55.o() / (float)((long)K9.av * 1000L))) : 0.0f;
-        K18.a(g, 8, 72, W - 16, 6, 3, 0x40FFFFFF);
+        K18.a(g, 10, 82, W - 20, 6, 3, 0x40FFFFFF);
         if (frac > 0.0f) {
-            K18.a(g, 8, 72, Math.max(2, (int)((float)(W - 16) * frac)), 6, 3, 0xFFE24AA0);
+            K18.a(g, 10, 82, Math.max(2, (int)((float)(W - 20) * frac)), 6, 3, 0xFFE24AA0);
         }
-        // entrant list (most recent first)
+        // entrant list (most recent first): player head + centred name + age
         for (int i = 0; i < shown; ++i) {
             K55.C106 e = entries.get(n - 1 - i);
             int ry = listTop + i * rowH;
-            int col = "youtube".equals(e.b) ? 0xFFFF3B30 : ("twitch".equals(e.b) ? 0xFF9146FF : 0xFFFFAA00);
-            K18.a(g, 8, ry + 1, 6, 6, 1, col);
-            K18.a(g, K61.b(e.a, 116.0f), 20.0f, (float)ry, 9.0f, -1, K18.c);
+            int col = K61.platColor(e.b);
+            K75.Avatar hd = K61.head(e.a);
+            if (hd != null) {
+                K18.a(g, hd.id, 8, ry, 11, 11, hd.w, hd.h);
+                K18.a(g, 6, ry + 9, 4, 4, 1, col);
+            } else {
+                K18.a(g, 9, ry + 2, 7, 7, 2, col);
+            }
+            K18.b(g, K61.b(e.a, 108.0f), (float)W / 2.0f + 6.0f, (float)ry + 2.0f, 9.0f, -1, K18.c);
             long age = System.currentTimeMillis() - e.c;
-            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry, 7.5f, 0xFF8A8F98, K18.a);
+            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 7.5f, 0xFF8A8F98, K18.a);
         }
         if (n > shown) {
             K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.a);
         } else if (n == 0) {
-            K18.b(g, "Waiting for !join\u2026", (float)W / 2.0f, (float)listTop + 2.0f, 8.5f, 0xFF8A8F98, K18.a);
+            K18.b(g, "Waiting for !join\u2026", (float)W / 2.0f, (float)listTop + 3.0f, 8.5f, 0xFF8A8F98, K18.a);
         }
-        // join toasts stacked below the panel
+        // join toasts below the panel: slide in from the right + fade out, text fit to box
         int shownToasts = 0;
         for (int i = n - 1; i >= 0 && shownToasts < 3; --i) {
             K55.C106 e = entries.get(i);
-            if (System.currentTimeMillis() - e.c > 2600L) continue;
-            int col = "youtube".equals(e.b) ? 0xFFFF3B30 : ("twitch".equals(e.b) ? 0xFF9146FF : 0xFFFFAA00);
-            int ty = H + 4 + shownToasts * 15;
-            K18.a(g, 0, ty, W, 13, 4, -14935012, col);
-            K18.a(g, 6, ty + 4, 5, 5, 1, col);
-            K18.a(g, "+ " + K61.b(e.a, 118.0f) + " joined!", 15.0f, (float)(ty + 2), 8.0f, -1, K18.c);
+            long age = System.currentTimeMillis() - e.c;
+            if (age > 2800L) continue;
+            float in = age < 220L ? (float)age / 220.0f : 1.0f;
+            float fade = age > 2400L ? 1.0f - (float)(age - 2400L) / 400.0f : 1.0f;
+            float a = Math.max(0.0f, Math.min(1.0f, in * fade));
+            int x0 = (int)((1.0f - in) * 34.0f);
+            int col = K61.platColor(e.b);
+            int ty = H + 4 + shownToasts * 16;
+            K18.a(g, x0, ty, W, 14, 4, K18.a(-14935012, 0.92f * a), K18.a(col, a));
+            K75.Avatar hd = K61.head(e.a);
+            if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 2, 10, 10, hd.w, hd.h, K18.a(-1, a));
+            else K18.a(g, x0 + 6, ty + 4, 6, 6, 1, K18.a(col, a));
+            K18.a(g, "+ " + K61.b(e.a, (float)(W - 44)) + " joined!", (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
             ++shownToasts;
         }
     }

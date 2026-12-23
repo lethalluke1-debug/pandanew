@@ -1057,6 +1057,9 @@ extends Screen {
         if (fs.platform == 1 && fLive) { // YouTube live: try the current-frame storyboard tile
             K80.Frame fr = K80.liveFrame(fs.handle);
             if (fr != null) thumb = K75.getLiveCrop(fr.url, fr.cols, fr.rows, fr.tile, 3000L);
+        } else if (fs.platform == 0 && fLive) { // Twitch live: auto-updating preview image
+            String login = fs.handle.toLowerCase().replaceAll("[^a-z0-9_]", "");
+            if (!login.isEmpty()) thumb = K75.getLive("https://static-cdn.jtvnw.net/previews-ttv/live_user_" + login + "-640x360.jpg", 60000L);
         }
         if (thumb == null && !fs.thumb.isEmpty()) thumb = K75.getLive(fs.thumb, 10000L);
         if (thumb != null) {
@@ -2759,19 +2762,8 @@ extends Screen {
         K18.a(g, "Shown on the giveaway overlay.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
         this.a(g, this.prizeField, 560, y + 11, 442, 28, "e.g. ELYTRA, 1B, Nether Star");
         K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
-        K18.a(g, "Center image", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
-        boolean hasImg = K9.aw != null && !K9.aw.isBlank();
-        K18.a(g, hasImg ? "Custom PNG in the middle of the wheel." : "Import a PNG for the middle of the wheel.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
-        this.a(g, 806, y + 13, 110, 24, hasImg ? "Change PNG" : "Choose PNG", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> K61.c());
-        if (hasImg) {
-            this.a(g, 922, y + 13, 80, 24, "Remove", this.a(-15395813), -13356484, -789515, () -> {
-                K9.aw = "";
-                K9.b();
-            });
-        }
-        K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
-        K18.a(g, "Auto-spin timer", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "Spin automatically after a countdown (or leave Off to spin yourself).", 257.0f, (float)(y + 36), 10.0f, -5001030, K18.a);
+        K18.a(g, "Timer", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
+        K18.a(g, "How long entries stay open. When it runs out the game plays (Off = start it yourself).", 257.0f, (float)(y + 36), 10.0f, -5001030, K18.a);
         int[] secs = new int[]{0, 30, 60, 120, 300};
         String[] slab = new String[]{"Off", "30s", "1m", "2m", "5m"};
         for (int i = 0; i < secs.length; ++i) {
@@ -2787,7 +2779,7 @@ extends Screen {
         int count = K55.c();
         K18.a(g, open ? "Collecting entries\u2026" : (spinning ? "Running\u2026" : "Ready"), 257.0f, (float)(y + 24), 12.5f, open ? -10888821 : -789515, K18.c);
         K18.a(g, count + " entered", 257.0f, (float)(y + 42), 10.5f, -5001030, K18.b);
-        this.a(g, 560, y + 18, 120, 26, open ? "Stop entries" : "Open entries", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+        this.a(g, 560, y + 18, 120, 26, open ? "Close entries" : "Open entries", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
             boolean openNow = !K55.d();
             K55.a(openNow);
             if (openNow) { this.d(); K77.connect(); }
