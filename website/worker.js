@@ -3653,6 +3653,8 @@ const STORE_HTML = `<title>Lethal Client</title>
     <nav class="nav-links">
       <a class="navlink" href="#features">Features</a>
       <a class="navlink" href="#faq">FAQ</a>
+      <a class="navlink" href="/tickets">Tickets</a>
+      <a class="navlink" href="/settings">Settings</a>
       <a class="btn btn-ghost" href="/login">Log in</a>
       <a class="btn btn-primary" href="/download">Download</a>
     </nav>
