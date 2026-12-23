@@ -1130,7 +1130,10 @@ extends Screen {
         }
         int infoX = px + 18;
         String favUrl = fs.avatar;
-        if (favUrl.isEmpty() && fs.platform == 1) { String yav = K80.avatar(fs.handle); if (yav != null) favUrl = yav; }
+        if (favUrl.isEmpty()) {
+            String av = fs.platform == 1 ? K80.avatar(fs.handle) : K81.avatar(fs.handle);
+            if (av != null) favUrl = av;
+        }
         K75.Avatar fp = K75.get(favUrl.isEmpty() ? STEVE_PFP : favUrl);
         if (fp != null) {
             K18.a(g, fp.id, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
@@ -1176,7 +1179,10 @@ extends Screen {
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
             String rowAv = s.avatar;
-            if (rowAv.isEmpty() && s.platform == 1) { String yav = K80.avatar(s.handle); if (yav != null) rowAv = yav; }
+            if (rowAv.isEmpty()) {
+                String av = s.platform == 1 ? K80.avatar(s.handle) : K81.avatar(s.handle);
+                if (av != null) rowAv = av;
+            }
             K75.Avatar pfp = K75.get(rowAv.isEmpty() ? STEVE_PFP : rowAv);
             if (pfp != null) {
                 K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);

@@ -61,15 +61,26 @@ public final class K76 {
         List<Stream> src = STREAMS;
         ArrayList<Stream> out = new ArrayList<Stream>(src.size());
         for (Stream s : src) {
-            if (s.platform != 1 || s.handle == null || s.handle.isEmpty()) { out.add(s); continue; }
-            K80.Result r = K80.get(s.handle);
-            if (r == null) { out.add(s); continue; } // not checked yet: keep worker's value
-            boolean live = r.live;
-            String url = live && !r.videoId.isEmpty() ? "https://www.youtube.com/watch?v=" + r.videoId : s.url;
-            String title = live && !r.title.isEmpty() ? r.title : s.title;
-            String thumb = live && !r.thumb.isEmpty() ? r.thumb : (live ? s.thumb : "");
-            int viewers = live ? (r.viewers > 0 ? r.viewers : s.viewers) : 0;
-            out.add(new Stream(s.uuid, s.name, s.handle, url, title, thumb, s.avatar, 1, live, viewers));
+            if (s.handle == null || s.handle.isEmpty()) { out.add(s); continue; }
+            if (s.platform == 1) {
+                K80.Result r = K80.get(s.handle);
+                if (r == null) { out.add(s); continue; } // not checked yet: keep worker's value
+                boolean live = r.live;
+                String url = live && !r.videoId.isEmpty() ? "https://www.youtube.com/watch?v=" + r.videoId : s.url;
+                String title = live && !r.title.isEmpty() ? r.title : s.title;
+                String thumb = live && !r.thumb.isEmpty() ? r.thumb : (live ? s.thumb : "");
+                int viewers = live ? (r.viewers > 0 ? r.viewers : s.viewers) : 0;
+                out.add(new Stream(s.uuid, s.name, s.handle, url, title, thumb, s.avatar, 1, live, viewers));
+            } else {
+                // Twitch: correct live status client-side (worker value is often stale).
+                K81.Result r = K81.get(s.handle);
+                if (r == null) { out.add(s); continue; } // not checked yet: keep worker's value
+                boolean live = r.live;
+                String title = live && !r.title.isEmpty() ? r.title : s.title;
+                String avatar = !s.avatar.isEmpty() ? s.avatar : r.avatar;
+                int viewers = live ? (r.viewers > 0 ? r.viewers : s.viewers) : 0;
+                out.add(new Stream(s.uuid, s.name, s.handle, s.url, title, s.thumb, avatar, 0, live, viewers));
+            }
         }
         return out;
     }
