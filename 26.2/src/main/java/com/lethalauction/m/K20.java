@@ -2798,18 +2798,18 @@ extends Screen {
         K18.a(g, "Games", 257.0f, (float)((y += 74) + 10), 12.5f, -789515, K18.c);
         K18.a(g, "Pick the event \u2014 hover to preview. Random plays a different one each round.", 310.0f, (float)(y + 10), 10.0f, -5001030, K18.b);
         y += 24;
-        int[] opts = new int[K55.o.length + 1];
-        System.arraycopy(K55.o, 0, opts, 0, K55.o.length);
-        opts[opts.length - 1] = 10;
+        int[] opts = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+        int perRow = 6;
         int tw = 112;
         int th = 100;
         int tgap = 9;
+        int rowH = th + 10;
         boolean anyHover = false;
         for (int i = 0; i < opts.length; ++i) {
             boolean hover;
             int gid = opts[i];
-            int tx = 257 + i * (tw + tgap);
-            int ty = y;
+            int tx = 257 + i % perRow * (tw + tgap);
+            int ty = y + i / perRow * rowH;
             boolean sel = K9.ax == gid;
             boolean bl = hover = this.aU >= (float)tx && this.aU < (float)(tx + tw) && this.aV >= (float)ty && this.aV < (float)(ty + th);
             if (hover) {
@@ -2830,7 +2830,8 @@ extends Screen {
         if (!anyHover) {
             this.aW = -1;
         }
-        return y += th + 10;
+        int rows = (opts.length + perRow - 1) / perRow;
+        return y + rows * rowH;
     }
 
     private void a(GuiGraphicsExtractor g, int game, int x, int y, int w, int h) {
@@ -2888,6 +2889,50 @@ extends Screen {
                 for (int i = 0; i < 4; ++i) {
                     K18.a(g, Math.round((float)(x + 6) + (float)(i * (w - 12)) / 4.0f), Math.round(y + h - 16), Math.round((float)(w - 12) / 4.0f - 4.0f), 14, 4, C[i]);
                 }
+                break;
+            }
+            case 2: { // Lottery: numbered balls
+                float r = (float)Math.min(w, h) / 6.5f;
+                for (int i = 0; i < 3; ++i) {
+                    float bx = cx + (float)(i - 1) * (r * 2.3f);
+                    K18.a(g, bx, cy, r, C[i]);
+                    K18.a(g, bx, cy, r - 2.0f, -15986400);
+                    K18.b(g, Integer.toString(i * 3 + 4), bx, cy, r * 1.1f, C[i], K18.c);
+                }
+                break;
+            }
+            case 3: { // Horse Race: lanes + finish line
+                for (int i = 0; i < 4; ++i) {
+                    float ly = (float)(y + 8) + (float)(i * (h - 22)) / 4.0f;
+                    K18.a(g, x + 6, Math.round(ly), w - 12, 5, 2, -15986400);
+                    K18.a(g, (float)(x + 10) + (float)(i * 7), ly + 2.5f, 3.0f, C[i]);
+                }
+                K18.a(g, x + w - 10, y + 6, 2, h - 12, 1, -1);
+                break;
+            }
+            case 4: { // Drag Strip: two lanes + cars
+                for (int i = 0; i < 2; ++i) {
+                    int lx = Math.round((float)(x + 12) + (float)(i * (w - 36)));
+                    K18.a(g, lx, y + 4, 14, h - 10, 3, -15986400);
+                    K18.a(g, lx + 2, Math.round((float)(y + 8) + (float)(i * 12)), 10, 14, 2, C[i * 3]);
+                }
+                for (int d = 0; d < 3; ++d) K18.a(g, Math.round(cx - 1.0f), Math.round((float)(y + 6) + (float)(d * (h - 12)) / 3.0f), 2, 4, 1, 0x66FFFFFF);
+                break;
+            }
+            case 5: { // Ice Boat: water band + boats
+                K18.a(g, x + 2, Math.round(cy - 7.0f), w - 4, 16, 3, -12806401);
+                for (int i = 0; i < 3; ++i) {
+                    float bx = (float)(x + 14) + (float)(i * (w - 26)) / 3.0f;
+                    K18.a(g, Math.round(bx), Math.round(cy - 3.0f), 9, 6, 2, C[i + 1]);
+                }
+                break;
+            }
+            case 9: { // Pinata: body + tassels
+                float r = (float)Math.min(w, h) / 3.2f;
+                K18.a(g, cx, cy, r, C[5]);
+                K18.a(g, cx, cy, r - 3.0f, C[0]);
+                K18.a(g, Math.round(cx), Math.round(cy - r - 4.0f), 2, 6, 1, -1);
+                for (int i = 0; i < 4; ++i) K18.a(g, cx + (float)(i - 2) * 5.0f + 2.0f, cy + r + 2.0f, 2.0f, C[i]);
                 break;
             }
             default: {
