@@ -150,6 +150,17 @@ extends Screen {
     private final float[] Q = new float[C82.values().length];
     private final float[] R = new float[C82.values().length];
     private final List<C81> S = new ArrayList<C81>();
+    // ----- Live Streams tab state (mock data for now) -----
+    private int lsFeatured = 0;
+    private int lsFilter = 0;          // 0=all, 1=Twitch, 2=YouTube
+    private long lsPreviewAt = System.currentTimeMillis();
+    private int lsCurFrame = 0;
+    private int lsPrevFrame = 2;
+    private final float[] lsRowAnim = new float[16];
+    private static final String[] LS_NAME = {"nightvisionenvy", "MiNoSpeakk", "maze102109", "BagelKing", "snowytrades", "donut_god"};
+    private static final int[] LS_PLAT = {0, 0, 1, 0, 1, 0};   // 0=Twitch, 1=YouTube
+    private static final int[] LS_VIEW = {38, 13, 6, 52, 21, 9};
+    private static final String[] LS_TITLE = {"BAGELSMP GRIND — !drop", "chill mining asmr", "late night donuts", "TOP 1 NETWORTH GRIND", "snow shards farming", "HOLY A9 BBO"};
     private KeyMapping T;
     private boolean U;
     private float V = 1.0f;
@@ -410,6 +421,7 @@ extends Screen {
             case 11 -> this.s(g, top);
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
+            case 14 -> this.liveStreams(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -653,10 +665,10 @@ extends Screen {
             }
             K18.a(g, 26, 136, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
             K18.a(g, "MODULES", 26.0f, 150.0f, 12.5f, -7568235, K18.a);
-            ty = 168; step = 21; half = 10; iconSz = 19; labelSz = 12.5f; barH = 12; barY = 6;
+            ty = 166; step = 20; half = 10; iconSz = 18; labelSz = 12.0f; barH = 12; barY = 6;
         } else {
             K18.a(g, "MODULES", 26.0f, 105.0f, 12.5f, -7568235, K18.a);
-            ty = 130; step = 24; half = 12; iconSz = 21; labelSz = 13.0f; barH = 14; barY = 7;
+            ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
             if (pg == C82.CROSSHAIR) continue;
@@ -735,6 +747,157 @@ extends Screen {
         }
         K9.bookmarks = sb.toString();
         K9.b();
+        LethalAuctionClient.playClick();
+    }
+
+    // ===================== Live Streams tab =====================
+    private static final int[] LS_FRAME = {0xFF14212B, 0xFF231826, 0xFF112219};
+
+    private int liveStreams(GuiGraphicsExtractor g, int t) {
+        int acc = this.ak;
+        int fg = -789515, muted = -5001030, faint = -8355712;
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        long now = System.currentTimeMillis();
+        float pulse = 0.5f + 0.5f * (float)Math.sin((double)now / 350.0);
+        float savedH = K18.h;
+
+        // ---- filtered list of live streamers ----
+        java.util.ArrayList<Integer> idx = new java.util.ArrayList<Integer>();
+        for (int i = 0; i < LS_NAME.length; ++i) {
+            if (this.lsFilter == 1 && LS_PLAT[i] != 0) continue;
+            if (this.lsFilter == 2 && LS_PLAT[i] != 1) continue;
+            idx.add(i);
+        }
+        if (idx.isEmpty()) idx.add(0);
+        if (!idx.contains(this.lsFeatured)) this.lsFeatured = idx.get(0);
+
+        // ---- header ----
+        K18.b(g, K22.a(61929), 258.0f, (float)(t + 84), 19.0f, acc, K22.a);
+        K18.a(g, "LIVE", 276.0f, (float)(t + 80), 19.0f, fg, K18.d);
+        float lw = K18.a("LIVE ", 19.0f, K18.d);
+        K18.a(g, "STREAMS", 276.0f + lw, (float)(t + 80), 19.0f, acc, K18.d);
+        int liveN = idx.size();
+        String lc = liveN + " live";
+        float lcw = K18.a(lc, 11.0f, K18.a);
+        K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
+        K18.c(g, lc, 1012.0f, (float)(t + 84), 11.0f, muted, K18.a);
+
+        // ---- filter chips ----
+        String[] fnames = {"All", "Twitch", "YouTube"};
+        float fx = 258.0f;
+        for (int i = 0; i < 3; ++i) {
+            boolean on = this.lsFilter == i;
+            float fw = K18.a(fnames[i], 11.0f, K18.c) + 22.0f;
+            boolean hov = this.aU >= fx && this.aU < fx + fw && this.aV >= (float)(t + 104) && this.aV < (float)(t + 126);
+            K18.a(g, Math.round(fx), t + 104, Math.round(fw), 22, 7,
+                on ? K18.a(acc, 0.18f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF), on ? acc : 0x14FFFFFF);
+            K18.b(g, fnames[i], fx + fw / 2.0f, (float)(t + 115), 11.0f, on ? fg : -4477500, on ? K18.c : K18.b);
+            final int fi = i;
+            this.a(Math.round(fx), t + 104, Math.round(fw), 22, () -> {
+                this.lsFilter = fi;
+                this.lsPreviewAt = System.currentTimeMillis();
+            });
+            fx += fw + 7.0f;
+        }
+
+        // ---- featured preview panel (crossfades on update) ----
+        int px = 240, py = t + 132, pw = 500, ph = 268;
+        if (now - this.lsPreviewAt > 4000L) {
+            this.lsPrevFrame = this.lsCurFrame;
+            this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;
+            this.lsPreviewAt = now;
+        }
+        float fade = Math.min(1.0f, (float)(now - this.lsPreviewAt) / 600.0f);
+        K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
+        this.lsFrame(g, px, py, pw, ph, this.lsPrevFrame, 1.0f - fade, now);
+        this.lsFrame(g, px, py, pw, ph, this.lsCurFrame, fade, now);
+        K18.a(g, px + 12, py + 12, 54, 20, 6, 0xB0000000);
+        K18.a(g, (float)(px + 24), (float)(py + 22), 3.2f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
+        K18.a(g, "LIVE", (float)(px + 32), (float)(py + 22), 10.0f, -1, K18.c);
+        boolean yt = LS_PLAT[this.lsFeatured] == 1;
+        int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
+        K18.a(g, px + pw - 76, py + 12, 64, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
+        K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 44), (float)(py + 22), 9.5f, -1, K18.c);
+        for (int i = 0; i < 68; ++i) {
+            int a = (int)(((float)i / 68.0f) * 185.0f);
+            K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
+        }
+        int f = this.lsFeatured;
+        K18.a(g, LS_NAME[f], (float)(px + 18), (float)(py + ph - 42), 19.0f, -1, K18.d);
+        K18.a(g, (float)(px + 20), (float)(py + ph - 20), 3.0f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
+        K18.a(g, LS_VIEW[f] + " watching  ·  " + LS_TITLE[f], (float)(px + 30), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+
+        // ---- WATCH LIVE button (orange) ----
+        final int ff = f;
+        this.a(g, px, py + ph + 8, pw, 34, "WATCH LIVE", 0xFFF0892A, 0xFFFFA544, 0xFF1A1206, () -> this.watchLive(LS_NAME[ff], LS_PLAT[ff]));
+
+        // ---- right-hand streamer list (staggered fade-in) ----
+        int lx = 752, lwid = 265;
+        int ly = t + 132;
+        K18.a(g, "STREAMERS", (float)lx, (float)(t + 120), 8.5f, -8355712, K18.c);
+        for (int r = 0; r < idx.size(); ++r) {
+            int i = idx.get(r);
+            float a = Math.max(0.0f, Math.min(1.0f, (float)(now - this.Y - (long)r * 55L) / 220.0f));
+            this.lsRowAnim[r] = a;
+            K18.h = savedH * a;
+            int rowY = ly + r * 44;
+            float ox = (1.0f - a) * 16.0f;
+            boolean sel = i == this.lsFeatured;
+            boolean hov = this.aU >= (float)lx && this.aU < (float)(lx + lwid) && this.aV >= (float)rowY && this.aV < (float)(rowY + 40);
+            K18.a(g, Math.round((float)lx + ox), rowY, lwid, 40, 9,
+                sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
+            int av = LS_PLAT[i] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
+            K18.a(g, Math.round((float)lx + ox) + 8, rowY + 8, 24, 24, 6, 0x33000000 | (av & 0xFFFFFF), av);
+            K18.b(g, LS_NAME[i].substring(0, 1).toUpperCase(Locale.ROOT), (float)lx + ox + 20.0f, (float)(rowY + 20), 12.0f, -1, K18.c);
+            K18.a(g, LS_NAME[i], (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
+            K18.a(g, LS_TITLE[i], (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
+            K18.a(g, (float)(lx + lwid) + ox - 13.0f, (float)(rowY + 14), 2.6f, (((int)(pulse * 160.0f) + 80) << 24) | 0xF04747);
+            K18.c(g, Integer.toString(LS_VIEW[i]), (float)(lx + lwid) + ox - 9.0f, (float)(rowY + 26), 11.0f, -2500135, K18.c);
+            final int fi2 = i;
+            this.a(lx, rowY, lwid, 40, () -> {
+                if (this.lsFeatured != fi2) {
+                    this.lsFeatured = fi2;
+                    this.lsPrevFrame = this.lsCurFrame;
+                    this.lsPreviewAt = System.currentTimeMillis();
+                }
+            });
+        }
+        K18.h = savedH;
+        return t + 450;
+    }
+
+    private void lsFrame(GuiGraphicsExtractor g, int x, int y, int w, int h, int frame, float alpha, long now) {
+        if (alpha <= 0.01f) return;
+        int base = LS_FRAME[frame % LS_FRAME.length];
+        int af = Math.min(255, (int)(alpha * 255.0f));
+        K18.a(g, x, y, w, h, 12, af << 24 | (base & 0xFFFFFF));
+        int sweep = (int)(now / 24L % (long)(w + 120)) - 60;
+        int sa = (int)(alpha * 24.0f);
+        for (int i = 0; i < 60; ++i) {
+            int sx = x + sweep + i;
+            if (sx < x || sx >= x + w) continue;
+            K18.a(g, sx, y, 1, h, sa << 24 | 0xFFFFFF);
+        }
+    }
+
+    private void watchLive(String name, int plat) {
+        String url = plat == 1 ? "https://www.youtube.com/@" + name + "/live" : "https://www.twitch.tv/" + name;
+        try {
+            net.minecraft.network.chat.MutableComponent link = net.minecraft.network.chat.Component.literal(url).withStyle(s -> s
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(url)))
+                .withUnderlined(Boolean.TRUE)
+                .withColor(0x4FC3F7));
+            net.minecraft.network.chat.MutableComponent msg = net.minecraft.network.chat.Component.literal("")
+                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("[Lethal] ").withStyle(s -> s.withColor(this.ak & 0xFFFFFF).withBold(Boolean.TRUE)))
+                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("Watch " + name + " live \u2192 ").withStyle(s -> s.withColor(0xF0F0F5)))
+                .append((net.minecraft.network.chat.Component)link);
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null) {
+                mc.player.sendSystemMessage((net.minecraft.network.chat.Component)msg);
+            }
+            mc.gui.setScreen((net.minecraft.client.gui.screens.Screen)null);
+        } catch (Exception ignored) {}
         LethalAuctionClient.playClick();
     }
 
@@ -4618,7 +4781,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SCOREBOARD("Scoreboard", 61201, 370),
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
-        SETTINGS("Settings", 60192, 442);
+        SETTINGS("Settings", 60192, 442),
+        LIVESTREAMS("Live Streams", 61929, 466, K22.a);
 
         final String label;
         final int icon;
