@@ -256,7 +256,27 @@ public final class K55 {
         }
     }
 
+    // Chat entry hook: a viewer joins the giveaway by typing "!join <username>" in
+    // the connected stream chat. The username they type is what's entered (falls back
+    // to their chat name). One entry per name; only while entries are open.
     public static void a(String platform, String name, String text) {
+        if (!u || v || text == null) {
+            return;
+        }
+        String msg = text.trim();
+        String low = msg.toLowerCase(java.util.Locale.ROOT);
+        if (!low.equals("!join") && !low.startsWith("!join ") && !low.startsWith("!join\t")) {
+            return;
+        }
+        String who = msg.length() > 5 ? msg.substring(5).trim() : "";
+        if (who.isEmpty()) {
+            who = name == null ? "" : name;
+        }
+        who = who.replaceFirst("^@", "").trim();
+        if (who.length() > 24) {
+            who = who.substring(0, 24);
+        }
+        K55.a(who, platform, false);
     }
 
     public static void a(String plain) {

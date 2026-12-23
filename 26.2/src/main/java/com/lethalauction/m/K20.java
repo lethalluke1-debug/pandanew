@@ -257,15 +257,6 @@ extends Screen {
     private final K31 br = new K31(K9.at, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bs = new K31(K9.C, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bt = new K31("", 16, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
-    // Live Streams tab: chat + giveaway
-    private int lsView = 0;             // 0=streams, 1=chat, 2=giveaway
-    private float lsChatScroll = 0.0f;
-    private final K31 lsTwitchF = new K31(K77.twitch(), 25, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
-    private final K31 lsYtF = new K31(K77.youtube(), 30, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95 || c == 45 || c == 46);
-    private final K31 lsKwF = new K31(K77.giveawayKeyword(), 20, c -> c > 32 && c < 127);
-    private final K31 lsPrizeF = new K31(K77.giveawayPrize(), 40, c -> c >= 32 && c < 127);
-    private final K31 lsWinF = new K31(Integer.toString(K77.giveawayWinnerCount()), 3, c -> c >= 48 && c <= 57);
-    private final K31 lsSecF = new K31("60", 4, c -> c >= 48 && c <= 57);
     private boolean bu;
     private K4.C64 bv;
     private boolean bw;
@@ -1005,26 +996,6 @@ extends Screen {
         float lw = K18.a("LIVE ", 19.0f, K18.d);
         K18.a(g, "STREAMS", 276.0f + lw, (float)(t + 80), 19.0f, acc, K18.d);
 
-        // ---- view chips (right): Streams / Chat / Giveaway ----
-        String[] vnames = {"Streams", "Chat", "Giveaway"};
-        float[] vws = new float[3];
-        float vtot = 0.0f;
-        for (int i = 0; i < 3; ++i) { vws[i] = K18.a(vnames[i], 11.0f, K18.c) + 22.0f; vtot += vws[i] + 7.0f; }
-        float vchipX = 1012.0f - (vtot - 7.0f);
-        for (int i = 0; i < 3; ++i) {
-            boolean on = this.lsView == i;
-            float vw = vws[i];
-            boolean hov = this.aU >= vchipX && this.aU < vchipX + vw && this.aV >= (float)(t + 104) && this.aV < (float)(t + 126);
-            K18.a(g, Math.round(vchipX), t + 104, Math.round(vw), 22, 7,
-                on ? K18.a(acc, 0.18f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF), on ? acc : 0x14FFFFFF);
-            K18.b(g, vnames[i], vchipX + vw / 2.0f, (float)(t + 115), 11.0f, on ? fg : -4477500, on ? K18.c : K18.b);
-            final int vi = i;
-            this.a(Math.round(vchipX), t + 104, Math.round(vw), 22, () -> { this.lsView = vi; this.aM = null; });
-            vchipX += vw + 7.0f;
-        }
-        if (this.lsView == 1) return this.lsChatPanel(g, t, now, acc, fg, muted, faint, cardFill, cardBorder);
-        if (this.lsView == 2) return this.lsGiveawayPanel(g, t, now, pulse, acc, fg, muted, faint, cardFill, cardBorder);
-
         // ---- filter chips ----
         String[] fnames = {"All", "Twitch", "YouTube"};
         float fx = 258.0f;
@@ -1188,141 +1159,9 @@ extends Screen {
         return t + 450;
     }
 
-    private static String lsStateLabel(int s) {
-        return s == K77.LIVE ? "connected" : s == K77.CONNECTING ? "connecting..." : s == K77.ERROR ? "error" : "off";
-    }
-    private void lsStatusDot(GuiGraphicsExtractor g, int state, float cx, float cy) {
-        int col = state == K77.LIVE ? 0xFF2ECC71 : state == K77.CONNECTING ? 0xFFF0A020 : state == K77.ERROR ? 0xFFE74C3C : 0x55FFFFFF;
-        K18.a(g, cx, cy, 3.5f, col);
-    }
-
-    // ---- Chat view: connect your handles + live merged chatbox ----
-    private int lsChatPanel(GuiGraphicsExtractor g, int t, long now, int acc, int fg, int muted, int faint, int cardFill, int cardBorder) {
-        int lx = 258, lw = 300, ly = t + 140;
-        K18.a(g, lx, ly, lw, 300, 12, cardFill, cardBorder);
-        K18.a(g, "CONNECT YOUR CHAT", (float)(lx + 16), (float)(ly + 20), 10.0f, muted, K18.c);
-
-        K18.b(g, K22.a(60677), (float)(lx + 24), (float)(ly + 54), 13.0f, 0xFF9146FF, K22.a);
-        this.a(g, this.lsTwitchF, lx + 40, ly + 44, lw - 70, 30, "Twitch channel");
-        this.lsStatusDot(g, K77.twitchState(), (float)(lx + lw - 16), (float)(ly + 59));
-
-        K18.b(g, K22.a(60560), (float)(lx + 24), (float)(ly + 96), 13.0f, 0xFFFF3B30, K22.a);
-        this.a(g, this.lsYtF, lx + 40, ly + 86, lw - 70, 30, "YouTube @handle");
-        this.lsStatusDot(g, K77.youtubeState(), (float)(lx + lw - 16), (float)(ly + 101));
-
-        this.a(g, lx + 16, ly + 128, lw - 32, 32, "CONNECT", 0xFF2AA150, 0xFF44C46A, 0xFF07120A, () -> {
-            K77.setTwitch(this.lsTwitchF.b); K77.setYoutube(this.lsYtF.b); this.aM = null; K77.connect();
-        });
-        this.a(g, lx + 16, ly + 166, lw - 32, 26, "Disconnect", 0x22FF5A5A, 0x22FF8A8A, 0xFFFFC9C9, () -> K77.disconnect());
-
-        K18.a(g, "Twitch: " + lsStateLabel(K77.twitchState()), (float)(lx + 16), (float)(ly + 212), 10.0f, faint, K18.b);
-        K18.a(g, "YouTube: " + lsStateLabel(K77.youtubeState()), (float)(lx + 16), (float)(ly + 230), 10.0f, faint, K18.b);
-        K18.a(g, "Reads your live chat directly -", (float)(lx + 16), (float)(ly + 258), 9.0f, faint, K18.b);
-        K18.a(g, "no login, no API key, free.", (float)(lx + 16), (float)(ly + 272), 9.0f, faint, K18.b);
-
-        // chatbox
-        int cx = 574, cw = 438, cy = t + 140, ch = 300, pad = 12;
-        K18.a(g, cx, cy, cw, ch, 12, 0xC00C0E12, cardBorder);
-        java.util.List<K77.Msg> msgs = K77.recent(80);
-        float yy = (float)(cy + ch - pad - 4);
-        for (int i = msgs.size() - 1; i >= 0; --i) {
-            yy -= 15.0f;
-            if (yy < cy + pad) break;
-            K77.Msg m = msgs.get(i);
-            float ix = (float)(cx + pad);
-            K18.b(g, K22.a(m.plat == K77.YOUTUBE ? 60560 : 60677), ix + 4.0f, yy, 9.0f, m.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
-            float nx = ix + 15.0f;
-            String nm = lsClean(m.user);
-            K18.a(g, nm + ":", nx, yy, 10.5f, m.color, K18.c);
-            float nw = K18.a(nm + ":", 10.5f, K18.c);
-            String msg = lsFit(lsClean(m.text), (float)(cx + cw - pad) - (nx + nw + 6.0f), 10.5f, K18.b);
-            K18.a(g, msg, nx + nw + 6.0f, yy, 10.5f, -3355444, K18.b);
-        }
-        if (msgs.isEmpty()) {
-            boolean conn = K77.anyConnected() || K77.twitchState() == K77.CONNECTING || K77.youtubeState() == K77.CONNECTING;
-            K18.b(g, K22.a(61929), (float)(cx + cw / 2), (float)(cy + ch / 2 - 12), 22.0f, 0x44FFFFFF, K22.a);
-            K18.b(g, conn ? "Waiting for chat..." : "Connect a handle to see chat", (float)(cx + cw / 2), (float)(cy + ch / 2 + 16), 11.0f, muted, K18.c);
-        }
-        return t + 450;
-    }
-
-    // ---- Giveaway view: set up + run a !join giveaway from your live chat ----
-    private int lsGiveawayPanel(GuiGraphicsExtractor g, int t, long now, float pulse, int acc, int fg, int muted, int faint, int cardFill, int cardBorder) {
-        int lx = 258, lw = 300, ly = t + 140;
-        K18.a(g, lx, ly, lw, 300, 12, cardFill, cardBorder);
-        K18.a(g, "GIVEAWAY SETUP", (float)(lx + 16), (float)(ly + 20), 10.0f, muted, K18.c);
-
-        K18.a(g, "Keyword", (float)(lx + 16), (float)(ly + 40), 9.0f, faint, K18.b);
-        this.a(g, this.lsKwF, lx + 16, ly + 50, lw - 32, 26, "!join");
-        K18.a(g, "Prize", (float)(lx + 16), (float)(ly + 88), 9.0f, faint, K18.b);
-        this.a(g, this.lsPrizeF, lx + 16, ly + 98, lw - 32, 26, "e.g. Elytra");
-        K18.a(g, "Winners", (float)(lx + 16), (float)(ly + 136), 9.0f, faint, K18.b);
-        this.a(g, this.lsWinF, lx + 16, ly + 146, 70, 26, "1");
-        K18.a(g, "Timer seconds (0 = none)", (float)(lx + 100), (float)(ly + 136), 9.0f, faint, K18.b);
-        this.a(g, this.lsSecF, lx + 100, ly + 146, lw - 116, 26, "60");
-
-        boolean active = K77.giveawayActive();
-        if (!active) {
-            boolean canStart = K77.anyConnected();
-            this.a(g, lx + 16, ly + 188, lw - 32, 34, canStart ? "START GIVEAWAY" : "CONNECT CHAT FIRST",
-                canStart ? 0xFFF0892A : 0x22FFFFFF, canStart ? 0xFFFFA544 : 0x22FFFFFF, canStart ? 0xFF1A1206 : 0xFF999999, () -> {
-                if (!K77.anyConnected()) { this.lsView = 1; this.aM = null; return; }
-                int wn = 1; try { wn = Integer.parseInt(this.lsWinF.b); } catch (Exception e) {}
-                int sec = 60; try { sec = Integer.parseInt(this.lsSecF.b); } catch (Exception e) {}
-                K77.saveGiveawayDefaults(this.lsKwF.b, this.lsPrizeF.b, wn);
-                K77.startGiveaway(this.lsKwF.b, this.lsPrizeF.b, wn, sec);
-                this.aM = null;
-            });
-        } else {
-            int bw = (lw - 32 - 8) / 2;
-            this.a(g, lx + 16, ly + 188, bw, 34, "DRAW WINNERS", 0xFF2AA150, 0xFF44C46A, 0xFF07120A, () -> K77.drawWinners());
-            this.a(g, lx + 16 + bw + 8, ly + 188, bw, 34, "STOP", 0x22FF5A5A, 0x22FF8A8A, 0xFFFFC9C9, () -> K77.stopGiveaway());
-        }
-        this.a(g, lx + 16, ly + 230, lw - 32, 22, "Clear", 0x14FFFFFF, 0x14FFFFFF, 0xFFBBBBBB, () -> K77.clearGiveaway());
-        K18.a(g, "Viewers type the keyword in your", (float)(lx + 16), (float)(ly + 276), 9.0f, faint, K18.b);
-        K18.a(g, "stream chat to enter.", (float)(lx + 16), (float)(ly + 290), 9.0f, faint, K18.b);
-
-        // right: live entrant overlay (styled; no viewer counts)
-        int cx = 574, cw = 438, cy = t + 140, ch = 300;
-        K18.a(g, cx, cy, cw, ch, 12, 0xC00C0E12, cardBorder);
-        K18.b(g, K22.a(61929), (float)(cx + 20), (float)(cy + 22), 15.0f, acc, K22.a);
-        K18.a(g, "GIVEAWAY", (float)(cx + 34), (float)(cy + 18), 14.0f, fg, K18.d);
-        long ends = K77.giveawayEndsAt();
-        String timer;
-        if (active && ends > 0) { long rem = Math.max(0L, ends - now) / 1000L; timer = (rem / 60L) + ":" + String.format("%02d", rem % 60L); }
-        else timer = active ? "LIVE" : "--";
-        K18.c(g, timer, (float)(cx + cw - 16), (float)(cy + 22), 15.0f, active ? 0xFF44C46A : muted, K18.d);
-        K18.a(g, "Type in chat: " + K77.giveawayKeyword(), (float)(cx + 20), (float)(cy + 46), 10.0f, muted, K18.c);
-        if (!K77.giveawayPrize().isEmpty()) K18.a(g, "Prize: " + lsClean(K77.giveawayPrize()), (float)(cx + 20), (float)(cy + 64), 11.0f, 0xFFFFC857, K18.c);
-        K18.c(g, K77.entrantCount() + " joined", (float)(cx + cw - 16), (float)(cy + 48), 10.0f, muted, K18.c);
-
-        java.util.List<K77.Entrant> wins = K77.winners();
-        if (!wins.isEmpty()) {
-            K18.a(g, "WINNERS", (float)(cx + 20), (float)(cy + 86), 9.0f, 0xFF44C46A, K18.c);
-            float wy = (float)(cy + 104);
-            for (K77.Entrant w : wins) {
-                K18.a(g, cx + 16, Math.round(wy) - 10, cw - 32, 22, 6, K18.a(0xFF44C46A, 0.18f));
-                K18.b(g, K22.a(w.plat == K77.YOUTUBE ? 60560 : 60677), (float)(cx + 28), wy, 10.0f, w.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
-                K18.a(g, lsClean(w.user), (float)(cx + 42), wy, 11.0f, fg, K18.c);
-                wy += 26.0f;
-            }
-            return t + 450;
-        }
-
-        java.util.List<K77.Entrant> ents = K77.entrants();
-        float ey = (float)(cy + 94);
-        int shown = 0;
-        for (int i = ents.size() - 1; i >= 0 && shown < 9; --i, ++shown) {
-            K77.Entrant e = ents.get(i);
-            K18.b(g, K22.a(e.plat == K77.YOUTUBE ? 60560 : 60677), (float)(cx + 24), ey, 9.0f, e.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
-            K18.a(g, lsClean(e.user), (float)(cx + 38), ey, 11.0f, -2500135, K18.c);
-            K18.c(g, "now", (float)(cx + cw - 16), ey, 8.0f, faint, K18.c);
-            ey += 22.0f;
-        }
-        if (ents.isEmpty()) {
-            K18.b(g, active ? "Waiting for entries..." : "Set it up and press Start", (float)(cx + cw / 2), (float)(cy + ch / 2 + 16), 11.0f, muted, K18.c);
-        }
-        return t + 450;
+    // status-dot color for a K77 connection state
+    private static int lsDot(int s) {
+        return s == K77.LIVE ? 0xFF2ECC71 : s == K77.CONNECTING ? 0xFFF0A020 : s == K77.ERROR ? 0xFFE74C3C : 0x55FFFFFF;
     }
 
     // strip characters the client font can't render (emoji, non-Latin) so titles never show tofu squares
@@ -2810,7 +2649,7 @@ extends Screen {
         this.d();
         K18.b(g, K22.a(60206), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
         K18.a(g, "Chat Games", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "A spin-the-wheel raffle. Viewers pay you in game to enter and the wheel picks a winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        K18.a(g, "Viewers type !join in your stream chat to enter, then a game picks the winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 116;
         y = this.b(g, y, cardFill, cardBorder);
         return y + 6;
@@ -2861,18 +2700,21 @@ extends Screen {
     }
 
     private int b(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
-        K9.au = this.bq.b.trim();
-        String amt = this.br.b.trim();
-        K9.at = amt.isEmpty() ? "1" : amt;
-        K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
-        K18.a(g, "Pay exactly", 257.0f, (float)(y + 28), 12.5f, -789515, K18.c);
-        K18.a(g, "Only pays of this exact amount enter. One entry per person.", 420.0f, (float)(y + 28), 10.5f, -5001030, K18.b);
-        K18.a(g, "$", 772.0f, (float)(y + 25), 13.0f, -5001030, K18.c);
-        this.a(g, this.br, 784, y + 11, 218, 28, "e.g. 1m");
-        K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
-        K18.a(g, "Entry message", 257.0f, (float)(y + 28), 12.5f, -789515, K18.c);
-        K18.a(g, "Shown under the wheel (blank = auto).", 500.0f, (float)(y + 28), 10.0f, -5001030, K18.b);
-        this.a(g, this.bq, 702, y + 11, 300, 28, "pay $1m to enter");
+        // ---- chat entry: viewers type !join <username> (replaces pay-to-enter) ----
+        K18.a(g, 241, y, 765, 90, 10, cardFill, cardBorder);
+        K18.a(g, "Chat entry", 257.0f, (float)(y + 24), 12.5f, -789515, K18.c);
+        K18.a(g, "Viewers type  !join <username>  in your connected stream chat to enter.", 257.0f, (float)(y + 46), 10.5f, -5001030, K18.a);
+        K18.a(g, "One entry per name. Set your channels in the Chat tab, then connect.", 257.0f, (float)(y + 64), 10.0f, -5001030, K18.a);
+        K20.b(g, 650.0f, (float)(y + 31), 13.0f, 1.0f);
+        K18.a(g, 666.0f, (float)(y + 31), 3.0f, lsDot(K77.twitchState()));
+        K20.a(g, 698.0f, (float)(y + 31), 13.0f, 1.0f);
+        K18.a(g, 714.0f, (float)(y + 31), 3.0f, lsDot(K77.youtubeState()));
+        boolean chatRunning = K77.running();
+        this.a(g, 760, y + 20, 242, 28, chatRunning ? "Reconnect chat" : "Connect chat", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            this.d();
+            K77.connect();
+        });
+        y += 40;
         K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Center image", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
         boolean hasImg = K9.aw != null && !K9.aw.isBlank();
@@ -2902,7 +2744,11 @@ extends Screen {
         int count = K55.c();
         K18.a(g, open ? "Collecting entries\u2026" : (spinning ? "Running\u2026" : "Ready"), 257.0f, (float)(y + 24), 12.5f, open ? -10888821 : -789515, K18.c);
         K18.a(g, count + " entered", 257.0f, (float)(y + 42), 10.5f, -5001030, K18.b);
-        this.a(g, 560, y + 18, 120, 26, open ? "Stop entries" : "Open entries", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> K55.a(!K55.d()));
+        this.a(g, 560, y + 18, 120, 26, open ? "Stop entries" : "Open entries", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            boolean openNow = !K55.d();
+            K55.a(openNow);
+            if (openNow) { this.d(); K77.connect(); }
+        });
         boolean canStart = count >= 2 && !spinning;
         this.a(g, 688, y + 18, 90, 26, "START", canStart ? -13735110 : this.a(-15395813), canStart ? -11938144 : -13356484, canStart ? -1 : -8947849, () -> {
             if (count >= 2) {
