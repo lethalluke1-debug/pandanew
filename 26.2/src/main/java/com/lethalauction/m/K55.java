@@ -58,6 +58,7 @@ public final class K55 {
     private static long H;
     private static int I;
     private static int V = -1;
+    private static long L;
     private static boolean J;
     private static volatile long K;
 
@@ -224,12 +225,18 @@ public final class K55 {
             K55.p();
         }
         if (v) {
-            // Soft elimination tick as the field thins out (one per ~900ms).
+            // Fire a game-specific sound each time a player is eliminated (burn for Lava, etc.).
             long now = System.currentTimeMillis();
-            int tick = (int)((now - w) / 900L);
-            if (tick != I) {
-                I = tick;
-                K55.u();
+            float prog = K55.r();
+            float gp = Math.max(0.0f, (prog - 0.2f) / 0.8f);   // eliminations run once the game is up
+            int nn = Math.max(2, t.size());
+            int elim = (int)(gp * (float)(nn - 1));
+            if (elim != I) {
+                I = elim;
+                if (now - L >= 170L) {   // throttle so big lobbies don't machine-gun
+                    L = now;
+                    K55.elim();
+                }
             }
             if (System.currentTimeMillis() >= w + x) {
                 v = false;
@@ -245,15 +252,30 @@ public final class K55 {
         }
     }
 
-    private static void u() {
+    private static void elim() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) {
             return;
         }
         try {
-            // Red Light: a soft footstep-ish tick as players creep forward
-            float pitch = 1.1f + (float)(Math.random() * (double)0.5f);
-            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)pitch, (float)0.35f));
+            float r = (float)Math.random();
+            switch (s) {
+                case 1: {   // Lava: a burning sizzle only when someone burns
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.FIRE_EXTINGUISH, (float)(0.9f + r * 0.3f), (float)0.4f));
+                    break;
+                }
+                case 2: {   // Trapdoor: a low wooden thud as the floor gives way
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.7f + r * 0.3f), (float)0.35f));
+                    break;
+                }
+                case 3: {   // Meteor: a sharp impact
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_SNARE.value()), (float)(0.8f + r * 0.3f), (float)0.35f));
+                    break;
+                }
+                default: {   // Claw: a soft mechanical tick
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)(1.0f + r * 0.4f), (float)0.3f));
+                }
+            }
         }
         catch (Exception exception) {
             // empty catch block
@@ -325,11 +347,12 @@ public final class K55 {
                 return;
             }
             String prize = K9.bh == null ? "" : K9.bh.trim();
-            String msg = "[Giveaway] Winner: " + win + (prize.isEmpty() ? "" : " \u2014 " + prize);
+            // Plain ASCII only — servers (DonutSMP) reject messages with fancy dashes/symbols ("You can't send that message").
+            String msg = "[Giveaway] Winner: " + win + (prize.isEmpty() ? "" : " won " + prize);
             mc.getConnection().sendChat(msg);
-            // local confirmation for the streamer (viewers see the server copy above)
+            // local confirmation shows exactly what was announced (in case the server filters it)
             if (mc.player != null) {
-                mc.player.sendSystemMessage((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal((String)("\u00a7e[Giveaway] \u00a7fSent to chat: " + win)));
+                mc.player.sendSystemMessage((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal((String)("\u00a7e[Giveaway] \u00a7fWinner: \u00a7a" + win + (prize.isEmpty() ? "" : "\u00a7f won \u00a7e" + prize))));
             }
         }
         catch (Exception exception) {

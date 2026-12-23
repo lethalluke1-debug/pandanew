@@ -131,21 +131,6 @@ implements HudElement {
         int goldHi = 0xFFFFD98A;
         // light dim so the world still shows through (see-through)
         K18.a(g, 0, 0, W, H, 0x3C000000);
-        // top-left banner
-        K18.a(g, "GIVEAWAY", 12.0f, 14.0f, 12.0f, acc, K18.MC);
-        // top-right HUD: prize (+ item icon) and number of players
-        String pz = K9.bh == null ? "" : K9.bh.trim();
-        String pit = K9.bi == null ? "" : K9.bi.trim();
-        float rx = (float)W - 12.0f;
-        String pv = pz.isEmpty() ? "set a prize" : pz;
-        K18.c(g, pv, rx, 14.0f, 12.0f, pz.isEmpty() ? 0xFF8A8F98 : -1, K18.MC);
-        float vx = rx - K18.a(pv, 12.0f, K18.MC);
-        if (!pit.isEmpty()) {
-            K61.item(g, vx - 9.0f, 13.0f, 14.0f, pit);
-            vx -= 18.0f;
-        }
-        K18.c(g, "Prize:", vx - 4.0f, 14.0f, 12.0f, gold, K18.MC);
-        K18.c(g, n + " playing", rx, 31.0f, 11.0f, 0xFFCDD3DE, K18.MC);
         if (K55.i()) {
             // Winner reveal: no game frame, zoom in on the winner full-screen.
             String win = K55.l();
@@ -165,19 +150,20 @@ implements HudElement {
                 K18.b(g, "wins " + prize, (float)W / 2.0f, ny + 34.0f, 16.0f, gold, K18.MC);
             }
         } else {
-            // Announcement first, then the game fades in and plays (unrushed).
+            // Announcement plays fully FIRST, then the game fades in (no overlap) full-screen.
             float prog = K55.r();
-            float titleA = 1.0f - K61.clamp01((prog - 0.14f) / 0.12f);   // announcement until ~26%
-            float gameA = K61.clamp01((prog - 0.16f) / 0.12f);           // game fades in ~16-28%
+            float titleA = 1.0f - K61.clamp01((prog - 0.12f) / 0.08f);   // announcement gone by ~20%
+            float gameA = K61.clamp01((prog - 0.20f) / 0.08f);           // game only starts at 20%
             if (gameA > 0.01f && n >= 2) {
-                int bw = Math.min(W - 36, 1180);
-                int bh = Math.min(H - 150, 470);
-                int bx = (W - bw) / 2;
-                int by = Math.round((float)H * 0.15f);
                 float prevG = K18.h;
                 K18.h = prevG * gameA;
-                K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
+                K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), 0, 0, W, H);   // full-screen, frameless
                 K18.h = prevG;
+                // prize centred at the very top (game draws its own title + ALIVE on the sides)
+                String pz = K9.bh == null ? "" : K9.bh.trim();
+                if (!pz.isEmpty()) {
+                    K18.b(g, "Prize: " + pz, (float)W / 2.0f, 15.0f, 11.0f, gold, K18.MC);
+                }
             }
             if (titleA > 0.01f) {
                 String gname = game >= 0 && game < K55.n.length ? K55.n[game].toUpperCase(java.util.Locale.ROOT) : "GIVEAWAY";

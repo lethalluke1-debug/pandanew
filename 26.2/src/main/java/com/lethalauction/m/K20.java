@@ -1094,7 +1094,7 @@ extends Screen {
             K18.a(g, thumb.id, dx, dy, dw, dh, iw, ih, -1);
             g.disableScissor();
         } else {
-            K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
+            K18.a(g, px, py, pw, ph, 12, 0xFF151A24);
             if (now - this.lsPreviewAt > 4000L) {
                 this.lsPrevFrame = this.lsCurFrame;
                 this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;
@@ -1154,8 +1154,10 @@ extends Screen {
         fline = lsFit(fline, (float)(px + pw - 14) - ftextX, 10.5f, K18.c);
         K18.a(g, fline, ftextX, (float)(py + ph - 20), 10.5f, -2500135, K18.c);
 
-        // Round the 4 corners of the preview by masking them with the content background.
+        // Round the 4 corners of the preview by masking them with the content background,
+        // then frame it with a clean rounded border so the thumbnail sits in its own preview.
         this.roundCorners(g, px, py, pw, ph, 12, this.a(K9.f ? -15592942 : -15856108));
+        K18.a(g, px, py, pw, ph, 12, 0, cardBorder);
 
         // ---- WATCH LIVE button ----
         final K76.Stream fsb = fs;
@@ -1864,7 +1866,32 @@ extends Screen {
         K18.a(g, "Show bookmarks bar", 268.0f, (float)(sb + 90), 12.5f, -789515, K18.b);
         this.a(g, 945, sb + 90, K9.bookmarksShown, () -> { K9.bookmarksShown = !K9.bookmarksShown; K9.b(); });
         this.a(g, 250, sb + 116, 746, 30, "Edit bookmark presets", K18.a(this.ak, 0.22f), this.ak, -789515, () -> this.bmOpenEditor(true));
-        return sb + 150 + 10;
+        // ---- Overlays: show / move / resize every on-screen overlay in one place ----
+        int so = sb + 160;
+        int oRows = 2;
+        int oH = 72 + oRows * 48 + 10;
+        K18.a(g, 235, so, 778, oH, 12, cardFill, cardBorder);
+        K18.b(g, K22.a(60041), 260.0f, (float)(so + 29), 16.0f, head, K22.a);
+        K18.a(g, "Overlays", 281.0f, (float)(so + 30), 13.0f, -789515, K18.c);
+        K18.a(g, "Show, move and resize each on-screen overlay", 250.0f, (float)(so + 56), 10.5f, -5001030, K18.a);
+        int ry = so + 72;
+        ry = this.overlayRow(g, ry, "Giveaway", "The games + winner HUD", K9.an, boxFill, boxBorder,
+            () -> { K9.an = !K9.an; K9.b(); },
+            () -> { K9.an = true; K9.b(); K55.a(true); this.minecraft.gui.setScreen((Screen)new K19(this, K61.e)); });
+        ry = this.overlayRow(g, ry, "Chat box", "Live Twitch + YouTube chat", K9.bj, boxFill, boxBorder,
+            () -> { K9.bj = !K9.bj; K9.b(); },
+            () -> { K9.bj = true; K9.b(); this.minecraft.gui.setScreen((Screen)new K19(this, K59.Z)); });
+        return so + oH + 10;
+    }
+
+    // one row of the Overlays manager: name, on/off, and a Move / Resize button
+    private int overlayRow(GuiGraphicsExtractor g, int ry, String name, String sub, boolean on, int boxFill, int boxBorder, Runnable toggle, Runnable edit) {
+        K18.a(g, 250, ry, 746, 40, 10, boxFill, boxBorder);
+        K18.a(g, name, 268.0f, (float)(ry + 16), 12.5f, -789515, K18.b);
+        K18.a(g, sub, 268.0f, (float)(ry + 30), 9.0f, -7568235, K18.a);
+        this.a(g, 744, ry + 11, on, toggle);
+        this.a(g, 806, ry + 8, 182, 24, "Move / Resize", K18.a(this.ak, 0.22f), this.ak, -789515, edit);
+        return ry + 48;
     }
 
     private int a(GuiGraphicsExtractor g, int s1, int head, int cardFill, int cardBorder, int boxFill, int boxBorder) {

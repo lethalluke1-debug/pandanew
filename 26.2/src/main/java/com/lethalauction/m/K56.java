@@ -84,15 +84,21 @@ final class K56 {
         return s + "\u2026";
     }
 
-    // ---- chrome: curved + transparent, no lights ----
+    // ---- chrome: full-screen games are frameless; only the small HUD widget keeps a panel ----
     private static void frame(GuiGraphicsExtractor g, int ax, int ay, int aw, int ah, int border) {
-        K18.a(g, ax, ay, aw, ah, 14, 0x5E0A0D14, K18.a(border, 0.9f));
-        K18.a(g, ax + 2, ay + 2, aw - 4, ah - 4, 12, 0, 0x14FFFFFF);   // soft inner hairline
+        if (aw < 420) {
+            K18.a(g, ax, ay, aw, ah, 14, 0x5E0A0D14, K18.a(border, 0.9f));
+            K18.a(g, ax + 2, ay + 2, aw - 4, ah - 4, 12, 0, 0x14FFFFFF);
+        }
     }
     private static int[] arena(GuiGraphicsExtractor g, int ax, int ay, int aw, int ah) {
-        int ix = ax + 12, iy = ay + 36, iw = aw - 24, ih = ah - 48;
-        K18.a(g, ix, iy, iw, ih, 8, 0x4D000000, 0x26FFFFFF);
-        return new int[]{ix, iy, iw, ih};
+        if (aw < 420) {
+            int ix = ax + 12, iy = ay + 36, iw = aw - 24, ih = ah - 48;
+            K18.a(g, ix, iy, iw, ih, 8, 0x4D000000, 0x26FFFFFF);
+            return new int[]{ix, iy, iw, ih};
+        }
+        // full-screen: no panel; leave room up top for the header + eliminated feed
+        return new int[]{ax + 18, ay + 44, aw - 36, ah - 60};
     }
     private static void header(GuiGraphicsExtractor g, int ax, int ay, int aw, String title, int titleCol, String sub, int aliveN, int totalN, String extra) {
         K18.a(g, title, (float)(ax + 16), (float)(ay + 15), 12.0f, titleCol, K18.MC);
