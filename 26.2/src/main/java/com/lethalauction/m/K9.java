@@ -145,6 +145,7 @@ public final class K9 {
     public static String be = "";
     public static String bf = "Pay over = I keep";
     public static String bh = "";
+    public static boolean tutorialSeen = false;  // first-time onboarding popup shown once
 
     private K9() {
     }
@@ -182,6 +183,7 @@ public final class K9 {
                     }
                 }
             }
+            tutorialSeen = Boolean.parseBoolean(p.getProperty("tutorialSeen", "false"));
             d = Boolean.parseBoolean(p.getProperty("seeThrough", "false"));
             e = Boolean.parseBoolean(p.getProperty("frostedBlur", "true"));
             f = Boolean.parseBoolean(p.getProperty("ambientBackground", "true"));
@@ -337,6 +339,7 @@ public final class K9 {
             }
             p.setProperty("customTheme" + ci, sb.toString());
         }
+        p.setProperty("tutorialSeen", Boolean.toString(tutorialSeen));
         p.setProperty("seeThrough", Boolean.toString(d));
         p.setProperty("bookmarksShown", Boolean.toString(bookmarksShown));
         p.setProperty("bookmarks", bookmarks);

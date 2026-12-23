@@ -151,6 +151,8 @@ implements HudElement {
     private static void lobby(GuiGraphicsExtractor g) {
         java.util.List<K55.C106> entries = K55.b();
         int n = entries.size();
+        int acc = K32.a();                        // theme accent
+        int accHi = K18.a(acc, -1, 0.5f);         // lightened accent (readable on dark)
         int W = 182;
         int rowH = 14;
         int maxRows = 6;
@@ -159,10 +161,10 @@ implements HudElement {
         int listH = Math.max(rowH, shown * rowH);
         int H = listTop + listH + 8;
         K18.a(g, 0, 0, W, H, 12, -435548650, 0x30FFFFFF);
-        // pink top accent
-        K18.a(g, 6, 0, W - 12, 4, 2, 0xFFE24AA0);
-        // header, lowered so it sits below the pink bar (not overlapped)
-        K18.b(g, K22.a(61929), 14.0f, 20.0f, 11.0f, -1, K22.a);
+        // theme-accent top bar
+        K18.a(g, 6, 0, W - 12, 4, 2, acc);
+        // header, lowered so it sits below the accent bar (not overlapped)
+        K18.b(g, K22.a(61929), 14.0f, 20.0f, 11.0f, accHi, K22.a);
         K18.a(g, "GIVEAWAY", 23.0f, 15.0f, 11.0f, -1, K18.c);
         // live viewer counts (right side of the header row)
         float vx = (float)(W - 8);
@@ -186,7 +188,7 @@ implements HudElement {
         String tm = secs >= 0 ? secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60 : Integer.toString(n);
         K18.a(g, tm, 8.0f, 33.0f, 16.0f, -1, K18.c);
         K18.a(g, "Type in chat:", 70.0f, 34.0f, 8.0f, 0xFFB9B9C3, K18.a);
-        K18.a(g, "!join <username>", 70.0f, 45.0f, 9.5f, 0xFF7FD4FF, K18.c);
+        K18.a(g, "!join <username>", 70.0f, 45.0f, 9.5f, accHi, K18.c);
         // total joins so far (right-aligned on the prompt row)
         K18.c(g, n + " joined", (float)(W - 8), 45.0f, 9.0f, 0xFF4ADE80, K18.c);
         // prize, centred (label + value as one centred unit)
@@ -203,7 +205,7 @@ implements HudElement {
         float frac = secs >= 0 && K9.av > 0 ? Math.max(0.0f, Math.min(1.0f, (float)K55.o() / (float)((long)K9.av * 1000L))) : 0.0f;
         K18.a(g, 10, 82, W - 20, 6, 3, 0x40FFFFFF);
         if (frac > 0.0f) {
-            K18.a(g, 10, 82, Math.max(2, (int)((float)(W - 20) * frac)), 6, 3, 0xFFE24AA0);
+            K18.a(g, 10, 82, Math.max(2, (int)((float)(W - 20) * frac)), 6, 3, acc);
         }
         // entrant list (most recent first): player head + centred name + age
         for (int i = 0; i < shown; ++i) {
@@ -236,20 +238,32 @@ implements HudElement {
             float fade = age > 2400L ? 1.0f - (float)(age - 2400L) / 400.0f : 1.0f;
             float a = Math.max(0.0f, Math.min(1.0f, in * fade));
             int x0 = (int)((1.0f - in) * 34.0f);
-            int col = K61.platColor(e.b);
-            int ty = H + 4 + shownToasts * 19;
-            // Size the bubble to its text so the name never spills outside: head gutter (19) + text + right pad (11).
-            String tnm = K61.b(e.a, 118.0f);           // cap only very long names
-            String full = "+ " + tnm + " joined!";
-            float txtW = K18.a(full, 8.0f, K18.c);
-            int bw = Math.round(19.0f + txtW + 13.0f);
-            // No black fill — just the rounded accent outline; a soft shadow keeps the text readable.
-            K18.a(g, x0, ty, bw, 16, 5, 0, K18.a(col, a));
+            int pcol = K61.platColor(e.b);             // platform tint for the head dot
+            int ty = H + 6 + shownToasts * 21;
+            // Multi-colour toast: accent "+", white name, accent-light "joined!" on a subtly
+            // accent-tinted pill (not a black box) with an accent border and a soft glow.
+            String nm = K61.b(e.a, 112.0f);
+            float wPlus = K18.a("+ ", 8.5f, K18.c);
+            float wName = K18.a(nm, 8.5f, K18.c);
+            float wJoin = K18.a(" joined!", 8.5f, K18.c);
+            int bw = Math.round(20.0f + wPlus + wName + wJoin + 12.0f);
+            int fill = K18.a(K18.a(acc, 0xFF0C0E14, 0.84f), 0.6f * a);   // dark accent tint, translucent
+            // soft outer glow
+            K18.a(g, x0 - 1, ty - 1, bw + 2, 20, 7, 0, K18.a(acc, 0.18f * a));
+            K18.a(g, x0, ty, bw, 18, 6, fill, K18.a(acc, 0.95f * a));
             K75.Avatar hd = K61.head(e.a);
-            if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 3, 10, 10, hd.w, hd.h, K18.a(-1, a));
-            else K18.a(g, x0 + 6, ty + 5, 6, 6, 1, K18.a(col, a));
-            K18.a(g, full, (float)(x0 + 20), (float)(ty + 6), 8.0f, K18.a(0xFF000000, 0.65f * a), K18.c);
-            K18.a(g, full, (float)(x0 + 19), (float)(ty + 5), 8.0f, K18.a(-1, a), K18.c);
+            if (hd != null) {
+                K18.a(g, hd.id, x0 + 5, ty + 4, 10, 10, hd.w, hd.h, K18.a(-1, a));
+                K18.a(g, x0 + 4, ty + 12, 3, 3, 1, K18.a(pcol, a)); // platform dot under the head
+            } else {
+                K18.a(g, x0 + 6, ty + 6, 6, 6, 1, K18.a(pcol, a));
+            }
+            float tx = (float)(x0 + 20);
+            float cyT = (float)(ty + 6);
+            K18.a(g, "+ " + nm + " joined!", tx + 1.0f, cyT + 1.0f, 8.5f, K18.a(0xFF000000, 0.55f * a), K18.c); // shadow
+            K18.a(g, "+ ", tx, cyT, 8.5f, K18.a(acc, a), K18.c);
+            K18.a(g, nm, tx + wPlus, cyT, 8.5f, K18.a(-1, a), K18.c);
+            K18.a(g, " joined!", tx + wPlus + wName, cyT, 8.5f, K18.a(accHi, a), K18.c);
             ++shownToasts;
         }
     }
