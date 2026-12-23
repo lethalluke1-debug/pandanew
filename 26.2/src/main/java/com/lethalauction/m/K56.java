@@ -333,7 +333,8 @@ final class K56 {
                     K18.a(g, bx, by, 1.2f + heat, K18.a(0xFFFFD36A, 0.7f * heat));
                 }
             } else {
-                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, K18.a(win ? 0xFF2E6B3A : 0xFF6B4A2E, 0.85f));
+                // All alive cells look identical — the winner must NOT be a different colour (no highlight).
+                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, K18.a(0xFF6B4A2E, 0.85f));
             }
             // occupant: stand, then burn + fall into the lava at death
             float a = 1.0f, drop = 0.0f;
@@ -379,7 +380,8 @@ final class K56 {
             float inset = openT * (Math.min(cw, chH) * 0.5f);
             // panel with a seam down the middle (two hatches swinging open)
             if (openT < 0.99f) {
-                int panel = win ? K18.a(0xFF7FA8D8, 0.92f) : K18.a(0xFF6E89A8, 0.9f * (1.0f - openT));
+                // Winner's panel looks exactly like any other closed panel — no highlight.
+                int panel = win ? K18.a(0xFF6E89A8, 0.9f) : K18.a(0xFF6E89A8, 0.9f * (1.0f - openT));
                 K18.a(g, Math.round(x0 + 1 + inset), Math.round(y0 + 1 + inset), Math.max(1, Math.round(cw - 2 - inset * 2)), Math.max(1, Math.round(chH - 2 - inset * 2)), 1, panel);
                 if (openT < 0.1f) K18.a(g, Math.round(x0 + cw * 0.5f), Math.round(y0 + 2), 1, Math.max(1, Math.round(chH - 4)), 0x33000000);
             } else {
