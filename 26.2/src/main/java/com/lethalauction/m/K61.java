@@ -236,13 +236,16 @@ implements HudElement {
             int x0 = (int)((1.0f - in) * 34.0f);
             int col = K61.platColor(e.b);
             int ty = H + 4 + shownToasts * 16;
-            K18.a(g, x0, ty, W, 14, 4, K18.a(-14935012, 0.92f * a), K18.a(col, a));
+            // Size the bubble to its text so the name never spills outside: head gutter (19) + text + right pad (8).
+            String tnm = K61.b(e.a, 118.0f);           // cap only very long names
+            String full = "+ " + tnm + " joined!";
+            float txtW = K18.a(full, 8.0f, K18.c);
+            int bw = Math.round(19.0f + txtW + 8.0f);
+            K18.a(g, x0, ty, bw, 14, 4, K18.a(-14935012, 0.92f * a), K18.a(col, a));
             K75.Avatar hd = K61.head(e.a);
             if (hd != null) K18.a(g, hd.id, x0 + 5, ty + 2, 10, 10, hd.w, hd.h, K18.a(-1, a));
             else K18.a(g, x0 + 6, ty + 4, 6, 6, 1, K18.a(col, a));
-            float fixedW = K18.a("+ ", 8.0f, K18.c) + K18.a(" joined!", 8.0f, K18.c);
-            String tnm = K61.b(e.a, Math.max(8.0f, (float)(W - 19 - 8) - fixedW));
-            K18.a(g, "+ " + tnm + " joined!", (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
+            K18.a(g, full, (float)(x0 + 19), (float)(ty + 3), 8.0f, K18.a(-1, a), K18.c);
             ++shownToasts;
         }
     }
