@@ -240,6 +240,52 @@ public final class K55 {
         catch (Exception exception) {
             // empty catch block
         }
+        K55.announce();
+    }
+
+    // Force the giveaway to finish right now (ESC): pick a winner if needed, reveal and announce.
+    public static synchronized void endEarly() {
+        int nn = K55.t.size();
+        if (nn < 2) {
+            return;
+        }
+        if (K55.B < 0 || K55.B >= nn) {
+            K55.B = (int)(Math.random() * (double)nn);
+        }
+        if (K55.s < 0 || K55.s > 7) {
+            K55.s = K9.ax == 8 ? (int)(Math.random() * 8.0) : K55.b(K9.ax);
+        }
+        K55.u = false;
+        K55.v = false;
+        K55.A = K55.z;
+        K55.G = K55.z;
+        K55.H = System.currentTimeMillis();
+        K55.K = System.currentTimeMillis();
+        if (!K55.J) {
+            K55.J = true;
+            K55.v();
+        }
+    }
+
+    // Type the winner into the server chat so viewers can see the result.
+    private static void announce() {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.getConnection() == null) {
+                return;
+            }
+            String win = K55.l();
+            if (win == null || win.isEmpty()) {
+                return;
+            }
+            String gname = K55.s >= 0 && K55.s < K55.n.length ? K55.n[K55.s] : "Giveaway";
+            String prize = K9.bh == null ? "" : K9.bh.trim();
+            String msg = "Giveaway winner: " + win + (prize.isEmpty() ? "" : " wins " + prize) + "! [" + gname + "]";
+            mc.getConnection().sendChat(msg);
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
     }
 
     // Chat entry hook: a viewer joins the giveaway by typing "!join <username>" in

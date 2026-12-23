@@ -110,8 +110,63 @@ implements HudElement {
         }
         float prev = K18.h;
         K18.h = prev * Math.max(0.0f, Math.min(1.0f, alpha));
-        K61.a(g, e.a(g.guiWidth()), e.b(g.guiHeight()));
+        if (K55.e() || K55.i()) {
+            K61.fullscreen(g);
+        } else {
+            K61.a(g, e.a(g.guiWidth()), e.b(g.guiHeight()));
+        }
         K18.h = prev;
+    }
+
+    // Full-screen giveaway "announcement": a dimmed backdrop, the game name in big Minecraft
+    // font, the live entrant count, the game animation, then the winner reveal with their head.
+    private static void fullscreen(GuiGraphicsExtractor g) {
+        int W = g.guiWidth();
+        int H = g.guiHeight();
+        int game = K55.a();
+        java.util.List<K55.C106> entries = K55.b();
+        int n = entries.size();
+        int acc = K32.a();
+        int gold = 0xFFFFC24A;
+        int goldHi = 0xFFFFD98A;
+        // dimmed backdrop
+        K18.a(g, 0, 0, W, H, 0x5A000000);
+        String gname = game >= 0 && game < K55.n.length ? K55.n[game] : "Giveaway";
+        // top-left banner
+        K18.a(g, "GIVEAWAY", 12.0f, 14.0f, 12.0f, acc, K18.MC);
+        float gw = K18.a("GIVEAWAY  ", 12.0f, K18.MC);
+        K18.a(g, gname, 12.0f + gw, 14.0f, 12.0f, -1, K18.MC);
+        if (K55.i()) {
+            // winner reveal
+            String win = K55.l();
+            float cy = (float)H * 0.34f;
+            K18.b(g, "WINNER", (float)W / 2.0f, cy - 44.0f, 18.0f, acc, K18.MC);
+            K75.Avatar hd = K61.head(win);
+            if (hd != null) {
+                K18.a(g, hd.id, W / 2 - 22, Math.round(cy - 12.0f), 44, 44, hd.w, hd.h);
+            }
+            K18.b(g, win, (float)W / 2.0f + 2.0f, cy + 56.0f, 34.0f, 0xCC000000, K18.MC);
+            K18.b(g, win, (float)W / 2.0f, cy + 54.0f, 34.0f, goldHi, K18.MC);
+            String prize = K9.bh == null ? "" : K9.bh.trim();
+            if (!prize.isEmpty()) {
+                K18.b(g, "wins " + prize, (float)W / 2.0f, cy + 92.0f, 16.0f, gold, K18.MC);
+            }
+        } else {
+            // announcement title + animated game
+            String title = gname.toUpperCase(java.util.Locale.ROOT);
+            float ty = (float)H * 0.24f;
+            K18.b(g, title, (float)W / 2.0f + 3.0f, ty + 3.0f, 40.0f, 0xCC000000, K18.MC);
+            K18.b(g, title, (float)W / 2.0f, ty, 40.0f, goldHi, K18.MC);
+            K18.b(g, n + " players entered", (float)W / 2.0f, ty + 36.0f, 16.0f, 0xFFCDD3DE, K18.MC);
+            if (n >= 2) {
+                int bw = Math.min(W - 80, 760);
+                int bh = Math.min(H - 240, 360);
+                int bx = (W - bw) / 2;
+                int by = Math.round(ty + 64.0f);
+                K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
+            }
+        }
+        K18.c(g, "ESC to end early", (float)(W - 12), (float)(H - 14), 9.0f, 0xFF8A8F98, K18.MC);
     }
 
     public static float a() {
