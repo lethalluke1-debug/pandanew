@@ -527,7 +527,8 @@ async function admin(action, request, env) {
     const isCreator = [row.role, row.role2].some((r) => String(r || "").trim().toLowerCase() === "creator");
     if (!isCreator) return json({ error: "Give this player the Creator rank first." }, 400);
     const creators = await getCreators(env);
-    const next = creators.filter((c) => c.uuid !== uuid);
+    // keep the creator's OTHER platform (a creator can have both a Twitch and a YouTube handle)
+    const next = creators.filter((c) => !(c.uuid === uuid && c.platform === platform));
     next.push({ uuid, name: row.name || body.name || handle, platform, handle });
     await setSetting(env, "stream_creators", JSON.stringify(next));
     await env.LICENSES.delete("streams:cache").catch(() => {});
@@ -536,8 +537,14 @@ async function admin(action, request, env) {
   if (action === "stream-remove") {
     const uuid = cleanUuid(body.uuid);
     const handle = String(body.handle || "").trim().toLowerCase();
+    const platform = String(body.platform || "").toLowerCase();
     const creators = await getCreators(env);
-    const next = creators.filter((c) => (uuid ? c.uuid !== uuid : c.handle.toLowerCase() !== handle));
+    // with a platform, remove only that one; otherwise remove every entry for the player
+    const next = creators.filter((c) => {
+      if (uuid && platform) return !(c.uuid === uuid && c.platform === platform);
+      if (uuid) return c.uuid !== uuid;
+      return c.handle.toLowerCase() !== handle;
+    });
     await setSetting(env, "stream_creators", JSON.stringify(next));
     await env.LICENSES.delete("streams:cache").catch(() => {});
     return json({ ok: true, creators: next });
@@ -878,7 +885,7 @@ async function streamsRefresh(env) {
         const l = c.handle.toLowerCase();
         const s = liveMap[l], u = userMap[l];
         out.push({
-          name: c.name || c.handle, platform: "twitch", handle: c.handle,
+          uuid: c.uuid, name: c.name || c.handle, platform: "twitch", handle: c.handle,
           url: "https://www.twitch.tv/" + c.handle,
           live: !!s, viewers: s ? s.viewer_count : 0, title: s ? s.title : "",
           thumb: s ? (s.thumbnail_url || "").replace("{width}", "640").replace("{height}", "360") : "",
@@ -886,17 +893,17 @@ async function streamsRefresh(env) {
         });
       }
     } catch (e) {
-      for (const c of twitch) out.push({ name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
+      for (const c of twitch) out.push({ uuid: c.uuid, name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
     }
   } else {
-    for (const c of twitch) out.push({ name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
+    for (const c of twitch) out.push({ uuid: c.uuid, name: c.name || c.handle, platform: "twitch", handle: c.handle, url: "https://www.twitch.tv/" + c.handle, live: false, viewers: 0, title: "", thumb: "", avatar: "" });
   }
 
   // ---- YouTube: per channel, scraped from the /live page (0 API quota) so it scales to many channels.
   //      Checked in parallel, each result cached ~5 min. The API key (if set) is only used, cheaply and
   //      rarely, to fetch the channel's avatar + id (cached ~2 days), so quota is no longer the limit. ----
   await Promise.all(youtube.map(async (c) => {
-    let entry = { name: c.name || c.handle, platform: "youtube", handle: c.handle, url: "https://www.youtube.com/@" + c.handle + "/live", live: false, viewers: 0, title: "", thumb: "", avatar: "" };
+    let entry = { uuid: c.uuid, name: c.name || c.handle, platform: "youtube", handle: c.handle, url: "https://www.youtube.com/@" + c.handle + "/live", live: false, viewers: 0, title: "", thumb: "", avatar: "" };
     try {
       const cached = await env.LICENSES.get("streams:yt2:" + c.handle.toLowerCase(), "json").catch(() => null);
       // live results are cached ~5 min; offline is rechecked every ~60s so going-live shows up fast
@@ -1003,15 +1010,19 @@ async function youtubeScrape(env, handle, meta) {
   const readable = html.indexOf("ytInitialPlayerResponse") >= 0 || html.indexOf("ytInitialData") >= 0;
   if (!readable) return { readable: false, result: { live: false, avatar: meta.avatar } };
 
+  // ONLY trust the page's primary video (videoDetails). Never scan the raw HTML for "isLive" or a
+  // videoId — that matches recommended/sidebar streams and would show someone else's broadcast.
   const pr = extractJson(html, "ytInitialPlayerResponse");
   const vd = (pr && pr.videoDetails) || null;
   const status = (pr && pr.playabilityStatus && pr.playabilityStatus.status) || "";
-  let isLive = !!(vd && vd.isLive) && status === "OK";
-  if (!isLive && (html.indexOf('"isLive":true') >= 0 || html.indexOf("hlsManifestUrl") >= 0)) isLive = true;
+  // When we know the channel id, the primary video must belong to THIS channel (rejects /live redirects
+  // to a recommended stream). Without a key we can't verify ownership, so detection may be less exact.
+  const ownerOk = !meta.channelId || !vd || !vd.channelId || vd.channelId === meta.channelId;
+  const isLive = !!(vd && vd.isLive) && status === "OK" && ownerOk;
   if (!isLive) return { readable: true, result: { live: false, avatar: meta.avatar } };
 
-  const videoId = (vd && vd.videoId) || (html.match(/"videoId":"([\w-]{11})"/) || [])[1] || "";
-  const title = (vd && vd.title) || "";
+  const videoId = vd.videoId || "";
+  const title = vd.title || "";
   let viewers = 0;
   const mWatch = html.match(/"viewCount":\{"runs":\[\{"text":"([\d,]+)"/) || html.match(/([\d,]+) watching now/);
   if (mWatch) viewers = parseInt(mWatch[1].replace(/,/g, "")) || 0;
