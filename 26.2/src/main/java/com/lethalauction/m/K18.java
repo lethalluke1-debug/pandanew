@@ -31,6 +31,7 @@ public final class K18 {
     public static final Identifier e = K18.a("caveat");
     public static final Identifier f = K18.a("icons");
     public static final Identifier g = K18.a("icons_filled");
+    public static final Identifier MC = Identifier.fromNamespaceAndPath("minecraft", "default"); // vanilla Minecraft font
     public static float h = 1.0f;
     static float i = 4.0f;
     private static final Identifier j = K18.a("textures/gui/corners.png");

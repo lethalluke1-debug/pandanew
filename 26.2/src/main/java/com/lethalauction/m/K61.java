@@ -161,42 +161,42 @@ implements HudElement {
         int H = n > 0 ? listTop + Math.max(rowH, shown * rowH) + 6 : 64;
         // dark panel, no bright accent bar — matches the reference
         K18.a(g, 0, 0, W, H, 11, -436207616, 0x1EFFFFFF);
-        // header: GIVEAWAY (left) + ? (right)
-        K18.a(g, "GIVEAWAY", 10.0f, 13.0f, 8.0f, -1, K18.c);
-        K18.c(g, "?", (float)(W - 9), 13.0f, 10.0f, 0xFF8A8F98, K18.c);
+        // header: GIVEAWAY (left) + ? (right) — vanilla Minecraft font to match the reference
+        K18.a(g, "GIVEAWAY", 10.0f, 12.0f, 9.0f, -1, K18.MC);
+        K18.c(g, "?", (float)(W - 9), 12.0f, 11.0f, 0xFF8A8F98, K18.MC);
         // live viewer counts, subtle, left of the ?
         float vx = (float)(W - 20);
         int ytv = K77.youtubeViewers();
         int twv = K77.twitchViewers();
         if (ytv >= 0) {
             String s = Integer.toString(ytv);
-            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.c);
-            vx -= K18.a(s, 8.0f, K18.c) + 3.0f;
+            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.MC);
+            vx -= K18.a(s, 8.0f, K18.MC) + 3.0f;
             K18.b(g, K22.a(60560), vx, 17.0f, 8.0f, 0xFFFF3B30, K22.a);
             vx -= 12.0f;
         }
         if (twv >= 0) {
             String s = Integer.toString(twv);
-            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.c);
-            vx -= K18.a(s, 8.0f, K18.c) + 3.0f;
+            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.MC);
+            vx -= K18.a(s, 8.0f, K18.MC) + 3.0f;
             K18.b(g, K22.a(60677), vx, 17.0f, 8.0f, 0xFF9146FF, K22.a);
         }
         // big timer, top-left
         int secs = K55.n();
         String tm = secs >= 0 ? secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60 : Integer.toString(n);
-        K18.a(g, tm, 9.0f, 28.0f, 19.0f, -1, K18.c);
+        K18.a(g, tm, 9.0f, 27.0f, 22.0f, -1, K18.MC);
         // prize directly under the timer
         String prize = K9.bh == null ? "" : K9.bh.trim();
         if (!prize.isEmpty()) {
             String pv = K61.b(prize, 58.0f);
-            float lw = K18.a("Prize: ", 7.5f, K18.c);
-            K18.a(g, "Prize:", 9.0f, 46.0f, 7.5f, 0xFFFFC24A, K18.c);
-            K18.a(g, pv, 9.0f + lw, 46.0f, 7.5f, -1, K18.c);
+            float lw = K18.a("Prize: ", 8.5f, K18.MC);
+            K18.a(g, "Prize:", 9.0f, 47.0f, 8.5f, 0xFFFFC24A, K18.MC);
+            K18.a(g, pv, 9.0f + lw, 47.0f, 8.5f, -1, K18.MC);
         }
         // right column: type-in-chat prompt
-        K18.a(g, "Type in chat:", 78.0f, 25.0f, 8.0f, 0xFFB9B9C3, K18.a);
-        if (n > 0) K18.c(g, n + " joined", (float)(W - 9), 25.0f, 7.5f, 0xFF4ADE80, K18.c);
-        K18.a(g, "!join <username>", 78.0f, 37.0f, 9.5f, accHi, K18.c);
+        K18.a(g, "Type in chat:", 78.0f, 24.0f, 9.0f, 0xFFB9B9C3, K18.MC);
+        if (n > 0) K18.c(g, n + " joined", (float)(W - 9), 24.0f, 8.0f, 0xFF4ADE80, K18.MC);
+        K18.a(g, "!join <username>", 78.0f, 37.0f, 11.0f, accHi, K18.MC);
         // subtle progress track with a bright knob (reference style)
         float frac = secs >= 0 && K9.av > 0 ? Math.max(0.0f, Math.min(1.0f, (float)K55.o() / (float)((long)K9.av * 1000L))) : 0.0f;
         K18.a(g, 10, 57, W - 20, 4, 2, 0x33FFFFFF);
@@ -216,12 +216,12 @@ implements HudElement {
             } else {
                 K18.a(g, 9, ry + 2, 7, 7, 2, col);
             }
-            K18.b(g, K61.b(e.a, 108.0f), (float)W / 2.0f + 6.0f, (float)ry + 2.0f, 9.0f, -1, K18.c);
+            K18.b(g, K61.b(e.a, 108.0f), (float)W / 2.0f + 6.0f, (float)ry + 2.0f, 9.5f, -1, K18.MC);
             long age = System.currentTimeMillis() - e.c;
-            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 7.5f, 0xFF8A8F98, K18.a);
+            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 7.5f, 0xFF8A8F98, K18.MC);
         }
         if (n > shown) {
-            K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.a);
+            K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.MC);
         }
         // join message: bottom-right under the box, right-aligned, accent-coloured — matches the screenshot.
         int shownToasts = 0;
@@ -235,7 +235,7 @@ implements HudElement {
             float a = Math.max(0.0f, Math.min(1.0f, in * fade));
             String nm = K61.b(e.a, 118.0f);
             String full = "+ " + nm + " joined!";
-            float txtW = K18.a(full, 8.5f, K18.c);
+            float txtW = K18.a(full, 9.0f, K18.MC);
             int bw = Math.round(txtW + 14.0f);
             int ty = H + 6 + shownToasts * 18;
             int rightEdge = W - 4;
@@ -244,8 +244,8 @@ implements HudElement {
             K18.a(g, x0, ty, bw, 15, 4, K18.a(0xFF0B0D12, 0.80f * a), K18.a(acc, 0.85f * a));
             float tx = (float)(x0 + 7);
             float cyT = (float)(ty + 4);
-            K18.a(g, full, tx + 1.0f, cyT + 1.0f, 8.5f, K18.a(0xFF000000, 0.55f * a), K18.c); // shadow
-            K18.a(g, full, tx, cyT, 8.5f, K18.a(acc, a), K18.c);
+            K18.a(g, full, tx + 1.0f, cyT + 1.0f, 9.0f, K18.a(0xFF000000, 0.55f * a), K18.MC); // shadow
+            K18.a(g, full, tx, cyT, 9.0f, K18.a(acc, a), K18.MC);
             ++shownToasts;
         }
     }
