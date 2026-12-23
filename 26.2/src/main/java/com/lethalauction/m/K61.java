@@ -187,6 +187,8 @@ implements HudElement {
         K18.a(g, tm, 8.0f, 33.0f, 16.0f, -1, K18.c);
         K18.a(g, "Type in chat:", 70.0f, 34.0f, 8.0f, 0xFFB9B9C3, K18.a);
         K18.a(g, "!join <username>", 70.0f, 45.0f, 9.5f, 0xFF7FD4FF, K18.c);
+        // total joins so far (right-aligned on the prompt row)
+        K18.c(g, n + " joined", (float)(W - 8), 45.0f, 9.0f, 0xFF4ADE80, K18.c);
         // prize, centred (label + value as one centred unit)
         String prize = K9.bh == null ? "" : K9.bh.trim();
         if (!prize.isEmpty()) {

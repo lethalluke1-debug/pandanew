@@ -70,6 +70,9 @@ final class K79 {
         if (ver == null) ver = extractString(page, "\"clientVersion\":\"");
         if (ver == null) ver = FALLBACK_CLIENT_VERSION;
         if (key == null) return false;
+        // visitorData identifies the anonymous session; recent innertube rejects requests without it.
+        String visitor = extractString(page, "\"visitorData\":\"");
+        String visCtx = visitor == null || visitor.isEmpty() ? "" : ",\"visitorData\":\"" + visitor + "\"";
 
         String cont = initialContinuation(page);
         if (cont == null) return false;
@@ -78,7 +81,7 @@ final class K79 {
         String endpoint = "https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?key=" + key + "&prettyPrint=false";
 
         while (!stop.get()) {
-            String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + ver + "\",\"hl\":\"en\"}},\"continuation\":\"" + cont + "\"}";
+            String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + ver + "\",\"hl\":\"en\"" + visCtx + "}},\"continuation\":\"" + cont + "\"}";
             HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
                 .timeout(Duration.ofSeconds(20L))
                 .header("User-Agent", UA)
@@ -116,6 +119,11 @@ final class K79 {
 
     // @handle/live -> the current live videoId (or null if offline)
     private String resolveLiveVideo() throws Exception {
+        // Prefer K80's result (same check that drives the Live Streams preview, and it's cached).
+        try {
+            K80.Result r = K80.get(handle);
+            if (r != null && r.live && r.videoId != null && !r.videoId.isEmpty()) return r.videoId;
+        } catch (Throwable ignored) {}
         String html = get("https://www.youtube.com/@" + handle + "/live");
         if (html == null) return null;
         // the player's own video is the live one; videoDetails is authoritative
