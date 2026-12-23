@@ -1138,6 +1138,9 @@ extends Screen {
         fline = lsFit(fline, (float)(px + pw - 14) - ftextX, 10.5f, K18.c);
         K18.a(g, fline, ftextX, (float)(py + ph - 20), 10.5f, -2500135, K18.c);
 
+        // Round the 4 corners of the preview by masking them with the content background.
+        this.roundCorners(g, px, py, pw, ph, 12, this.a(K9.f ? -15592942 : -15856108));
+
         // ---- WATCH LIVE button ----
         final K76.Stream fsb = fs;
         this.a(g, px, py + ph + 8, pw, 34, fLive ? "WATCH LIVE" : "VIEW CHANNEL", 0xFFF0892A, 0xFFFFA544, 0xFF1A1206, () -> this.watchLive(fsb));
@@ -1265,6 +1268,21 @@ extends Screen {
             Util.getPlatform().openUri(url);
         } catch (Exception ignored) {}
         LethalAuctionClient.playClick();
+    }
+
+    // Paints the 4 square corners of a rect with the given background colour to fake rounded corners
+    // over content (an image, gradient, badges) that can't be clipped to a rounded rect directly.
+    private void roundCorners(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int bg) {
+        double rr = (double) r * (double) r;
+        for (int i = 0; i < r; ++i) {
+            int off = r - i;
+            int dx = (int) Math.ceil((double) r - Math.sqrt(Math.max(0.0, rr - (double) off * (double) off)));
+            if (dx <= 0) continue;
+            K18.a(g, x, y + i, dx, 1, bg);
+            K18.a(g, x + w - dx, y + i, dx, 1, bg);
+            K18.a(g, x, y + h - 1 - i, dx, 1, bg);
+            K18.a(g, x + w - dx, y + h - 1 - i, dx, 1, bg);
+        }
     }
 
     private static String g() {
