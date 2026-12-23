@@ -448,6 +448,13 @@ extends Screen {
         float contentHeight = contentBottom - top;
         this.R[pi] = Math.max(0.0f, contentHeight - 454.0f + 6.0f);
         this.b(g, contentHeight, this.Q[pi]);
+        // Creator Apply / Support button at the right end of the "Hello," greeting bar,
+        // drawn BEFORE xmas so the festive lights drape over it.
+        int wbW = 176, wbH = 24, wbX = 1008 - wbW, wbY = 17;
+        boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
+        this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
+            this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
+            () -> this.openUrl("https://lethalclient.com/tickets"));
         this.xmas(g);
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
@@ -455,12 +462,6 @@ extends Screen {
         if (this.bmEdit) {
             this.drawBookmarkEditor(g);
         }
-        // Creator Apply / Support button, docked to the right end of the "Hello," greeting bar.
-        int wbW = 176, wbH = 24, wbX = 1008 - wbW, wbY = 17;
-        boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
-        this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
-            this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
-            () -> this.openUrl("https://lethalclient.com/tickets"));
         p.popMatrix();
     }
 
@@ -654,7 +655,6 @@ extends Screen {
         K18.a(g, 26, 27, 36, 18, 10, this.ak);
         K18.a(g, 61328, 44.0f, 45.0f, 20.0f, -1);
         K18.a(g, "LETHAL", 74.0f, 45.0f, 12.0f, -1186062, K18.d);
-        K18.a(g, "v" + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("lethalauction").map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"), 74.0f, 61.0f, 8.5f, -8355712, K18.b);
         K18.a(g, 26, 83, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         // ---- bookmark preset chips (filter the module list) ----
         int accc = this.ak;
@@ -2748,7 +2748,7 @@ extends Screen {
         int cardBorder = this.a(-14804444, 0.12f);
         this.d();
         K18.b(g, K22.a(60206), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
-        K18.a(g, "Chat Games", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "Giveaways/Chat", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
         K18.a(g, "Viewers type !join in your stream chat to enter, then a game picks the winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 116;
         y = this.chatBoxSection(g, y, cardFill, cardBorder);
@@ -2891,13 +2891,16 @@ extends Screen {
         }
         K18.a(g, 241, y += 62, 765, 92, 10, cardFill, cardBorder);
         K18.a(g, "Timer", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "How long entries stay open before the game plays. Presets or drag the slider (5s\u201310m).", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
-        // presets (top-right): clicking one snaps the slider to that time
-        int[] secs = new int[]{0, 30, 60, 120, 300};
-        String[] slab = new String[]{"Off", "30s", "1m", "2m", "5m"};
+        K18.a(g, "How long entries stay open.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
+        // presets (equal size, equally spaced, right-aligned): clicking one snaps the slider
+        int[] secs = new int[]{30, 60, 120, 300};
+        String[] slab = new String[]{"30s", "1m", "2m", "5m"};
+        int pcw = 104;
+        int pgap = 12;
+        int pstart = 1002 - (slab.length * pcw + (slab.length - 1) * pgap);
         for (int i = 0; i < secs.length; ++i) {
             int fs = secs[i];
-            this.a(g, 560 + i * 90, y + 12, 84, K9.av == fs, slab[i], () -> {
+            this.a(g, pstart + i * (pcw + pgap), y + 12, pcw, K9.av == fs, slab[i], () -> {
                 K9.av = fs;
                 K9.b();
             });
@@ -2916,12 +2919,15 @@ extends Screen {
         int count = K55.c();
         K18.a(g, open ? "Collecting entries\u2026" : (spinning ? "Running\u2026" : "Ready"), 257.0f, (float)(y + 24), 12.5f, open ? -10888821 : -789515, K18.c);
         K18.a(g, count + " entered", 257.0f, (float)(y + 42), 10.5f, -5001030, K18.b);
-        this.a(g, 560, y + 18, 240, 26, open ? "Close entries" : "Start Giveaway", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+        int gbw = 210;
+        int gbgap = 12;
+        int gbstart = 1002 - (2 * gbw + gbgap);
+        this.a(g, gbstart, y + 18, gbw, 26, open ? "Close entries" : "Start Giveaway", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
             boolean openNow = !K55.d();
             K55.a(openNow);
             if (openNow) { this.d(); K77.connect(); }
         });
-        this.a(g, 884, y + 18, 118, 26, "Move overlay", this.a(-15395813), -13356484, -789515, () -> {
+        this.a(g, gbstart + gbw + gbgap, y + 18, gbw, 26, "Move overlay", this.a(-15395813), -13356484, -789515, () -> {
             K9.an = true;
             K9.b();
             K55.a(true);
