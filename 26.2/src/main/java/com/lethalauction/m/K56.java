@@ -23,10 +23,8 @@ final class K56 {
 
     static void a(GuiGraphicsExtractor g, int game, List<K55.C106> e, int n, int winner, float p, boolean running, int ax, int ay, int aw, int ah) {
         switch (game) {
-            case 0: { K56.climb(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 1: { K56.chairs(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 2: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
-            case 3: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 0: { K56.redlight(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 1: { K56.archery(g, e, n, winner, p, ax, ay, aw, ah); break; }
         }
     }
 
@@ -476,46 +474,95 @@ final class K56 {
     // 6 — RED LIGHT, GREEN LIGHT : advance on green, anyone moving on red is out, winner reaches the line
     // =====================================================================================
     // 4 — RED LIGHT, GREEN LIGHT : advance on green; the ones caught topple, winner crosses.
+    // Cumulative GREEN progress consumed by game-progress x, over PH alternating phases.
+    private static float greenElapsed(float x, int PH, float band) {
+        float total = 0.0f;
+        for (int ph = 0; ph < PH; ++ph) {
+            if ((ph & 1) == 0) {
+                float a = (float)ph * band;
+                float lo = Math.min(Math.max(x, a), a + band);
+                total += lo - a;
+            }
+        }
+        return total;
+    }
+
+    // RED LIGHT / GREEN LIGHT (Squid Game): all start on the line; a doll turns around.
+    // Move while it's RED and you get shot; reach the FINISH line and you win.
     private static void redlight(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
         K18.d(g, ax, ay, aw, ah, 0xC8241014, 0xC8120A0C);
         long t = K56.now();
         int acc = K32.a();
-        boolean green = t / 1100L % 2L == 0L;
-        int light = green ? 0xFF35D06A : 0xFFE5484D;
-        int CAP = Math.min(n, 36);
+        int CAP = Math.min(n, 28);
         int[] vs = K56.vis(n, winner, CAP);
         int m = vs.length;
         int wp = K56.winPos(vs, winner);
         int[] rk = K56.ranks(m, wp);
-        float finishX = ax + aw - 44.0f;
-        K18.a(g, (int)finishX, ay + 40, 3, ah - 70, 0x66FFFFFF);
-        // the doll's head, glowing with the current light
-        K18.a(g, finishX + 18.0f, ay + 62.0f, 11.0f, K18.a(light, 0.3f));
-        K18.a(g, finishX + 18.0f, ay + 62.0f, 7.0f, light);
-        float startX = ax + 40.0f;
-        float top = ay + 56.0f;
-        float bottom = ay + ah - 26.0f;
+        // alternating light phases over the game's progress, so shots land on RED
+        int PH = 9;
+        float band = 1.0f / (float)PH;
+        int phase = Math.min(PH - 1, (int)(p * (float)PH));
+        boolean green = (phase & 1) == 0;                 // doll faces AWAY on green (safe to move)
+        float into = p * (float)PH - (float)phase;        // 0..1 through the current band
+        int light = green ? 0xFF35D06A : 0xFFE5484D;
+        float maxGreen = K56.greenElapsed(1.0f, PH, band);
+
+        float startX = ax + 52.0f;
+        float finishX = ax + aw - 70.0f;
+        float lane = finishX - startX;
+        float top = ay + 60.0f;
+        float bottom = ay + ah - 20.0f;
         float rowH = (bottom - top) / (float)Math.max(1, m);
-        float lane = finishX - 14.0f - startX;
+
+        // START + FINISH lines
+        K18.a(g, (int)startX, (int)top - 6, 2, (int)(bottom - top) + 10, 0x66FFFFFF);
+        K18.a(g, (int)finishX, (int)top - 6, 3, (int)(bottom - top) + 10, 0xAAFFE24A);
+        K18.b(g, "START", startX, ay + 50.0f, 7.0f, 0xFF9AA2B3, K18.MC);
+        K18.b(g, "FINISH", finishX, ay + 50.0f, 7.0f, 0xFFFFE24A, K18.MC);
+
+        // the doll at the finish line, turning around
+        float dcx = finishX + 28.0f;
+        float dcy = ay + ah * 0.5f;
+        float turn = K56.clamp01(into / 0.12f);           // narrows right after it spins
+        float ws = 0.28f + 0.72f * turn;
+        int dress = 0xFFE8862E, topc = 0xFFF2C84B, skin = 0xFFEFC9A0, hair = 0xFF3A2516;
+        float bw = 18.0f * ws;
+        K18.a(g, Math.round(dcx - bw / 2.0f), Math.round(dcy - 2.0f), Math.max(2, Math.round(bw)), 26, 2, dress);
+        K18.a(g, Math.round(dcx - bw / 2.0f), Math.round(dcy - 10.0f), Math.max(2, Math.round(bw)), 9, 1, topc);
+        float hw = 7.0f * ws;
+        K18.a(g, dcx, dcy - 16.0f, Math.max(2.0f, hw), skin);
+        if (green) {
+            K18.a(g, dcx, dcy - 16.0f, Math.max(2.0f, hw), hair);     // back of head
+            K18.a(g, dcx - hw, dcy - 15.0f, 2.4f, hair);              // pigtails
+            K18.a(g, dcx + hw, dcy - 15.0f, 2.4f, hair);
+        } else {
+            K18.a(g, dcx, dcy - 20.0f, Math.max(2.0f, hw * 0.9f), hair);
+            K18.a(g, dcx - hw * 0.4f, dcy - 16.0f, 1.5f, 0xFF111111);  // eyes
+            K18.a(g, dcx + hw * 0.4f, dcy - 16.0f, 1.5f, 0xFF111111);
+            K18.b(g, "!", dcx, dcy - 32.0f, 13.0f, 0xFFE5484D, K18.MC);
+        }
+
         for (int i = 0; i < m; ++i) {
             int idx = vs[i];
             boolean win = i == wp;
             float cy = top + rowH * ((float)i + 0.5f);
-            float ep = K56.elimP(rk[i], m);
+            float ep = win ? 1.0f : K56.elimP(rk[i], m);
             boolean alive = p < ep || win;
-            float out = alive ? 0.0f : K56.clamp01((p - ep) / 0.12f);
-            float a = alive ? 1.0f : Math.max(0.15f, 1.0f - 0.8f * out);
-            float adv = win ? 1.0f : (alive ? K56.clamp01(p / Math.max(0.001f, ep)) : ep);
-            // visible walk shuffle while GREEN, frozen on RED
-            float walk = alive && green ? (float)Math.sin(t / 110.0 + (double)idx * 1.7) * 2.4f : 0.0f;
-            float px = startX + lane * adv + (alive && green ? Math.abs(walk) : 0.0f);
-            K56.actor(g, K56.name(e, idx), px, cy + 11.0f + walk + out * 13.0f, 20.0f, a, win && p >= 1.0f);
+            float dead = alive ? 0.0f : K56.clamp01((p - ep) / 0.09f);
+            float a = alive ? 1.0f : Math.max(0.12f, 1.0f - 0.85f * dead);
+            // distance travelled = GREEN time elapsed (frozen during RED); winner reaches the line
+            float reachP = K56.greenElapsed(Math.min(p, win ? 1.0f : ep), PH, band) / maxGreen;
+            float walk = alive && green ? (float)Math.sin(t / 90.0 + (double)idx * 1.6) * 2.2f : 0.0f;
+            float px = startX + lane * reachP + (alive && green ? Math.abs(walk) : 0.0f);
+            K56.actor(g, K56.name(e, idx), px, cy + 11.0f + walk + dead * 13.0f, 20.0f, a, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), px, cy - 14.0f, 6.0f, win, a);
-            if (!alive && out < 0.4f) {
-                K56.burst(g, px, cy, 4.0f * (1.0f - out), 0xFFE5484D, 1.0f - out);
+            // caught moving on red -> shot
+            if (!alive && dead < 0.55f) {
+                K56.burst(g, px, cy, 5.0f * (1.0f - dead), 0xFFE5484D, 1.0f - dead);
+                K18.b(g, "\u2715", px, cy - 2.0f, 9.0f, K18.a(0xFFE5484D, 1.0f - dead), K18.c);
             }
         }
-        // big light banner, top-centre
+        // light banner
         String lbl = green ? "GREEN LIGHT" : "RED LIGHT";
         float lw = K18.a(lbl, 11.0f, K18.MC) + 16.0f;
         float lx = ax + aw / 2.0f;

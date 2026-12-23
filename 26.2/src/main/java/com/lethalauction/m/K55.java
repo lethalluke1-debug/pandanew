@@ -36,8 +36,8 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Tower Climb", "Musical Chairs", "Archery", "Red Light"};
-    private static final long[] r = new long[]{7000L, 6000L, 9500L, 7500L};
+    public static final String[] n = new String[]{"Red Light", "Archery"};
+    private static final long[] r = new long[]{8500L, 9500L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
@@ -252,7 +252,7 @@ public final class K55 {
         if (K55.B < 0 || K55.B >= nn) {
             K55.B = (int)(Math.random() * (double)nn);
         }
-        if (K55.s < 0 || K55.s > 3) {
+        if (K55.s < 0 || K55.s > 1) {
             K55.s = K55.b(K9.ax);
         }
         K55.u = false;
