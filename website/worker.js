@@ -2000,6 +2000,16 @@ function decodeJwtPayload(jwt) {
   }
 }
 
+// The redirect URI MUST byte-for-byte match one registered in the Google OAuth client, and must be the
+// same string in the auth request and the token exchange. We pin it to the live site (overridable with a
+// GOOGLE_REDIRECT_URI or SITE_ORIGIN secret) so opening /login from the workers.dev URL can't send Google a
+// redirect it doesn't recognise (Error 400 redirect_uri_mismatch).
+function googleRedirectUri(env, url) {
+  if (env.GOOGLE_REDIRECT_URI) return env.GOOGLE_REDIRECT_URI.trim();
+  const base = (env.SITE_ORIGIN || "https://lethalclient.com").trim().replace(/\/+$/, "");
+  return base + "/auth/google/callback";
+}
+
 async function googleStart(request, env, url) {
   const cid = env.GOOGLE_CLIENT_ID || "";
   if (!cid) {
@@ -2009,7 +2019,7 @@ async function googleStart(request, env, url) {
       '<p><a style="color:#66c8f4" href="/login">Back to sign in</a></p></div></body>');
   }
   const state = hex(crypto.getRandomValues(new Uint8Array(16)));
-  const redirectUri = url.origin + "/auth/google/callback";
+  const redirectUri = googleRedirectUri(env, url);
   const auth = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   auth.searchParams.set("client_id", cid);
   auth.searchParams.set("redirect_uri", redirectUri);
@@ -2036,7 +2046,7 @@ async function googleCallback(request, env, url) {
   const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)lc_gstate=([a-f0-9]+)/);
   const want = m ? m[1] : "";
   if (!code || !state || !want || state !== want) return Response.redirect(url.origin + "/login?error=google", 302);
-  const redirectUri = url.origin + "/auth/google/callback";
+  const redirectUri = googleRedirectUri(env, url);
   const form = new URLSearchParams();
   form.set("code", code);
   form.set("client_id", cid);
@@ -3631,6 +3641,7 @@ const STORE_HTML = `<title>Lethal Client</title>
     <nav class="nav-links">
       <a class="navlink" href="#features">Features</a>
       <a class="navlink" href="#faq">FAQ</a>
+      <a class="btn btn-ghost" href="/login">Log in</a>
       <a class="btn btn-primary" href="/download">Download</a>
     </nav>
   </div>
