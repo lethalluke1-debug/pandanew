@@ -148,7 +148,8 @@ public final class K80 {
                         if (mf.has("liveBroadcastDetails")) {
                             JsonObject lbd = mf.getAsJsonObject("liveBroadcastDetails");
                             if (lbd.has("startTimestamp")) {
-                                sbStart = java.time.Instant.parse(lbd.get("startTimestamp").getAsString()).toEpochMilli();
+                                // format is e.g. "2024-01-02T15:59:30+00:00" (offset, not Z) -> OffsetDateTime
+                                sbStart = java.time.OffsetDateTime.parse(lbd.get("startTimestamp").getAsString()).toInstant().toEpochMilli();
                             }
                         }
                     } catch (Throwable ignored) {}
