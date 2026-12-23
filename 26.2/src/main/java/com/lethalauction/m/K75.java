@@ -38,24 +38,34 @@ public final class K75 {
     private K75() {
     }
 
-    // Loaded avatar, or null while it downloads / on failure. Safe to call every frame.
+    // Circular avatar, or null while it downloads / on failure. Safe to call every frame.
     public static Avatar get(String url) {
+        return fetch(url, true);
+    }
+
+    // Rectangular image (e.g. a stream thumbnail), or null while it downloads / on failure.
+    public static Avatar getRect(String url) {
+        return fetch(url, false);
+    }
+
+    private static Avatar fetch(String url, boolean circle) {
         if (url == null || url.isEmpty()) {
             return null;
         }
-        Avatar a = CACHE.get(url);
+        String key = (circle ? "c|" : "r|") + url;
+        Avatar a = CACHE.get(key);
         if (a != null) {
             return a;
         }
-        if (LOADING.add(url)) {
-            Thread th = new Thread(() -> K75.load(url), "lethal-avatar");
+        if (LOADING.add(key)) {
+            Thread th = new Thread(() -> K75.load(url, circle, key), "lethal-image");
             th.setDaemon(true);
             th.start();
         }
         return null;
     }
 
-    private static void load(String url) {
+    private static void load(String url, boolean circle, String key) {
         try {
             HttpURLConnection c = (HttpURLConnection)URI.create(url).toURL().openConnection();
             c.setConnectTimeout(6000);
@@ -64,7 +74,7 @@ public final class K75 {
             c.setRequestProperty("User-Agent", "LethalClient");
             if (c.getResponseCode() / 100 != 2) {
                 c.disconnect();
-                LOADING.remove(url);
+                LOADING.remove(key);
                 return;
             }
             byte[] bytes;
@@ -74,47 +84,46 @@ public final class K75 {
             c.disconnect();
             BufferedImage bi = ImageIO.read((InputStream)new ByteArrayInputStream(bytes));
             if (bi == null) {
-                LOADING.remove(url);
+                LOADING.remove(key);
                 return;
             }
             int w = bi.getWidth();
             int h = bi.getHeight();
             NativeImage img = new NativeImage(w, h, true);
-            // circular alpha mask with a ~1.5px soft edge, so the avatar draws as a clean circle over any background
             float cx = (w - 1) / 2.0f;
             float cy = (h - 1) / 2.0f;
             float rad = Math.min(w, h) / 2.0f;
             for (int y = 0; y < h; ++y) {
                 for (int x = 0; x < w; ++x) {
-                    float dx = x - cx;
-                    float dy = y - cy;
-                    float d = (float)Math.sqrt(dx * dx + dy * dy);
                     int a = 255;
-                    if (d > rad) {
-                        a = 0;
-                    } else if (d > rad - 1.5f) {
-                        a = (int)(255.0f * (rad - d) / 1.5f);
+                    if (circle) {
+                        // circular alpha mask with a ~1.5px soft edge
+                        float dx = x - cx;
+                        float dy = y - cy;
+                        float d = (float)Math.sqrt(dx * dx + dy * dy);
+                        if (d > rad) a = 0;
+                        else if (d > rad - 1.5f) a = (int)(255.0f * (rad - d) / 1.5f);
                     }
                     img.setPixel(x, y, a << 24 | bi.getRGB(x, y) & 0xFFFFFF);
                 }
             }
-            Minecraft.getInstance().execute(() -> K75.register(url, img, w, h));
+            Minecraft.getInstance().execute(() -> K75.register(key, img, w, h));
         } catch (Throwable t) {
-            LOADING.remove(url);
+            LOADING.remove(key);
         }
     }
 
-    private static void register(String url, NativeImage img, int w, int h) {
+    private static void register(String key, NativeImage img, int w, int h) {
         try {
-            String path = "pfp/" + Integer.toHexString(url.hashCode() & Integer.MAX_VALUE);
+            String path = "img/" + Integer.toHexString(key.hashCode() & Integer.MAX_VALUE);
             Identifier id = Identifier.fromNamespaceAndPath((String)"lethalauction", (String)path);
-            DynamicTexture tex = new DynamicTexture(() -> "Lethal Client avatar", img);
+            DynamicTexture tex = new DynamicTexture(() -> "Lethal Client image", img);
             Minecraft.getInstance().getTextureManager().register(id, (AbstractTexture)tex);
-            CACHE.put(url, new Avatar(id, w, h));
+            CACHE.put(key, new Avatar(id, w, h));
         } catch (Throwable t) {
             // ignore
         } finally {
-            LOADING.remove(url);
+            LOADING.remove(key);
         }
     }
 }

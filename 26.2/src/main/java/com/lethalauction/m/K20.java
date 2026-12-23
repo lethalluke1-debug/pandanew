@@ -936,27 +936,23 @@ extends Screen {
         float pulse = 0.5f + 0.5f * (float)Math.sin((double)now / 350.0);
         float savedH = K18.h;
 
-        // ---- filtered list of live streamers ----
-        java.util.ArrayList<Integer> idx = new java.util.ArrayList<Integer>();
-        for (int i = 0; i < LS_NAME.length; ++i) {
-            if (this.lsFilter == 1 && LS_PLAT[i] != 0) continue;
-            if (this.lsFilter == 2 && LS_PLAT[i] != 1) continue;
-            idx.add(i);
+        // ---- data source: live from the worker, or mock while that's empty/unreachable ----
+        K76.ensureFresh();
+        java.util.List<K76.Stream> base = K76.streams();
+        boolean real = !base.isEmpty() || (K76.everTried() && K76.updatedAt() > 0L);
+        if (!real) {
+            java.util.ArrayList<K76.Stream> mk = new java.util.ArrayList<K76.Stream>();
+            for (int i = 0; i < LS_NAME.length; ++i)
+                mk.add(new K76.Stream(LS_NAME[i], LS_NAME[i], "", LS_TITLE[i], "", LS_PFP[i], LS_PLAT[i], true, LS_VIEW[i]));
+            base = mk;
         }
-        idx.sort((a, b) -> LS_VIEW[b] - LS_VIEW[a]);
-        if (idx.isEmpty()) idx.add(0);
-        if (!idx.contains(this.lsFeatured)) this.lsFeatured = idx.get(0);
+        boolean mock = !real;
 
         // ---- header ----
         K18.b(g, K22.a(61929), 258.0f, (float)(t + 84), 19.0f, acc, K22.a);
         K18.a(g, "LIVE", 276.0f, (float)(t + 80), 19.0f, fg, K18.d);
         float lw = K18.a("LIVE ", 19.0f, K18.d);
         K18.a(g, "STREAMS", 276.0f + lw, (float)(t + 80), 19.0f, acc, K18.d);
-        int liveN = idx.size();
-        String lc = liveN + " live";
-        float lcw = K18.a(lc, 11.0f, K18.a);
-        K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
-        K18.c(g, lc, 1012.0f, (float)(t + 84), 11.0f, muted, K18.a);
 
         // ---- filter chips ----
         String[] fnames = {"All", "Twitch", "YouTube"};
@@ -969,28 +965,64 @@ extends Screen {
                 on ? K18.a(acc, 0.18f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF), on ? acc : 0x14FFFFFF);
             K18.b(g, fnames[i], fx + fw / 2.0f, (float)(t + 115), 11.0f, on ? fg : -4477500, on ? K18.c : K18.b);
             final int fi = i;
-            this.a(Math.round(fx), t + 104, Math.round(fw), 22, () -> {
-                this.lsFilter = fi;
-                this.lsPreviewAt = System.currentTimeMillis();
-            });
+            this.a(Math.round(fx), t + 104, Math.round(fw), 22, () -> { this.lsFilter = fi; this.lsPreviewAt = System.currentTimeMillis(); });
             fx += fw + 7.0f;
         }
 
-        // ---- featured preview panel (crossfades on update) ----
-        int px = 240, py = t + 132, pw = 500, ph = 268;
-        if (now - this.lsPreviewAt > 4000L) {
-            this.lsPrevFrame = this.lsCurFrame;
-            this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;
-            this.lsPreviewAt = now;
+        // ---- filter + sort (most watching first) ----
+        java.util.ArrayList<K76.Stream> rows = new java.util.ArrayList<K76.Stream>();
+        for (K76.Stream s : base) {
+            if (this.lsFilter == 1 && s.platform != 0) continue;
+            if (this.lsFilter == 2 && s.platform != 1) continue;
+            rows.add(s);
         }
-        float fade = Math.min(1.0f, (float)(now - this.lsPreviewAt) / 600.0f);
+        rows.sort((a, b) -> b.viewers - a.viewers);
+
+        int liveN = 0;
+        for (K76.Stream s : rows) if (s.live) ++liveN;
+        String lc = liveN + " live";
+        float lcw = K18.a(lc, 11.0f, K18.a);
+        K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
+        K18.c(g, lc, 1012.0f, (float)(t + 84), 11.0f, muted, K18.a);
+
+        // ---- empty state ----
+        if (rows.isEmpty()) {
+            K18.a(g, 240, t + 132, 772, 268, 14, 0x12FFFFFF, cardBorder);
+            K18.b(g, K22.a(60656), 626.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
+            K18.b(g, "No one is live right now", 626.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
+            K18.b(g, "Creators show up here when they go live.", 626.0f, (float)(t + 306), 10.0f, -8355712, K18.a);
+            return t + 450;
+        }
+        if (this.lsFeatured < 0 || this.lsFeatured >= rows.size()) this.lsFeatured = 0;
+        int f = this.lsFeatured;
+        K76.Stream fs = rows.get(f);
+        boolean fLive = fs.live;
+
+        // ---- featured preview panel (real thumbnail, else animated placeholder) ----
+        int px = 240, py = t + 132, pw = 500, ph = 268;
         K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
-        this.lsFrame(g, px, py, pw, ph, this.lsPrevFrame, 1.0f - fade, now);
-        this.lsFrame(g, px, py, pw, ph, this.lsCurFrame, fade, now);
-        K18.a(g, px + 12, py + 12, 54, 20, 6, 0xB0000000);
-        K18.a(g, (float)(px + 24), (float)(py + 22), 3.2f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
-        K18.a(g, "LIVE", (float)(px + 32), (float)(py + 22), 10.0f, -1, K18.c);
-        boolean yt = LS_PLAT[this.lsFeatured] == 1;
+        K75.Avatar thumb = fs.thumb.isEmpty() ? null : K75.getRect(fs.thumb);
+        if (thumb != null) {
+            K18.a(g, px, py, pw, ph, thumb.w, thumb.h, -1);
+        } else {
+            if (now - this.lsPreviewAt > 4000L) {
+                this.lsPrevFrame = this.lsCurFrame;
+                this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;
+                this.lsPreviewAt = now;
+            }
+            float fade = Math.min(1.0f, (float)(now - this.lsPreviewAt) / 600.0f);
+            this.lsFrame(g, px, py, pw, ph, this.lsPrevFrame, 1.0f - fade, now);
+            this.lsFrame(g, px, py, pw, ph, this.lsCurFrame, fade, now);
+        }
+        if (fLive) {
+            K18.a(g, px + 12, py + 12, 54, 20, 6, 0xB0000000);
+            K18.a(g, (float)(px + 24), (float)(py + 22), 3.2f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
+            K18.a(g, "LIVE", (float)(px + 32), (float)(py + 22), 10.0f, -1, K18.c);
+        } else {
+            K18.a(g, px + 12, py + 12, 62, 20, 6, 0xB0000000);
+            K18.a(g, "OFFLINE", (float)(px + 19), (float)(py + 22), 9.0f, -6710887, K18.c);
+        }
+        boolean yt = fs.platform == 1;
         int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
         K18.a(g, px + pw - 84, py + 12, 72, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
         K18.b(g, K22.a(yt ? 60560 : 60677), (float)(px + pw - 66), (float)(py + 23), 11.0f, -1, K22.a);
@@ -999,58 +1031,65 @@ extends Screen {
             int a = (int)(((float)i / 68.0f) * 185.0f);
             K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
         }
-        int f = this.lsFeatured;
         int infoX = px + 18;
-        K75.Avatar fp = K75.get(LS_PFP[f]);
+        K75.Avatar fp = fs.avatar.isEmpty() ? null : K75.get(fs.avatar);
         if (fp != null) {
             K18.a(g, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
             infoX = px + 60;
         }
-        K18.a(g, LS_NAME[f], (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
-        int fpl = LS_PLAT[f] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
-        K18.b(g, K22.a(LS_PLAT[f] == 1 ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
-        K18.a(g, this.lsViewers(f, now) + " watching  ·  " + LS_TITLE[f], (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+        K18.a(g, fs.name, (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
+        int fpl = yt ? 0xFFFF3B30 : 0xFF9146FF;
+        K18.b(g, K22.a(yt ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
+        int fView = mock ? this.lsJitter(fs.viewers, f, now) : fs.viewers;
+        String fline = fLive ? fView + " watching" + (fs.title.isEmpty() ? "" : "  ·  " + fs.title) : (fs.title.isEmpty() ? "Offline" : fs.title);
+        K18.a(g, fline, (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
 
-        // ---- WATCH LIVE button (orange) ----
-        final int ff = f;
-        this.a(g, px, py + ph + 8, pw, 34, "WATCH LIVE", 0xFFF0892A, 0xFFFFA544, 0xFF1A1206, () -> this.watchLive(LS_NAME[ff], LS_PLAT[ff]));
+        // ---- WATCH LIVE button ----
+        final K76.Stream fsb = fs;
+        this.a(g, px, py + ph + 8, pw, 34, fLive ? "WATCH LIVE" : "VIEW CHANNEL", 0xFFF0892A, 0xFFFFA544, 0xFF1A1206, () -> this.watchLive(fsb));
 
         // ---- right-hand streamer list (staggered fade-in) ----
         int lx = 752, lwid = 265;
         int ly = t + 132;
         K18.a(g, "STREAMERS", (float)lx, (float)(t + 120), 8.5f, -8355712, K18.c);
-        for (int r = 0; r < idx.size(); ++r) {
-            int i = idx.get(r);
+        int maxRows = 7;
+        for (int r = 0; r < rows.size() && r < maxRows; ++r) {
+            K76.Stream s = rows.get(r);
             float a = Math.max(0.0f, Math.min(1.0f, (float)(now - this.Y - (long)r * 55L) / 220.0f));
-            this.lsRowAnim[r] = a;
+            if (r < this.lsRowAnim.length) this.lsRowAnim[r] = a;
             K18.h = savedH * a;
             int rowY = ly + r * 44;
             float ox = (1.0f - a) * 16.0f;
-            boolean sel = i == this.lsFeatured;
+            boolean sel = r == f;
             boolean hov = this.aU >= (float)lx && this.aU < (float)(lx + lwid) && this.aV >= (float)rowY && this.aV < (float)(rowY + 40);
             K18.a(g, Math.round((float)lx + ox), rowY, lwid, 40, 9,
                 sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
-            int av = LS_PLAT[i] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
+            int av = s.platform == 1 ? 0xFFFF3B30 : 0xFF9146FF;
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
-            K75.Avatar pfp = K75.get(LS_PFP[i]);
+            K75.Avatar pfp = s.avatar.isEmpty() ? null : K75.get(s.avatar);
             if (pfp != null) {
                 K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
             } else {
                 K18.a(g, (float)(avx + 12), (float)(avy + 12), 12.0f, 0x22FFFFFF);
-                K18.b(g, LS_NAME[i].substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
+                K18.b(g, s.name.isEmpty() ? "?" : s.name.substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
             }
-            K18.a(g, LS_NAME[i], (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
-            K18.a(g, LS_TITLE[i], (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
-            String vs = Integer.toString(this.lsViewers(i, now));
-            float vx = (float)(lx + lwid) + ox - 9.0f;
-            K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
-            float vsw = K18.a(vs, 11.0f, K18.c);
-            K18.b(g, K22.a(LS_PLAT[i] == 1 ? 60560 : 60677), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, av, K22.a);
-            final int fi2 = i;
+            K18.a(g, s.name, (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
+            K18.a(g, s.live ? (s.title.isEmpty() ? "live" : s.title) : "offline", (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
+            if (s.live) {
+                int shown = mock ? this.lsJitter(s.viewers, r, now) : s.viewers;
+                String vs = Integer.toString(shown);
+                float vx = (float)(lx + lwid) + ox - 9.0f;
+                K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
+                float vsw = K18.a(vs, 11.0f, K18.c);
+                K18.b(g, K22.a(s.platform == 1 ? 60560 : 60677), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, av, K22.a);
+            } else {
+                K18.b(g, K22.a(s.platform == 1 ? 60560 : 60677), (float)(lx + lwid) + ox - 14.0f, (float)(rowY + 25), 11.5f, 0x55FFFFFF, K22.a);
+            }
+            final int fr = r;
             this.a(lx, rowY, lwid, 40, () -> {
-                if (this.lsFeatured != fi2) {
-                    this.lsFeatured = fi2;
+                if (this.lsFeatured != fr) {
+                    this.lsFeatured = fr;
                     this.lsPrevFrame = this.lsCurFrame;
                     this.lsPreviewAt = System.currentTimeMillis();
                 }
@@ -1060,11 +1099,11 @@ extends Screen {
         return t + 450;
     }
 
-    // mock viewer count with a quick live-feeling jitter (swapped for the real number once the backend feeds it)
-    private int lsViewers(int i, long now) {
-        int wig = (int)Math.round(Math.sin((double)now / 400.0 + (double)i * 1.7) * 2.0)
-                + (int)Math.round(Math.sin((double)now / 150.0 + (double)i) * 1.0);
-        return Math.max(0, LS_VIEW[i] + wig);
+    // mock viewer count with a quick live-feeling jitter (real counts come straight from the worker)
+    private int lsJitter(int baseV, int seed, long now) {
+        int wig = (int)Math.round(Math.sin((double)now / 400.0 + (double)seed * 1.7) * 2.0)
+                + (int)Math.round(Math.sin((double)now / 150.0 + (double)seed) * 1.0);
+        return Math.max(0, baseV + wig);
     }
 
     private void lsFrame(GuiGraphicsExtractor g, int x, int y, int w, int h, int frame, float alpha, long now) {
@@ -1081,16 +1120,17 @@ extends Screen {
         }
     }
 
-    private void watchLive(String name, int plat) {
-        String url = plat == 1 ? "https://www.youtube.com/@" + name + "/live" : "https://www.twitch.tv/" + name;
+    private void watchLive(K76.Stream s) {
+        String name = s.name;
+        String url = !s.url.isEmpty() ? s.url : (s.platform == 1 ? "https://www.youtube.com/@" + s.handle + "/live" : "https://www.twitch.tv/" + s.handle);
         try {
-            net.minecraft.network.chat.MutableComponent link = net.minecraft.network.chat.Component.literal(url).withStyle(s -> s
+            net.minecraft.network.chat.MutableComponent link = net.minecraft.network.chat.Component.literal(url).withStyle(st -> st
                 .withClickEvent(new net.minecraft.network.chat.ClickEvent.OpenUrl(java.net.URI.create(url)))
                 .withUnderlined(Boolean.TRUE)
                 .withColor(0x4FC3F7));
             net.minecraft.network.chat.MutableComponent msg = net.minecraft.network.chat.Component.literal("")
-                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("[Lethal] ").withStyle(s -> s.withColor(this.ak & 0xFFFFFF).withBold(Boolean.TRUE)))
-                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("Watch " + name + " live \u2192 ").withStyle(s -> s.withColor(0xF0F0F5)))
+                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("[Lethal] ").withStyle(st -> st.withColor(this.ak & 0xFFFFFF).withBold(Boolean.TRUE)))
+                .append((net.minecraft.network.chat.Component)net.minecraft.network.chat.Component.literal("Watch " + name + " \u2192 ").withStyle(st -> st.withColor(0xF0F0F5)))
                 .append((net.minecraft.network.chat.Component)link);
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) {
