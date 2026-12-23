@@ -926,6 +926,8 @@ extends Screen {
 
     // ===================== Live Streams tab =====================
     private static final int[] LS_FRAME = {0xFF14212B, 0xFF231826, 0xFF112219};
+    // default Steve head when a streamer has no profile picture
+    private static final String STEVE_PFP = "https://mc-heads.net/avatar/MHF_Steve/64";
 
     private int liveStreams(GuiGraphicsExtractor g, int t) {
         int acc = this.ak;
@@ -1025,7 +1027,7 @@ extends Screen {
             K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
         }
         int infoX = px + 18;
-        K75.Avatar fp = fs.avatar.isEmpty() ? null : K75.get(fs.avatar);
+        K75.Avatar fp = K75.get(fs.avatar.isEmpty() ? STEVE_PFP : fs.avatar);
         if (fp != null) {
             K18.a(g, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
             infoX = px + 60;
@@ -1060,7 +1062,7 @@ extends Screen {
             int av = s.platform == 1 ? 0xFFFF3B30 : 0xFF9146FF;
             int avx = Math.round((float)lx + ox) + 8;
             int avy = rowY + 8;
-            K75.Avatar pfp = s.avatar.isEmpty() ? null : K75.get(s.avatar);
+            K75.Avatar pfp = K75.get(s.avatar.isEmpty() ? STEVE_PFP : s.avatar);
             if (pfp != null) {
                 K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
             } else {

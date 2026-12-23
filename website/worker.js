@@ -3449,6 +3449,23 @@ const ADMIN_HTML = `<!doctype html>
   .head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:4px; }
   .grow { flex:1 1 200px; }
   @media (max-width:640px){ .hide-sm{ display:none; } }
+  /* ---- stream (creator handle) cell ---- */
+  .streamcell { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+  .streamcell input { padding:8px 10px; font-size:13px; width:128px; }
+  .streamcell .sbtn { padding:8px 11px; font-size:13px; }
+  .livedot { display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; }
+  .livedot.on { background:#36d39a; box-shadow:0 0 7px #36d39a; }
+  .livedot.off { background:#3a4660; }
+  .plat-dd { position:relative; display:inline-block; }
+  .plat-btn { display:flex; gap:7px; align-items:center; padding:8px 11px; font-size:13px; min-width:104px; }
+  .plat-btn .pdot { width:9px; height:9px; border-radius:2px; flex:none; }
+  .plat-btn .caret { margin-left:auto; transition:transform .18s ease; opacity:.7; }
+  .plat-dd.open .plat-btn .caret { transform:rotate(180deg); }
+  .plat-menu { position:absolute; top:calc(100% + 5px); left:0; min-width:100%; background:#141a2b; border:1px solid var(--border); border-radius:10px; padding:5px; z-index:40; opacity:0; transform:translateY(-7px) scale(.97); transform-origin:top; pointer-events:none; transition:opacity .17s ease, transform .17s ease; box-shadow:0 14px 34px rgba(0,0,0,.55); }
+  .plat-dd.open .plat-menu { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; }
+  .plat-opt { display:flex; gap:8px; align-items:center; padding:7px 10px; border-radius:7px; cursor:pointer; font-size:13px; white-space:nowrap; }
+  .plat-opt:hover { background:#1f2a3e; }
+  .plat-opt .pdot { width:9px; height:9px; border-radius:2px; flex:none; }
 </style>
 </head>
 <body>
@@ -3524,7 +3541,7 @@ const ADMIN_HTML = `<!doctype html>
 var $ = function (id) { return document.getElementById(id); };
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 var pw = ls("lc_admin_pw") || "";
-var players = [], settings = {};
+var players = [], settings = {}, streams = {};
 
 function toast(msg, bad) { var t = $("toast"); t.textContent = msg; t.className = "show" + (bad ? " bad" : ""); clearTimeout(toast.t); toast.t = setTimeout(function () { t.className = ""; }, 2400); }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
@@ -3565,6 +3582,7 @@ async function doLogin() {
     showApp();
     applyList(data);
     loadPlayers();
+    loadStreams();
   } finally { busy = false; }
 }
 
@@ -3573,6 +3591,7 @@ async function loadAll() {
   showApp();
   applyList(data);
   loadPlayers();
+  loadStreams();
 }
 
 function applyList(data) {
@@ -3635,7 +3654,7 @@ function renderPlayers() {
       roles.map(function (r) { return '<option value="' + r + '"' + (cur === r ? " selected" : "") + '>' + (slot === 2 && r === "member" ? "— none —" : r.charAt(0).toUpperCase() + r.slice(1)) + '</option>'; }).join("") +
       '</select>';
   }
-  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Role</th><th>2nd role</th></tr></thead><tbody>' +
+  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Role</th><th>2nd role</th><th>Stream</th></tr></thead><tbody>' +
     list.map(function (p) {
       var dot = (now - (p.seen || 0) < ONLINE_MS)
         ? '<span title="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d39a;box-shadow:0 0 7px #36d39a;flex:none"></span>'
@@ -3644,7 +3663,8 @@ function renderPlayers() {
         '<td>' + verCell(p) + '</td>' +
         '<td class="muted">' + ago(p.seen) + '</td>' +
         '<td>' + sel(p, 1) + '</td>' +
-        '<td>' + sel(p, 2) + '</td></tr>';
+        '<td>' + sel(p, 2) + '</td>' +
+        '<td>' + streamCell(p) + '</td></tr>';
     }).join("") + '</tbody></table>';
   Array.prototype.forEach.call(document.querySelectorAll(".roleSel"), function (s) {
     s.onchange = function () {
@@ -3653,9 +3673,82 @@ function renderPlayers() {
       var p = players.find(function (x) { return x.uuid === uuid; });
       var body = { uuid: uuid };
       if (slot === "2") { if (p) p.role2 = s.value; body.role2 = s.value; } else { if (p) p.role = s.value; body.role = s.value; }
-      api("setrole", body).then(function () { toast("Role updated"); }).catch(function () {});
+      api("setrole", body).then(function () { toast("Role updated"); renderPlayers(); }).catch(function () {});
     };
   });
+}
+
+function isCreator(p) {
+  return [p.role, p.role2].some(function (r) { return String(r || "").trim().toLowerCase() === "creator"; });
+}
+function platLabel(v) { return v === "youtube" ? "YouTube" : "Twitch"; }
+function platColor(v) { return v === "youtube" ? "#ff3b30" : "#9146ff"; }
+function streamCell(p) {
+  if (!isCreator(p)) return '<span class="muted" style="font-size:12px">give Creator rank →</span>';
+  var c = streams[p.uuid];
+  var plat = (c && c.platform) ? c.platform : "twitch";
+  var handle = (c && c.handle) ? c.handle : "";
+  var live = !!(c && c.state && c.state.live);
+  var dot = c ? '<span class="livedot ' + (live ? "on" : "off") + '" title="' + (live ? "live now" : "offline") + '"></span>' : '';
+  return '<div class="streamcell" data-uuid="' + esc(p.uuid) + '">' +
+      '<div class="plat-dd" data-plat="' + plat + '">' +
+        '<button type="button" class="plat-btn"><span class="pdot" style="background:' + platColor(plat) + '"></span><span class="plabel">' + platLabel(plat) + '</span><span class="caret">&#9662;</span></button>' +
+        '<div class="plat-menu">' +
+          '<div class="plat-opt" data-v="twitch"><span class="pdot" style="background:#9146ff"></span>Twitch</div>' +
+          '<div class="plat-opt" data-v="youtube"><span class="pdot" style="background:#ff3b30"></span>YouTube</div>' +
+        '</div>' +
+      '</div>' +
+      '<input class="shandle" type="text" placeholder="handle" value="' + esc(handle) + '">' +
+      '<button type="button" class="sbtn primary sstore">Save</button>' +
+      (c ? '<button type="button" class="sbtn danger sremove" title="remove">&#10005;</button>' : '') +
+      dot +
+    '</div>';
+}
+
+async function loadStreams() {
+  try { var d = await api("stream-list"); streams = {}; (d.creators || []).forEach(function (c) { streams[c.uuid] = c; }); renderPlayers(); } catch (e) {}
+}
+function closeAllDD() { Array.prototype.forEach.call(document.querySelectorAll(".plat-dd.open"), function (d) { d.classList.remove("open"); }); }
+function onStreamClick(e) {
+  var opt = e.target.closest ? e.target.closest(".plat-opt") : null;
+  var btn = e.target.closest ? e.target.closest(".plat-btn") : null;
+  var store = e.target.closest ? e.target.closest(".sstore") : null;
+  var remove = e.target.closest ? e.target.closest(".sremove") : null;
+  if (opt) {
+    var dd = opt.closest(".plat-dd");
+    dd.setAttribute("data-plat", opt.getAttribute("data-v"));
+    dd.querySelector(".plabel").textContent = opt.textContent.trim();
+    dd.querySelector(".plat-btn .pdot").style.background = opt.querySelector(".pdot").style.background;
+    dd.classList.remove("open");
+    return;
+  }
+  if (btn) {
+    var d2 = btn.closest(".plat-dd");
+    var wasOpen = d2.classList.contains("open");
+    closeAllDD();
+    if (!wasOpen) d2.classList.add("open");
+    e.stopPropagation();
+    return;
+  }
+  if (store) { saveStream(store.closest(".streamcell")); return; }
+  if (remove) { removeStream(remove.closest(".streamcell")); return; }
+}
+function saveStream(cell) {
+  if (!cell) return;
+  var uuid = cell.getAttribute("data-uuid");
+  var plat = cell.querySelector(".plat-dd").getAttribute("data-plat");
+  var handle = (cell.querySelector(".shandle").value || "").trim();
+  if (!handle) { toast("Enter a handle first", true); return; }
+  var b = cell.querySelector(".sstore"); b.disabled = true; b.textContent = "…";
+  api("stream-set", { uuid: uuid, platform: plat, handle: handle }).then(function () {
+    toast("Saved — shows on the client within a minute or two");
+    loadStreams();
+  }).catch(function () { b.disabled = false; b.textContent = "Save"; });
+}
+function removeStream(cell) {
+  if (!cell) return;
+  var uuid = cell.getAttribute("data-uuid");
+  api("stream-remove", { uuid: uuid }).then(function () { toast("Removed from Live Streams"); loadStreams(); }).catch(function () {});
 }
 
 // ---- events ----
@@ -3663,6 +3756,8 @@ $("loginBtn").addEventListener("click", function () { doLogin(); });
 $("pw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
 $("logoutBtn").addEventListener("click", function () { showLogin(""); });
 $("pSearch").addEventListener("input", renderPlayers);
+$("playersBox").addEventListener("click", onStreamClick);
+document.addEventListener("click", function () { closeAllDD(); });
 
 $("maint").addEventListener("click", function () {
   var next = !settings.maintenance;
@@ -3723,7 +3818,7 @@ function renderTargets() {
 }
 
 // Refresh players + last-seen every 20s while logged in.
-setInterval(function () { if (pw && $("app").style.display !== "none") { loadPlayers(); api("list").then(applyList).catch(function () {}); } }, 20000);
+setInterval(function () { if (pw && $("app").style.display !== "none") { loadPlayers(); loadStreams(); api("list").then(applyList).catch(function () {}); } }, 20000);
 
 // ---- start ----
 if (pw) { loadAll().catch(function () { showLogin(""); }); } else { showLogin(""); }
