@@ -452,17 +452,37 @@ final class K56 {
             float bob = alive ? (float)Math.sin(t / 240.0 + (double)idx) * 1.2f : 6.0f * fade;
             K56.actor(g, K56.name(e, idx), left, cy + 11.0f + bob, 22.0f, a, win && p >= 1.0f);
             K56.tag(g, K56.name(e, idx), left, cy - 15.0f, 6.0f, win, a);
-            // everyone keeps loosing arrows on a repeating cycle, so there's always motion
+            // a bow beside the archer
+            float bowX = left + 12.0f;
+            K18.a(g, Math.round(bowX), Math.round(cy - 9.0f), 2, 18, K18.a(win ? acc : 0xFF8A5A2B, a));
+            K18.a(g, Math.round(bowX - 1.0f), Math.round(cy - 9.0f), 1, 18, K18.a(0x66FFFFFF, a * 0.6f));
+            // everyone keeps loosing big, clearly-visible arrows on a repeating cycle
             if (alive) {
                 boolean stick = win && p >= 1.0f;
-                float fc = stick ? 1.0f : ((float)t / 1000.0f + K56.rnd(idx)) % 1.0f;
-                float endX = win ? tcx : tcx + 14.0f + K56.rnd(idx * 7) * 18.0f;
-                float endY = win ? tcy : tcy + (K56.rnd(idx * 3) - 0.5f) * 52.0f;
-                float fly = K56.ease(K56.clamp01(fc / 0.72f));
-                float arx = fc < 0.1f ? left + 14.0f : K56.lerp(left + 16.0f, endX, fly);
-                float ary = fc < 0.1f ? cy : K56.lerp(cy, endY, fly);
-                K18.a(g, (int)(arx - 10.0f), (int)ary, 10, 1, K18.a(win ? acc : 0xFFE0C070, a));
-                K18.a(g, arx, ary, win ? 2.6f : 2.0f, K18.a(win ? acc : 0xFFE0C070, a));
+                float fc = stick ? 1.0f : ((float)t / 1150.0f + K56.rnd(idx)) % 1.0f;
+                float endX = win ? tcx : tcx + 14.0f + K56.rnd(idx * 7) * 16.0f;
+                float endY = win ? tcy : tcy + (K56.rnd(idx * 3) - 0.5f) * 54.0f;
+                int shaft = win ? acc : 0xFFE8C87A;
+                float arx;
+                float ary;
+                if (fc < 0.22f) {
+                    float d = K56.clamp01(fc / 0.22f);   // drawing the arrow back on the bow
+                    arx = bowX + 18.0f - 7.0f * d;
+                    ary = cy;
+                } else {
+                    float fly = K56.ease(K56.clamp01((fc - 0.22f) / 0.62f));
+                    arx = K56.lerp(bowX + 18.0f, endX, fly);
+                    ary = K56.lerp(cy, endY, fly) - (float)Math.sin((double)fly * Math.PI) * 16.0f;  // arc through the air
+                }
+                // shaft
+                K18.a(g, Math.round(arx - 18.0f), Math.round(ary - 1.0f), 18, 2, K18.a(shaft, a));
+                // arrowhead + barbs
+                K18.a(g, arx + 1.0f, ary, 2.4f, K18.a(win ? acc : 0xFFF4E4AC, a));
+                K18.a(g, Math.round(arx - 3.0f), Math.round(ary - 3.0f), 3, 2, K18.a(shaft, a));
+                K18.a(g, Math.round(arx - 3.0f), Math.round(ary + 2.0f), 3, 2, K18.a(shaft, a));
+                // fletching (red/blue feathers at the tail)
+                K18.a(g, Math.round(arx - 20.0f), Math.round(ary - 3.0f), 4, 2, K18.a(0xFFE24A4A, a));
+                K18.a(g, Math.round(arx - 20.0f), Math.round(ary + 1.0f), 4, 2, K18.a(0xFF4A86E2, a));
             }
         }
         if (p >= 1.0f) {

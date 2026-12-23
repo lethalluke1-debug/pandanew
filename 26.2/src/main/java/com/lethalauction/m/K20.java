@@ -2766,6 +2766,17 @@ extends Screen {
         K18.a(g, 241, y, 765, h, 10, cardFill, cardBorder);
         K18.a(g, "Chat box", 257.0f, (float)(y + 22), 12.5f, -789515, K18.c);
         K18.a(g, "Your Twitch + YouTube chat, merged live.", 346.0f, (float)(y + 22), 10.0f, muted, K18.b);
+        // move the chat box onto your screen as an overlay
+        K18.a(g, "Show on screen", 684.0f, (float)(y + 22), 10.0f, -789515, K18.a);
+        this.a(g, 800, y + 14, K9.bj, () -> {
+            K9.bj = !K9.bj;
+            K9.b();
+        });
+        this.a(g, 856, y + 11, 146, 22, "Move chat box", this.a(-15395813), -13356484, -789515, () -> {
+            K9.bj = true;
+            K9.b();
+            this.minecraft.gui.setScreen((Screen)new K19(this, K59.Z));
+        });
         // connect row: handle fields + status dots + button
         K20.b(g, 265.0f, (float)(y + 50), 13.0f, 1.0f);
         this.a(g, this.bn, 283, y + 40, 250, 24, "your_twitch_username");
@@ -2854,7 +2865,7 @@ extends Screen {
             K9.ab = true;
             K9.bj = true;
             K9.b();
-            this.minecraft.gui.setScreen((Screen)new K19(this, K59.y));
+            this.minecraft.gui.setScreen((Screen)new K19(this, K59.Z));
         });
         return y += 62;
     }

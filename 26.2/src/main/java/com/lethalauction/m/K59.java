@@ -62,6 +62,7 @@ implements HudElement {
     private static final String[][] G;
     private static final String H = "https://static-cdn.jtvnw.net/emoticons/v2/";
     public static final K24 y;
+    public static final K24 Z;
 
     static String a(String s) {
         if (s == null || s.isEmpty()) {
@@ -114,7 +115,78 @@ implements HudElement {
         }
         int W = g.guiWidth();
         int H = g.guiHeight();
-        K59.b(g, K59.y.a(W), K59.y.b(H), K59.a());
+        K59.live(g, K59.Z.a(W), K59.Z.b(H), K9.bm);
+    }
+
+    // ---- movable on-screen chat box, driven by the connected live chat (K77) ----
+    static int liveLines() {
+        return 8;
+    }
+
+    static float liveH() {
+        return 34.0f + (float)K59.liveLines() * 13.0f + 8.0f;
+    }
+
+    static float liveW() {
+        return 224.0f;
+    }
+
+    public static void live(GuiGraphicsExtractor g, float x, float y, float s) {
+        Matrix3x2fStack p = g.pose();
+        p.pushMatrix();
+        p.translate(x, y);
+        p.scale(s);
+        K59.liveDraw(g);
+        p.popMatrix();
+    }
+
+    private static String liveFit(String s, float maxW, float size) {
+        if (s == null) {
+            return "";
+        }
+        if (K18.a(s, size, K18.MC) <= maxW) {
+            return s;
+        }
+        while (s.length() > 1 && K18.a(s + "\u2026", size, K18.MC) > maxW) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s + "\u2026";
+    }
+
+    private static void liveDraw(GuiGraphicsExtractor g) {
+        int W = Math.round(K59.liveW());
+        int hh = Math.round(K59.liveH());
+        K18.a(g, 0, 0, W, hh, 12, -435548650, 0x30FFFFFF);
+        boolean live = K77.running() && (K77.twitchState() == 2 || K77.youtubeState() == 2);
+        K18.a(g, "LIVE CHAT", 12.0f, 16.0f, 8.5f, -7695450, K18.MC);
+        long vc = Math.max(0, K77.twitchViewers()) + Math.max(0, K77.youtubeViewers());
+        String vtxt = K59.a(Math.max(0L, vc)) + " watching";
+        float vw = K18.a(vtxt, 9.0f, K18.MC);
+        float pillW = vw + 24.0f;
+        float pillX = (float)W - 12.0f - pillW;
+        K18.a(g, Math.round(pillX), 8, Math.round(pillW), 16, 8, live ? 0x33E5484D : 0x22FFFFFF);
+        K18.a(g, pillX + 11.0f, 16.0f, 3.0f, live ? -50340 : -7695450);
+        K18.a(g, vtxt, pillX + 19.0f, 16.0f, 9.0f, live ? -1 : -7695450, K18.MC);
+        K18.a(g, 12, 28, W - 24, 1, 0x14FFFFFF);
+        java.util.List<K77.Msg> msgs = K77.recent(K59.liveLines() + 6);
+        float yy = (float)hh - 10.0f;
+        for (int i = msgs.size() - 1; i >= 0; --i) {
+            yy -= 13.0f;
+            if (yy < 34.0f) break;
+            K77.Msg m = msgs.get(i);
+            float ix = 12.0f;
+            K18.b(g, K22.a(m.plat == K77.YOUTUBE ? 60560 : 60677), ix, yy + 1.0f, 8.5f, m.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
+            float nx = ix + 13.0f;
+            String nm = K59.a(m.user);
+            K18.a(g, nm + ":", nx, yy, 9.0f, m.color == 0 ? -1 : m.color, K18.MC);
+            float nw = K18.a(nm + ":", 9.0f, K18.MC) + 5.0f;
+            String msg = K59.liveFit(K59.a(m.text), (float)(W - 12) - (nx + nw), 9.0f);
+            K18.a(g, msg, nx + nw, yy, 9.0f, -3355444, K18.MC);
+        }
+        if (msgs.isEmpty()) {
+            String s = K77.running() ? "Waiting for chat\u2026" : "Connect your chat in the menu";
+            K18.b(g, s, (float)W / 2.0f, 34.0f + ((float)hh - 34.0f) / 2.0f, 8.5f, 0x66FFFFFF, K18.MC);
+        }
     }
 
     public static float a() {
@@ -795,6 +867,61 @@ implements HudElement {
             @Override
             public void a(GuiGraphicsExtractor g, float x, float y) {
                 K59.a(g, x, y);
+            }
+        };
+        Z = new K24(){
+
+            @Override
+            public String a() {
+                return "chat box";
+            }
+
+            @Override
+            public float b() {
+                return K59.liveW() * K9.bm;
+            }
+
+            @Override
+            public float c() {
+                return K59.liveH() * K9.bm;
+            }
+
+            @Override
+            public float d() {
+                return K9.bk;
+            }
+
+            @Override
+            public float e() {
+                return K9.bl;
+            }
+
+            @Override
+            public void a(float fx, float fy) {
+                K9.bk = fx;
+                K9.bl = fy;
+            }
+
+            @Override
+            public float f() {
+                return K9.bm;
+            }
+
+            @Override
+            public void a(float size) {
+                K9.bm = size;
+            }
+
+            @Override
+            public void g() {
+                K9.bk = 0.02f;
+                K9.bl = 0.25f;
+                K9.bm = 1.0f;
+            }
+
+            @Override
+            public void a(GuiGraphicsExtractor g, float x, float y) {
+                K59.live(g, x, y, K9.bm);
             }
         };
     }

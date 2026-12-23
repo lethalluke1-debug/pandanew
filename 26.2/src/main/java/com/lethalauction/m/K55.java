@@ -219,9 +219,16 @@ public final class K55 {
         if (mc == null) {
             return;
         }
-        float pitch = 1.3f + (float)(Math.random() * (double)0.7f);
         try {
-            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)pitch, (float)0.5f));
+            if (s == 1) {
+                // Archery: an arrow whoosh each time a shot is loosed
+                float pitch = 0.85f + (float)(Math.random() * (double)0.4f);
+                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.ARROW_SHOOT, (float)pitch, (float)0.6f));
+            } else {
+                // Red Light: a soft footstep-ish tick as players creep forward
+                float pitch = 1.1f + (float)(Math.random() * (double)0.5f);
+                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)pitch, (float)0.35f));
+            }
         }
         catch (Exception exception) {
             // empty catch block
@@ -234,8 +241,13 @@ public final class K55 {
             return;
         }
         try {
-            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, (float)1.0f, (float)0.9f));
-            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.2f, (float)0.7f));
+            if (s == 1) {
+                // Archery: the winning arrow thuds into the bullseye
+                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.ARROW_HIT_PLAYER, (float)1.0f, (float)1.0f));
+            } else {
+                // Red Light: a clean win chime
+                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.1f, (float)0.8f));
+            }
         }
         catch (Exception exception) {
             // empty catch block
