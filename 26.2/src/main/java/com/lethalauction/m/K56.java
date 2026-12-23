@@ -456,33 +456,27 @@ final class K56 {
             float bowX = left + 12.0f;
             K18.a(g, Math.round(bowX), Math.round(cy - 9.0f), 2, 18, K18.a(win ? acc : 0xFF8A5A2B, a));
             K18.a(g, Math.round(bowX - 1.0f), Math.round(cy - 9.0f), 1, 18, K18.a(0x66FFFFFF, a * 0.6f));
-            // everyone keeps loosing big, clearly-visible arrows on a repeating cycle
+            // big arrows loosed as a synced volley (launch lines up with the shoot sound)
             if (alive) {
                 boolean stick = win && p >= 1.0f;
-                float fc = stick ? 1.0f : ((float)t / 1150.0f + K56.rnd(idx)) % 1.0f;
-                float endX = win ? tcx : tcx + 14.0f + K56.rnd(idx * 7) * 16.0f;
+                long PER = 850L;
+                float fc = stick ? 1.0f : (float)(t % PER) / (float)PER;   // 0..1 each volley; launch at fc=0
+                float endX = win ? tcx : tcx + 12.0f + K56.rnd(idx * 7) * 18.0f;
                 float endY = win ? tcy : tcy + (K56.rnd(idx * 3) - 0.5f) * 54.0f;
                 int shaft = win ? acc : 0xFFE8C87A;
-                float arx;
-                float ary;
-                if (fc < 0.22f) {
-                    float d = K56.clamp01(fc / 0.22f);   // drawing the arrow back on the bow
-                    arx = bowX + 18.0f - 7.0f * d;
-                    ary = cy;
-                } else {
-                    float fly = K56.ease(K56.clamp01((fc - 0.22f) / 0.62f));
-                    arx = K56.lerp(bowX + 18.0f, endX, fly);
-                    ary = K56.lerp(cy, endY, fly) - (float)Math.sin((double)fly * Math.PI) * 16.0f;  // arc through the air
-                }
-                // shaft
-                K18.a(g, Math.round(arx - 18.0f), Math.round(ary - 1.0f), 18, 2, K18.a(shaft, a));
+                float prog = Math.min(1.0f, fc / 0.82f);
+                float fly = K56.ease(prog);
+                float arx = K56.lerp(bowX + 18.0f, endX, fly);
+                float ary = K56.lerp(cy, endY, fly) - (float)Math.sin((double)prog * Math.PI) * 18.0f;  // arc through the air
+                // thick shaft
+                K18.a(g, Math.round(arx - 22.0f), Math.round(ary - 1.0f), 22, 3, K18.a(shaft, a));
                 // arrowhead + barbs
-                K18.a(g, arx + 1.0f, ary, 2.4f, K18.a(win ? acc : 0xFFF4E4AC, a));
-                K18.a(g, Math.round(arx - 3.0f), Math.round(ary - 3.0f), 3, 2, K18.a(shaft, a));
-                K18.a(g, Math.round(arx - 3.0f), Math.round(ary + 2.0f), 3, 2, K18.a(shaft, a));
+                K18.a(g, arx + 2.0f, ary, 3.0f, K18.a(win ? acc : 0xFFF7EAB8, a));
+                K18.a(g, Math.round(arx - 4.0f), Math.round(ary - 4.0f), 4, 2, K18.a(shaft, a));
+                K18.a(g, Math.round(arx - 4.0f), Math.round(ary + 3.0f), 4, 2, K18.a(shaft, a));
                 // fletching (red/blue feathers at the tail)
-                K18.a(g, Math.round(arx - 20.0f), Math.round(ary - 3.0f), 4, 2, K18.a(0xFFE24A4A, a));
-                K18.a(g, Math.round(arx - 20.0f), Math.round(ary + 1.0f), 4, 2, K18.a(0xFF4A86E2, a));
+                K18.a(g, Math.round(arx - 25.0f), Math.round(ary - 4.0f), 5, 2, K18.a(0xFFE24A4A, a));
+                K18.a(g, Math.round(arx - 25.0f), Math.round(ary + 2.0f), 5, 2, K18.a(0xFF4A86E2, a));
             }
         }
         if (p >= 1.0f) {

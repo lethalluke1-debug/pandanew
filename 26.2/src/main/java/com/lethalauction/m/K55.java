@@ -57,6 +57,7 @@ public final class K55 {
     private static double G;
     private static long H;
     private static int I;
+    private static int V = -1;
     private static boolean J;
     private static volatile long K;
 
@@ -175,6 +176,7 @@ public final class K55 {
         v = true;
         J = false;
         I = -1;
+        V = -1;
     }
 
     private static int b(int t) {
@@ -198,7 +200,17 @@ public final class K55 {
             int ratchet = (int)(ease * 34.0f);
             if (ratchet != I) {
                 I = ratchet;
-                K55.u();
+                if (s != 1) {
+                    K55.u();
+                }
+            }
+            if (s == 1) {
+                // Archery: play the arrow sound once per volley (lines up with the on-screen launch).
+                int vol = (int)(System.currentTimeMillis() / 850L);
+                if (vol != V) {
+                    V = vol;
+                    K55.shoot();
+                }
             }
             if (System.currentTimeMillis() >= w + x) {
                 v = false;
@@ -220,15 +232,23 @@ public final class K55 {
             return;
         }
         try {
-            if (s == 1) {
-                // Archery: an arrow whoosh each time a shot is loosed
-                float pitch = 0.85f + (float)(Math.random() * (double)0.4f);
-                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.ARROW_SHOOT, (float)pitch, (float)0.6f));
-            } else {
-                // Red Light: a soft footstep-ish tick as players creep forward
-                float pitch = 1.1f + (float)(Math.random() * (double)0.5f);
-                mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)pitch, (float)0.35f));
-            }
+            // Red Light: a soft footstep-ish tick as players creep forward
+            float pitch = 1.1f + (float)(Math.random() * (double)0.5f);
+            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value()), (float)pitch, (float)0.35f));
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
+    }
+
+    private static void shoot() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null) {
+            return;
+        }
+        try {
+            float pitch = 0.9f + (float)(Math.random() * (double)0.3f);
+            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.ARROW_SHOOT, (float)pitch, (float)0.7f));
         }
         catch (Exception exception) {
             // empty catch block
