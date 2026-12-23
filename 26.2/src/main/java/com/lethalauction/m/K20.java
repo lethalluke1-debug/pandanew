@@ -1110,23 +1110,19 @@ extends Screen {
             K18.a(g, px + 12, py + 12, 62, 20, 6, 0xB0000000);
             K18.a(g, "OFFLINE", (float)(px + 19), (float)(py + 22), 9.0f, -6710887, K18.c);
         }
-        int tmask = fd.iconMask();
-        if ((tmask & 3) == 3) {
-            // Both platforms: one purple->red gradient box, Twitch on the left half, YouTube on the right.
-            int bw2 = 130, bx = px + pw - 12 - bw2, by = py + 12, half = bw2 / 2;
-            K18.a(g, bx, by, bw2, 20, 6, 0xCC000000);
-            K18.d(g, bx + 1, by + 1, bw2 - 2, 18, 0xFF9146FF, 0xFFFF3B30);
-            K18.a(g, bx + half, by + 3, 1, 14, 0x66FFFFFF);
-            K18.b(g, K22.a(60677), (float)(bx + 12), (float)(by + 11), 11.0f, -1, K22.a);
-            K18.a(g, "Twitch", (float)(bx + 22), (float)(by + 10), 8.5f, -1, K18.c);
-            K18.b(g, K22.a(60560), (float)(bx + half + 10), (float)(by + 11), 11.0f, -1, K22.a);
-            K18.a(g, "YouTube", (float)(bx + half + 20), (float)(by + 10), 8.5f, -1, K18.c);
+        int by = py + 12;
+        if ((fd.platsLive & 3) == 3) {
+            // Live on BOTH: two separate rounded pills side by side — YouTube (red), then Twitch (purple).
+            int twW = this.platPillW("Twitch");
+            int ytW = this.platPillW("YouTube");
+            int twX = px + pw - 12 - twW;
+            int ytX = twX - 6 - ytW;
+            this.platPill(g, ytX, by, "YouTube", 60560, 0xFFFF3B30);
+            this.platPill(g, twX, by, "Twitch", 60677, 0xFF9146FF);
         } else {
             boolean yt = fs.platform == 1;
-            int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
-            K18.a(g, px + pw - 84, py + 12, 72, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
-            K18.b(g, K22.a(yt ? 60560 : 60677), (float)(px + pw - 66), (float)(py + 23), 11.0f, -1, K22.a);
-            K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 38), (float)(py + 22), 9.5f, -1, K18.c);
+            int w = this.platPillW(yt ? "YouTube" : "Twitch");
+            this.platPill(g, px + pw - 12 - w, by, yt ? "YouTube" : "Twitch", yt ? 60560 : 60677, yt ? 0xFFFF3B30 : 0xFF9146FF);
         }
         for (int i = 0; i < 68; ++i) {
             int a = (int)(((float)i / 68.0f) * 185.0f);
@@ -1143,7 +1139,7 @@ extends Screen {
         float fNameW = (float)(px + pw - 14 - infoX);
         K18.a(g, lsFit(lsClean(fd.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 37), 19.0f, -1, K18.c);
         // platform icon(s) — both when live on both — then the total viewer count + title
-        int fmask = tmask;
+        int fmask = fd.iconMask();
         float ix = (float)(infoX + 8);
         if ((fmask & 1) != 0) { K18.b(g, K22.a(60677), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFF9146FF : 0x66FFFFFF, K22.a); ix += 16.0f; }
         if ((fmask & 2) != 0) { K18.b(g, K22.a(60560), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFFFF3B30 : 0x66FFFFFF, K22.a); ix += 16.0f; }
@@ -1285,6 +1281,18 @@ extends Screen {
             Util.getPlatform().openUri(url);
         } catch (Exception ignored) {}
         LethalAuctionClient.playClick();
+    }
+
+    // A rounded platform pill (coloured fill + lighter border, white icon + label), like the single badge.
+    private int platPillW(String label) {
+        return Math.round(24.0f + K18.a(label, 9.5f, K18.c) + 10.0f);
+    }
+
+    private void platPill(GuiGraphicsExtractor g, int x, int y, String label, int icon, int color) {
+        int w = this.platPillW(label);
+        K18.a(g, x, y, w, 20, 6, 0xF0000000 | (color & 0xFFFFFF), this.a(color, 0.35f));
+        K18.b(g, K22.a(icon), (float)(x + 14), (float)(y + 11), 11.0f, -1, K22.a);
+        K18.a(g, label, (float)(x + 24), (float)(y + 10), 9.5f, -1, K18.c);
     }
 
     // Paints the 4 square corners of a rect with the given background colour to fake rounded corners

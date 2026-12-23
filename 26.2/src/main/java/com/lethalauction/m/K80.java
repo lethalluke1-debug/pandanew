@@ -115,12 +115,24 @@ public final class K80 {
     }
 
     private static String extractAvatar(String html) {
-        // On a CHANNEL page, og:image is the channel's avatar.
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-            "<meta property=\"og:image\" content=\"([^\"]+)\"").matcher(html);
-        if (m.find()) return m.group(1);
-        m = java.util.regex.Pattern.compile("\"avatar\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"").matcher(html);
-        if (m.find()) return m.group(1);
+        // Try the embedded channel-metadata avatar first (highest quality), then social-card meta tags.
+        String[] patterns = {
+            "\"avatar\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"",
+            "\"channelMetadataRenderer\":\\{[^}]*\"avatar\":\\{\"thumbnails\":\\[\\{\"url\":\"([^\"]+)\"",
+            "<meta property=\"og:image\" content=\"([^\"]+)\"",
+            "<meta name=\"twitter:image\" content=\"([^\"]+)\"",
+            "<link rel=\"image_src\" href=\"([^\"]+)\""
+        };
+        for (String p : patterns) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(p).matcher(html);
+            if (m.find()) {
+                String url = m.group(1).replace("\\/", "/");
+                if (url.startsWith("http") && (url.contains("ggpht") || url.contains("googleusercontent") || url.contains("ytimg"))) {
+                    return url;
+                }
+                if (p.startsWith("<meta") || p.startsWith("<link")) return url; // meta tags are already a full image URL
+            }
+        }
         return null;
     }
 
