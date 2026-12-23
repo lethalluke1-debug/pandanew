@@ -145,7 +145,32 @@ public final class K14 {
         return out;
     }
 
+    // The DonutSMP team/tab prefix changes rarely but d() is called once per rendered player every
+    // frame, and the scoreboard/tab-list walk below allocates. Cache the result briefly so the render
+    // loop isn't paying for it each frame (a real FPS win in a crowded lobby). Client-thread only.
+    private static final java.util.Map<UUID, Component> dVal = new java.util.concurrent.ConcurrentHashMap<UUID, Component>();
+    private static final java.util.Map<UUID, Long> dAt = new java.util.concurrent.ConcurrentHashMap<UUID, Long>();
+    private static final Component dNull = Component.empty();
+    private static final long dTtl = 300L;
+
     public static Component d(UUID id) {
+        long now = System.currentTimeMillis();
+        Long at = dAt.get(id);
+        if (at != null && now - at < dTtl) {
+            Component v = dVal.get(id);
+            return v == dNull ? null : v;
+        }
+        Component v = K14.dCompute(id);
+        if (dAt.size() > 2048) {
+            dAt.clear();
+            dVal.clear();
+        }
+        dVal.put(id, v == null ? dNull : v);
+        dAt.put(id, now);
+        return v;
+    }
+
+    private static Component dCompute(UUID id) {
         try {
             PlayerInfo info;
             MutableComponent tag;

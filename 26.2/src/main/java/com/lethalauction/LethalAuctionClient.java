@@ -72,6 +72,7 @@ import com.lethalauction.m.K55;
 import com.lethalauction.m.K58;
 import com.lethalauction.m.K59;
 import com.lethalauction.m.K61;
+import com.lethalauction.m.K82;
 import com.lethalauction.m.K7;
 import com.lethalauction.m.K9;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -225,11 +226,15 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"chat"), (HudElement)new K59());
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"welcome"), (HudElement)new K82());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K62::render);
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> K62.reload());
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            K62.reload();
+            com.lethalauction.m.K82.show(client.getUser().getName());
+        });
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer) {
                 AvatarRenderer avatar = (AvatarRenderer)renderer;
