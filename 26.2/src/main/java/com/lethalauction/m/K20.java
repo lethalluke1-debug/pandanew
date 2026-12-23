@@ -2962,8 +2962,8 @@ extends Screen {
         // Preview button: run the chosen game with fake players, no live giveaway needed.
         // Drawn manually with a larger corner radius so the corners are smoothly rounded (not squared).
         int pbx = selX + selW + 12, pbw = 1002 - pbx;
-        boolean pbHov = this.aU >= (float)pbx && this.aU < (float)(pbx + pbw) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
-        K18.a(g, pbx, selY, pbw, selH, 12, pbHov ? K18.a(this.ak, 0.28f) : this.al, K18.a(this.ak, -16777216, 0.15f));
+        // Solid filled button (like Start Giveaway) — no translucent hover that exposed the border as a square outline.
+        K18.a(g, pbx, selY, pbw, selH, 12, this.al, K18.a(this.ak, -16777216, 0.15f));
         K18.b(g, "\u25b6 Preview", (float)pbx + (float)pbw / 2.0f, (float)selY + (float)selH / 2.0f + 0.5f, 12.5f, this.am, K18.c);
         this.a(pbx, selY, pbw, selH, () -> {
             K9.an = true;
