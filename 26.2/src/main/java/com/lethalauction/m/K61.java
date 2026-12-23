@@ -157,59 +157,54 @@ implements HudElement {
         int rowH = 14;
         int maxRows = 6;
         int shown = Math.min(n, maxRows);
-        int listTop = 98;
-        int listH = Math.max(rowH, shown * rowH);
-        int H = listTop + listH + 8;
-        K18.a(g, 0, 0, W, H, 12, -435548650, 0x30FFFFFF);
-        // theme-accent top bar
-        K18.a(g, 6, 0, W - 12, 4, 2, acc);
-        // header, lowered so it sits below the accent bar (not overlapped)
-        K18.b(g, K22.a(61929), 14.0f, 20.0f, 11.0f, accHi, K22.a);
-        K18.a(g, "GIVEAWAY", 23.0f, 15.0f, 11.0f, -1, K18.c);
-        // help "?" in the top-right corner (matches the reference layout)
-        K18.c(g, "?", (float)(W - 10), 16.0f, 11.0f, 0xFFB9B9C3, K18.c);
-        // live viewer counts (right side of the header row, left of the "?")
-        float vx = (float)(W - 22);
+        int listTop = 68;
+        int H = n > 0 ? listTop + Math.max(rowH, shown * rowH) + 6 : 64;
+        // dark panel, no bright accent bar — matches the reference
+        K18.a(g, 0, 0, W, H, 11, -436207616, 0x1EFFFFFF);
+        // header: GIVEAWAY (left) + ? (right)
+        K18.a(g, "GIVEAWAY", 10.0f, 13.0f, 8.0f, -1, K18.c);
+        K18.c(g, "?", (float)(W - 9), 13.0f, 10.0f, 0xFF8A8F98, K18.c);
+        // live viewer counts, subtle, left of the ?
+        float vx = (float)(W - 20);
         int ytv = K77.youtubeViewers();
         int twv = K77.twitchViewers();
         if (ytv >= 0) {
             String s = Integer.toString(ytv);
-            K18.c(g, s, vx, 15.0f, 9.0f, -1, K18.c);
-            vx -= K18.a(s, 9.0f, K18.c) + 4.0f;
-            K18.b(g, K22.a(60560), vx, 19.5f, 9.0f, 0xFFFF3B30, K22.a);
-            vx -= 14.0f;
+            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.c);
+            vx -= K18.a(s, 8.0f, K18.c) + 3.0f;
+            K18.b(g, K22.a(60560), vx, 17.0f, 8.0f, 0xFFFF3B30, K22.a);
+            vx -= 12.0f;
         }
         if (twv >= 0) {
             String s = Integer.toString(twv);
-            K18.c(g, s, vx, 15.0f, 9.0f, -1, K18.c);
-            vx -= K18.a(s, 9.0f, K18.c) + 4.0f;
-            K18.b(g, K22.a(60677), vx, 19.5f, 9.0f, 0xFF9146FF, K22.a);
+            K18.c(g, s, vx, 13.0f, 8.0f, -1, K18.c);
+            vx -= K18.a(s, 8.0f, K18.c) + 3.0f;
+            K18.b(g, K22.a(60677), vx, 17.0f, 8.0f, 0xFF9146FF, K22.a);
         }
-        // timer + type-in-chat prompt
+        // big timer, top-left
         int secs = K55.n();
         String tm = secs >= 0 ? secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60 : Integer.toString(n);
-        K18.a(g, tm, 8.0f, 33.0f, 16.0f, -1, K18.c);
-        K18.a(g, "Type in chat:", 70.0f, 34.0f, 8.0f, 0xFFB9B9C3, K18.a);
-        // total joins so far — on the "Type in chat:" row, right-aligned (clear of the !join prompt)
-        if (n > 0) K18.c(g, n + " joined", (float)(W - 8), 34.0f, 8.0f, 0xFF4ADE80, K18.c);
-        K18.a(g, "!join <username>", 70.0f, 45.0f, 9.5f, accHi, K18.c);
-        // prize, centred (label + value as one centred unit)
+        K18.a(g, tm, 9.0f, 28.0f, 19.0f, -1, K18.c);
+        // prize directly under the timer
         String prize = K9.bh == null ? "" : K9.bh.trim();
         if (!prize.isEmpty()) {
-            String pv = K61.b(prize, 118.0f);
-            float lw = K18.a("Prize: ", 9.0f, K18.c);
-            float pw = K18.a(pv, 9.0f, K18.c);
-            float sx = ((float)W - (lw + pw)) / 2.0f;
-            K18.a(g, "Prize:", sx, 64.0f, 9.0f, 0xFFFFC24A, K18.c);
-            K18.a(g, pv, sx + lw, 64.0f, 9.0f, -1, K18.c);
+            String pv = K61.b(prize, 58.0f);
+            float lw = K18.a("Prize: ", 7.5f, K18.c);
+            K18.a(g, "Prize:", 9.0f, 46.0f, 7.5f, 0xFFFFC24A, K18.c);
+            K18.a(g, pv, 9.0f + lw, 46.0f, 7.5f, -1, K18.c);
         }
-        // progress bar (how much of the entry timer is left)
+        // right column: type-in-chat prompt
+        K18.a(g, "Type in chat:", 78.0f, 25.0f, 8.0f, 0xFFB9B9C3, K18.a);
+        if (n > 0) K18.c(g, n + " joined", (float)(W - 9), 25.0f, 7.5f, 0xFF4ADE80, K18.c);
+        K18.a(g, "!join <username>", 78.0f, 37.0f, 9.5f, accHi, K18.c);
+        // subtle progress track with a bright knob (reference style)
         float frac = secs >= 0 && K9.av > 0 ? Math.max(0.0f, Math.min(1.0f, (float)K55.o() / (float)((long)K9.av * 1000L))) : 0.0f;
-        K18.a(g, 10, 82, W - 20, 6, 3, 0x40FFFFFF);
+        K18.a(g, 10, 57, W - 20, 4, 2, 0x33FFFFFF);
         if (frac > 0.0f) {
-            K18.a(g, 10, 82, Math.max(2, (int)((float)(W - 20) * frac)), 6, 3, acc);
+            K18.a(g, 10, 57, Math.max(2, (int)((float)(W - 20) * frac)), 4, 2, K18.a(acc, 0.6f));
+            K18.a(g, 10.0f + (float)(W - 20) * frac, 59.0f, 3.4f, -1);
         }
-        // entrant list (most recent first): player head + centred name + age
+        // entrant list (only once people join; the empty state matches the reference)
         for (int i = 0; i < shown; ++i) {
             K55.C106 e = entries.get(n - 1 - i);
             int ry = listTop + i * rowH;
@@ -227,8 +222,6 @@ implements HudElement {
         }
         if (n > shown) {
             K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.a);
-        } else if (n == 0) {
-            K18.b(g, "Waiting for !join\u2026", (float)W / 2.0f, (float)listTop + 3.0f, 8.5f, 0xFF8A8F98, K18.a);
         }
         // join message: bottom-right under the box, right-aligned, accent-coloured — matches the screenshot.
         int shownToasts = 0;
