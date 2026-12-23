@@ -36,8 +36,8 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Red Light", "Archery"};
-    private static final long[] r = new long[]{8500L, 9500L};
+    public static final String[] n = new String[]{"Claw", "50/50 Lava", "Trapdoor", "Meteor"};
+    private static final long[] r = new long[]{20000L, 22000L, 18000L, 19000L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
@@ -183,6 +183,35 @@ public final class K55 {
         return t < 0 || t >= r.length ? 0 : t;
     }
 
+    // Preview a game with fake players so you can watch it without a live giveaway.
+    private static final String[] FAKE = new String[]{
+        "burrocpvp", "ely_ion", "goose", "Denfial", "roman", "noode", "shado", "Inwont",
+        "rando", "MBAJa", "KillJu", "ollebol", "v0_tt", "Ori_oid", "xGl_chi", "T8_obi",
+        "aquati_han", "ch0pkins", "artakosi", "smuff_ave", "Luan2_962", "Itzzz5id", "stuffie_lax",
+        "braningo", "Rosso_X", "EmerKnight", "alk_o", "pro_d_o37", "Hareb_an1", "benjo_214",
+        "Crack_rge", "riu5633", "ItzNobyss", "ibfel", "svarteorn", "Jayteeob", "pickles_Z",
+        "d4rf14", "alexehim", "Liamuey13", "spikie_es1", "Jadex345", "Mgamer0", "M2LD", "gurken_ffr" };
+
+    public static synchronized void preview(int game) {
+        t.clear();
+        int count = 60 + (int)(Math.random() * 44.0);
+        for (int i = 0; i < count; ++i) {
+            String base = FAKE[i % FAKE.length];
+            String nm = i < FAKE.length ? base : base + (i / FAKE.length + 1);
+            t.add(new C106(nm, i % 2 == 0 ? "twitch" : "youtube"));
+        }
+        s = K55.b(game);
+        int nn = t.size();
+        B = (int)(Math.random() * (double)nn);
+        x = r[K55.b(s)] + (long)(Math.random() * 500.0);
+        K55.w = System.currentTimeMillis();
+        v = true;
+        u = false;
+        J = false;
+        I = -1;
+        V = -1;
+    }
+
     public static float r() {
         if (!v) {
             return B >= 0 ? 1.0f : 0.0f;
@@ -244,13 +273,7 @@ public final class K55 {
         if (mc == null) {
             return;
         }
-        try {
-            // Clean winner chime
-            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.1f, (float)0.8f));
-        }
-        catch (Exception exception) {
-            // empty catch block
-        }
+        // Sound effects removed.
         K55.announce();
     }
 

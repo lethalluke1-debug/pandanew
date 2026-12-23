@@ -2911,8 +2911,44 @@ extends Screen {
             K55.a(true);
             this.minecraft.gui.setScreen((Screen)new K19(this, K61.e));
         });
-        // Game-mode selector removed for now (the games are being remade).
-        return y + 52;
+        // Game-mode selector: clip left/right through the games, one at a time.
+        K18.a(g, "GAME MODE", 257.0f, (float)((y += 74) + 8), 10.0f, -5001030, K18.b);
+        y += 22;
+        int selX = 257;
+        int selY = y;
+        int selW = 605;
+        int selH = 38;
+        int chW = 46;
+        int gc = K55.n.length;
+        int cur = K9.ax < 0 || K9.ax >= gc ? 0 : K9.ax;
+        K18.a(g, selX, selY, selW, selH, 9, this.a(-15724011), -13356484);
+        boolean lh = this.aU >= (float)selX && this.aU < (float)(selX + chW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
+        boolean rh = this.aU >= (float)(selX + selW - chW) && this.aU < (float)(selX + selW) && this.aV >= (float)selY && this.aV < (float)(selY + selH);
+        if (lh || rh) {
+            K18.a(g, lh ? selX : selX + selW - chW, selY, chW, selH, 9, this.a(-15395813, 0.5f), -13356484);
+        }
+        K18.b(g, "<", (float)(selX + chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, lh ? this.am : -789515, K18.c);
+        K18.b(g, ">", (float)(selX + selW - chW / 2), (float)selY + (float)selH / 2.0f, 20.0f, rh ? this.am : -789515, K18.c);
+        K18.b(g, K55.n[cur], (float)(selX + selW / 2), (float)selY + (float)selH / 2.0f, 15.0f, this.ak, K18.MC);
+        int gcc = gc;
+        this.a(selX, selY, chW, selH, () -> {
+            K9.ax = (K9.ax % gcc + gcc - 1) % gcc;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        this.a(selX + selW - chW, selY, chW, selH, () -> {
+            K9.ax = (K9.ax % gcc + 1) % gcc;
+            K9.b();
+            LethalAuctionClient.playClick();
+        });
+        // Preview button: run the chosen game with fake players, no live giveaway needed.
+        this.a(g, selX + selW + 12, selY, 1002 - (selX + selW + 12), selH, "\u25b6 Preview", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            K9.an = true;
+            K9.b();
+            int gv = K9.ax < 0 || K9.ax >= K55.n.length ? 0 : K9.ax;
+            K55.preview(gv);
+        });
+        return selY + selH + 8;
     }
 
     private void a(GuiGraphicsExtractor g, int game, int x, int y, int w, int h) {

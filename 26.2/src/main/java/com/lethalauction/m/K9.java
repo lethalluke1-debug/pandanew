@@ -296,7 +296,7 @@ public final class K9 {
                 av = Integer.parseInt(p.getProperty("wheelTimer", "0"));
                 aw = p.getProperty("wheelImage", "");
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
-                if (ax < 0 || ax > 1) ax = 0;
+                if (ax < 0 || ax > 3) ax = 0;
                 bh = p.getProperty("giveawayPrize", "");
                 bi = p.getProperty("giveawayPrizeItem", "");
                 bj = Boolean.parseBoolean(p.getProperty("chatOverlayOn", "false"));
