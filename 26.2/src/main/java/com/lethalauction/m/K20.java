@@ -1310,19 +1310,34 @@ extends Screen {
         K18.a(g, label, (float)(x + 24), (float)(y + 10), 9.5f, -1, K18.c);
     }
 
-    // Paints the 4 square corners of a rect with the given background colour to fake rounded corners
-    // over content (an image, gradient, badges) that can't be clipped to a rounded rect directly.
+    // Carves rounded corners into content (image/gradient) that can't be clipped directly.
+    // On the textured theme (K9.f) the background is an image, so a solid fill never matches —
+    // instead we redraw the real content-background texture in the corner wedges so they vanish.
     private void roundCorners(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int bg) {
+        boolean tex = K9.f;
         double rr = (double) r * (double) r;
         for (int i = 0; i < r; ++i) {
             int off = r - i;
             int dx = (int) Math.ceil((double) r - Math.sqrt(Math.max(0.0, rr - (double) off * (double) off)));
             if (dx <= 0) continue;
-            K18.a(g, x, y + i, dx, 1, bg);
-            K18.a(g, x + w - dx, y + i, dx, 1, bg);
-            K18.a(g, x, y + h - 1 - i, dx, 1, bg);
-            K18.a(g, x + w - dx, y + h - 1 - i, dx, 1, bg);
+            if (tex) {
+                this.cornerBg(g, x, y + i, dx);
+                this.cornerBg(g, x + w - dx, y + i, dx);
+                this.cornerBg(g, x, y + h - 1 - i, dx);
+                this.cornerBg(g, x + w - dx, y + h - 1 - i, dx);
+            } else {
+                K18.a(g, x, y + i, dx, 1, bg);
+                K18.a(g, x + w - dx, y + i, dx, 1, bg);
+                K18.a(g, x, y + h - 1 - i, dx, 1, bg);
+                K18.a(g, x + w - dx, y + h - 1 - i, dx, 1, bg);
+            }
         }
+    }
+    // Repaint a 1px-high slice of the real content-background texture at (sx,sy), width sw.
+    private void cornerBg(GuiGraphicsExtractor g, int sx, int sy, int sw) {
+        g.enableScissor(sx, sy, sx + sw, sy + 1);
+        K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
+        g.disableScissor();
     }
 
     private static String g() {
