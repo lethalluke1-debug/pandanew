@@ -109,6 +109,12 @@ implements HudElement {
         if (mc.level == null || mc.player == null) {
             return;
         }
+        if (!K9.bj || mc.gui.hud.isHidden()) {
+            return;
+        }
+        int W = g.guiWidth();
+        int H = g.guiHeight();
+        K59.b(g, K59.y.a(W), K59.y.b(H), K59.a());
     }
 
     public static float a() {
@@ -241,18 +247,18 @@ implements HudElement {
         gx = K59.a(g, gx, iconY, countY, 60560, -45734, 1, F ? "demo" : K9.af);
         gx = K59.a(g, gx, iconY, countY, 60531, -11015968, 2, F ? "demo" : K9.ag);
         if (!F && !K59.m()) {
-            K18.a(g, "LIVE CHAT", 12.0f, 20.0f, 9.5f, -7695450, K18.c);
+            K18.a(g, "LIVE CHAT", 12.0f, 20.0f, 8.5f, -7695450, K18.MC);
         }
         boolean live = F || K59.i();
         float pcy = 20.0f;
         long total = F ? 2847L : K59.j();
-        String vtxt = K59.a(Math.max(0L, total));
-        float vw = K18.a(vtxt, 10.0f, K18.c);
-        float pillW = vw + 24.0f;
+        String vtxt = K59.a(Math.max(0L, total)) + " watching";
+        float vw = K18.a(vtxt, 9.5f, K18.MC);
+        float pillW = vw + 26.0f;
         float pillX = 250.0f - pillW;
-        K18.a(g, Math.round(pillX), Math.round(pcy - 8.0f), Math.round(pillW), 16, 8, 0x22FFFFFF);
-        K59.a(g, 60058, pillX + 11.0f, pcy, 10.0f, live ? -1578256 : -7695450);
-        K18.a(g, vtxt, pillX + 19.0f, pcy, 10.0f, live ? -1 : -7695450, K18.c);
+        K18.a(g, Math.round(pillX), Math.round(pcy - 8.0f), Math.round(pillW), 16, 8, live ? 0x33E5484D : 0x22FFFFFF);
+        K59.a(g, 60058, pillX + 12.0f, pcy, 10.0f, live ? -1578256 : -7695450);
+        K18.a(g, vtxt, pillX + 20.0f, pcy, 9.5f, live ? -1 : -7695450, K18.MC);
         if (live) {
             float pulse = 0.55f + 0.45f * (float)((Math.sin((double)System.currentTimeMillis() / 420.0) + 1.0) / 2.0);
             K18.a(g, pillX - 9.0f, pcy, 3.0f, K18.a(-50340, pulse));

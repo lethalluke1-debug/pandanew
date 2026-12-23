@@ -224,6 +224,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
+        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"chat"), (HudElement)new K59());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);

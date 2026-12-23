@@ -2844,9 +2844,15 @@ extends Screen {
                 K9.b();
             });
         }
-        this.a(g, 884, y + 12, 118, 26, "Move overlay", this.a(-15395813), -13356484, -789515, () -> {
+        K18.a(g, "Show on screen", 596.0f, (float)(y + 25), 10.0f, -789515, K18.a);
+        this.a(g, 724, y + 17, K9.bj, () -> {
+            K9.bj = !K9.bj;
+            K9.b();
+        });
+        this.a(g, 884, y + 12, 118, 26, "Move chat box", this.a(-15395813), -13356484, -789515, () -> {
             K9.ac = true;
             K9.ab = true;
+            K9.bj = true;
             K9.b();
             this.minecraft.gui.setScreen((Screen)new K19(this, K59.y));
         });
