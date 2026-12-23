@@ -680,7 +680,7 @@ extends Screen {
             ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
             if (active) {
@@ -733,7 +733,7 @@ extends Screen {
             String t = s.trim();
             if (t.isEmpty()) continue;
             for (C82 pg : C82.values()) {
-                if (pg == C82.CROSSHAIR) continue;
+                if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
                 if (pg.name().equals(t) && !out.contains(pg)) { out.add(pg); break; }
             }
         }
@@ -778,6 +778,7 @@ extends Screen {
             if (this.lsFilter == 2 && LS_PLAT[i] != 1) continue;
             idx.add(i);
         }
+        idx.sort((a, b) -> LS_VIEW[b] - LS_VIEW[a]);
         if (idx.isEmpty()) idx.add(0);
         if (!idx.contains(this.lsFeatured)) this.lsFeatured = idx.get(0);
 
@@ -826,8 +827,9 @@ extends Screen {
         K18.a(g, "LIVE", (float)(px + 32), (float)(py + 22), 10.0f, -1, K18.c);
         boolean yt = LS_PLAT[this.lsFeatured] == 1;
         int ptag = yt ? 0xFFFF3B30 : 0xFF9146FF;
-        K18.a(g, px + pw - 76, py + 12, 64, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
-        K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 44), (float)(py + 22), 9.5f, -1, K18.c);
+        K18.a(g, px + pw - 84, py + 12, 72, 20, 6, 0xCC000000 | (ptag & 0xFFFFFF));
+        K18.b(g, K22.a(yt ? 60560 : 60677), (float)(px + pw - 66), (float)(py + 23), 11.0f, -1, K22.a);
+        K18.b(g, yt ? "YouTube" : "Twitch", (float)(px + pw - 38), (float)(py + 22), 9.5f, -1, K18.c);
         for (int i = 0; i < 68; ++i) {
             int a = (int)(((float)i / 68.0f) * 185.0f);
             K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
@@ -841,8 +843,8 @@ extends Screen {
         }
         K18.a(g, LS_NAME[f], (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
         int fpl = LS_PLAT[f] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
-        K18.a(g, infoX + 1, py + ph - 24, 8, 8, 2, fpl);
-        K18.a(g, this.lsViewers(f, now) + " watching  ·  " + LS_TITLE[f], (float)(infoX + 14), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+        K18.b(g, K22.a(LS_PLAT[f] == 1 ? 60560 : 60677), (float)(infoX + 6), (float)(py + ph - 19), 12.0f, fpl, K22.a);
+        K18.a(g, this.lsViewers(f, now) + " watching  ·  " + LS_TITLE[f], (float)(infoX + 16), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
 
         // ---- WATCH LIVE button (orange) ----
         final int ff = f;
@@ -879,7 +881,7 @@ extends Screen {
             float vx = (float)(lx + lwid) + ox - 9.0f;
             K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
             float vsw = K18.a(vs, 11.0f, K18.c);
-            K18.a(g, Math.round(vx - vsw) - 13, rowY + 15, 8, 8, 2, av);
+            K18.b(g, K22.a(LS_PLAT[i] == 1 ? 60560 : 60677), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, av, K22.a);
             final int fi2 = i;
             this.a(lx, rowY, lwid, 40, () -> {
                 if (this.lsFeatured != fi2) {
