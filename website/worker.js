@@ -649,15 +649,16 @@ async function admin(action, request, env) {
   if (action === "setrole") {
     const uuid = cleanUuid(body.uuid);
     if (!uuid) return json({ error: "No player." }, 400);
-    // Two role slots: {uuid, role2} sets the second badge, {uuid, role} sets the first.
-    if (body.role2 !== undefined) {
-      const role2 = cleanRank(String(body.role2 || ""));
-      await env.DB.prepare("UPDATE players SET role2 = ? WHERE uuid = ?").bind(role2, uuid).run();
-      return json({ ok: true, uuid, role2 });
-    }
-    const role = cleanRank(String(body.role || ""));
-    await env.DB.prepare("UPDATE players SET role = ? WHERE uuid = ?").bind(role, uuid).run();
-    return json({ ok: true, uuid, role });
+    // Two badge slots. The admin multi-select sends role (primary) and role2 (secondary) together;
+    // either may be sent alone for backward compatibility.
+    const sets = [], vals = [];
+    let role, role2;
+    if (body.role !== undefined) { role = cleanRank(String(body.role || "")); sets.push("role = ?"); vals.push(role); }
+    if (body.role2 !== undefined) { role2 = cleanRank(String(body.role2 || "")); sets.push("role2 = ?"); vals.push(role2); }
+    if (!sets.length) return json({ error: "No role." }, 400);
+    vals.push(uuid);
+    await env.DB.prepare("UPDATE players SET " + sets.join(", ") + " WHERE uuid = ?").bind(...vals).run();
+    return json({ ok: true, uuid, role, role2 });
   }
 
   if (action === "untarget") {
@@ -4615,14 +4616,7 @@ function renderPlayers() {
   var offline = players.length - online;
   $("pCount").innerHTML = '· <span style="color:#4ade80">' + online + ' online</span> · <span style="color:#9ba1ac">' + offline + ' offline</span>';
   if (!list.length) { $("playersBox").innerHTML = '<div class="muted" style="padding:8px 0">No players yet — they appear here the first time they run the client.</div>'; return; }
-  var roles = ["member", "vip", "staff", "manager", "creator", "owner"];
-  function sel(p, slot) {
-    var cur = slot === 2 ? (p.role2 || "member") : (p.role || "member");
-    return '<select class="roleSel" data-uuid="' + esc(p.uuid) + '" data-slot="' + slot + '">' +
-      roles.map(function (r) { return '<option value="' + r + '"' + (cur === r ? " selected" : "") + '>' + (slot === 2 && r === "member" ? "— none —" : r.charAt(0).toUpperCase() + r.slice(1)) + '</option>'; }).join("") +
-      '</select>';
-  }
-  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Role</th><th>2nd role</th><th>Stream</th><th>Creator Pack</th></tr></thead><tbody>' +
+  $("playersBox").innerHTML = '<table><thead><tr><th>Player</th><th>Version</th><th>Last seen</th><th>Roles (up to 2)</th><th>Stream</th><th>Creator Pack</th></tr></thead><tbody>' +
     list.map(function (p) {
       var dot = (now - (p.seen || 0) < ONLINE_MS)
         ? '<span title="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d39a;box-shadow:0 0 7px #36d39a;flex:none"></span>'
@@ -4630,21 +4624,49 @@ function renderPlayers() {
       return '<tr><td><div class="row" style="gap:10px">' + dot + '<img class="avatar" src="https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid || p.name) + '/28" onerror="this.style.visibility=\\'hidden\\'"><b>' + esc(p.name || "?") + '</b></div></td>' +
         '<td>' + verCell(p) + '</td>' +
         '<td class="muted">' + ago(p.seen) + '</td>' +
-        '<td>' + sel(p, 1) + '</td>' +
-        '<td>' + sel(p, 2) + '</td>' +
+        '<td>' + rolesCell(p) + '</td>' +
         '<td>' + streamCell(p) + '</td>' +
         '<td>' + figCell(p) + '</td></tr>';
     }).join("") + '</tbody></table>';
-  Array.prototype.forEach.call(document.querySelectorAll(".roleSel"), function (s) {
-    s.onchange = function () {
-      var uuid = s.getAttribute("data-uuid");
-      var slot = s.getAttribute("data-slot");
-      var p = players.find(function (x) { return x.uuid === uuid; });
-      var body = { uuid: uuid };
-      if (slot === "2") { if (p) p.role2 = s.value; body.role2 = s.value; } else { if (p) p.role = s.value; body.role = s.value; }
-      api("setrole", body).then(function () { toast("Role updated"); renderPlayers(); }).catch(function () {});
-    };
-  });
+}
+
+// Role multi-select: pick any of the ranks a player should have. The mod renders two badge slots,
+// so selection is capped at 2 and mapped to role (highest-ranked) + role2 (next).
+var ASSIGN_ROLES = [["owner", "Owner"], ["creator", "Creator"], ["manager", "Manager"], ["staff", "Staff"], ["vip", "VIP"]];
+function roleRank(r) { return ({ owner: 5, creator: 4, manager: 3, staff: 2, vip: 1 })[r] || 0; }
+function roleColor(r) { return ({ owner: "#ffd54a", creator: "#ff5fa2", manager: "#7c4dff", staff: "#4aa3ff", vip: "#36d39a" })[r] || "#9aa2ae"; }
+function rolesCell(p) {
+  var cur = [];
+  if (p.role && p.role !== "member") cur.push(p.role);
+  if (p.role2 && p.role2 !== "member" && p.role2 !== p.role) cur.push(p.role2);
+  return '<div class="rolesms" data-uuid="' + esc(p.uuid) + '" style="max-width:260px">' +
+    ASSIGN_ROLES.map(function (rr) {
+      var on = cur.indexOf(rr[0]) >= 0;
+      return '<button type="button" class="rolechip" data-uuid="' + esc(p.uuid) + '" data-role="' + rr[0] + '" data-on="' + (on ? 1 : 0) + '" ' +
+        'style="margin:2px 3px 2px 0;padding:3px 9px;font-size:11px;border-radius:999px;cursor:pointer;' +
+        (on ? 'background:' + roleColor(rr[0]) + ';color:#0b0e14;font-weight:800;border:1px solid ' + roleColor(rr[0]) + ';'
+            : 'background:transparent;color:#9aa2ae;border:1px solid rgba(255,255,255,.15);') +
+        '">' + rr[1] + '</button>';
+    }).join("") + '</div>';
+}
+function toggleRole(chip) {
+  var uuid = chip.getAttribute("data-uuid");
+  var role = chip.getAttribute("data-role");
+  var wrap = chip.closest(".rolesms");
+  var selected = [];
+  wrap.querySelectorAll(".rolechip").forEach(function (b) { if (b.getAttribute("data-on") === "1") selected.push(b.getAttribute("data-role")); });
+  if (chip.getAttribute("data-on") === "1") {
+    selected = selected.filter(function (r) { return r !== role; });
+  } else {
+    if (selected.length >= 2) { toast("Up to 2 roles per player", true); return; }
+    selected.push(role);
+  }
+  selected.sort(function (a, b) { return roleRank(b) - roleRank(a); });
+  var body = { uuid: uuid, role: selected[0] || "member", role2: selected[1] || "member" };
+  var p = players.find(function (x) { return x.uuid === uuid; });
+  if (p) { p.role = body.role; p.role2 = body.role2; }
+  renderPlayers();
+  api("setrole", body).then(function () { toast("Roles updated"); }).catch(function () { toast("Couldn't update roles", true); });
 }
 
 function isCreator(p) {
@@ -4747,6 +4769,8 @@ function onStreamClick(e) {
   if (remove) { removeStream(remove.closest(".streamrow")); return; }
   var fig = e.target.closest ? e.target.closest(".figtog") : null;
   if (fig) { toggleFig(fig); return; }
+  var chip = e.target.closest ? e.target.closest(".rolechip") : null;
+  if (chip) { toggleRole(chip); return; }
 }
 function toggleFig(btn) {
   var uuid = btn.getAttribute("data-uuid");
