@@ -590,8 +590,13 @@ extends Screen {
             K18.a(g, (float)x, 512.0f, 3.5f, bulbs[(int)((ms / 350L + (long)li) % (long)bulbs.length)]);
             ++li;
         }
-        // Santa in his sleigh, next to the LETHAL logo
-        this.xmasSanta(g, 150, 32);
+        // Santa in his sleigh, next to the LETHAL logo (scaled down so it doesn't crowd the brand)
+        Matrix3x2fStack sp = g.pose();
+        sp.pushMatrix();
+        sp.translate(158.0f, 40.0f);
+        sp.scale(0.62f);
+        this.xmasSanta(g, 0, 0);
+        sp.popMatrix();
         // gentle falling snow over the whole GUI
         for (int i = 0; i < 44; ++i) {
             float sx = (float)((i * 61) % 1030) + 4.0f + (float)Math.sin(ms / 600.0 + (double)i) * 3.0f;
@@ -715,16 +720,11 @@ extends Screen {
         K18.a(g, 26, 439, 178, 1, 0x66FFFFFF & this.a(-14013904, 0.3f));
         K18.a(g, 20, 449, 192, 50, 10, this.a(-15789287), -14411222);
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)this.h(), (int)31, (int)459, (int)28);
-        K18.a(g, K20.a(K20.g(), 92.0f, 13.0f, K18.c), 75.0f, 465.0f, 13.0f, -789515, K18.c);
+        K18.a(g, K20.a(K20.g(), 100.0f, 13.0f, K18.c), 75.0f, 465.0f, 13.0f, -789515, K18.c);
         K18.a(g, K14.a(K37.h()), 75.0f, 483.0f, 11.5f, -7371369, K18.a);
-        K18.a(g, 178.0f, 491.0f, 5.5f, 860081279);
-        K18.a(g, 178.0f, 491.0f, 4.0f, 2000931967);
-        K18.a(g, 178.0f, 491.0f, 3.0f, -12333953);
-        // ---- bookmarks edit button (next to the player card) ----
-        boolean edHov = mx >= 188.0f && mx < 206.0f && my >= 455.0f && my < 473.0f;
-        K18.a(g, 188, 455, 18, 18, 5, this.bmEdit ? K18.a(accc, 0.85f) : (edHov ? K18.a(accc, 0.5f) : 0x16FFFFFF), this.bmEdit ? accc : 0x22FFFFFF);
-        K18.b(g, K22.a(60192), 197.0f, 467.0f, 12.0f, this.bmEdit ? 0xFF11161C : (edHov ? K18.a(accc, -1, 0.1f) : -5924947), K22.a);
-        this.a(187, 454, 20, 20, () -> this.bmOpenEditor(!this.bmEdit));
+        K18.a(g, 191.0f, 473.0f, 7.0f, 860081279);
+        K18.a(g, 191.0f, 473.0f, 4.5f, 2000931967);
+        K18.a(g, 191.0f, 473.0f, 3.5f, -12333953);
     }
 
     private void bmOpenEditor(boolean open) {
@@ -751,7 +751,7 @@ extends Screen {
         this.S.clear();
         this.U = false;
         K18.a(g, 0, 0, 1036, 518, 0xB6000000);
-        int x = 400, y = 95, w = 460, h = 372;
+        int x = 400, y = 88, w = 460, h = 392;
         K18.a(g, x - 2, y - 2, w + 4, h + 4, 18, K18.a(acc, 0.14f));
         K18.a(g, x, y, w, h, 16, 0xF4121820, K18.a(acc, 0.4f));
         K18.a(g, "EDIT BOOKMARKS", (float)(x + 24), (float)(y + 26), 15.0f, -789515, K18.d);
@@ -800,15 +800,15 @@ extends Screen {
             if (this.bmNameBound != this.bmEditIdx) { this.bmNameField.b = pe.name; this.bmNameField.c = false; this.bmNameBound = this.bmEditIdx; }
             pe.name = this.bmNameField.b;
             // name field + name-on-hover toggle
-            K18.a(g, "NAME", (float)(x + 24), (float)(y + 110), 8.5f, -8355712, K18.c);
-            this.a(g, this.bmNameField, x + 24, y + 120, 184, 26, "Bookmark name");
-            K18.a(g, "Name on hover", (float)(x + 224), (float)(y + 128), 10.5f, -789515, K18.a);
-            this.a(g, x + w - 58, y + 128, pe.showName, () -> { pe.showName = !pe.showName; bmSave(this.bmModel); LethalAuctionClient.playClick(); });
+            K18.a(g, "NAME", (float)(x + 24), (float)(y + 126), 8.5f, -8355712, K18.c);
+            this.a(g, this.bmNameField, x + 24, y + 136, 184, 26, "Bookmark name");
+            K18.a(g, "Name on hover", (float)(x + 224), (float)(y + 150), 10.5f, -789515, K18.a);
+            this.a(g, x + w - 58, y + 150, pe.showName, () -> { pe.showName = !pe.showName; bmSave(this.bmModel); LethalAuctionClient.playClick(); });
             // icon picker (2 rows of 10)
-            K18.a(g, "ICON", (float)(x + 24), (float)(y + 160), 8.5f, -8355712, K18.c);
+            K18.a(g, "ICON", (float)(x + 24), (float)(y + 180), 8.5f, -8355712, K18.c);
             for (int k = 0; k < BM_ICONS.length; ++k) {
                 float gx = x + 24 + (k % 10) * 22;
-                int gy = y + 170 + (k / 10) * 22;
+                int gy = y + 190 + (k / 10) * 22;
                 boolean cur = pe.icon == BM_ICONS[k];
                 boolean gh = mx >= gx && mx < gx + 20.0f && my >= (float)gy && my < (float)(gy + 20);
                 K18.a(g, Math.round(gx), gy, 20, 20, 5, cur ? K18.a(acc, 0.25f) : (gh ? 0x18FFFFFF : 0x0CFFFFFF), cur ? acc : 0x14FFFFFF);
@@ -817,12 +817,12 @@ extends Screen {
                 this.a(Math.round(gx), gy, 20, 20, () -> { pe.icon = BM_ICONS[fk]; bmSave(this.bmModel); LethalAuctionClient.playClick(); });
             }
             // tabs in this preset (3 columns)
-            K18.a(g, "TABS IN THIS PRESET", (float)(x + 24), (float)(y + 224), 8.5f, -8355712, K18.c);
+            K18.a(g, "TABS IN THIS PRESET", (float)(x + 24), (float)(y + 244), 8.5f, -8355712, K18.c);
             java.util.List<C82> vis = bmVisibleTabs();
             int tcol = 0, trow = 0;
             for (C82 tb : vis) {
                 float gx = x + 24 + tcol * 138;
-                int gy = y + 234 + trow * 22;
+                int gy = y + 254 + trow * 22;
                 boolean inc = pe.tabs.contains(tb.name());
                 boolean gh = mx >= gx && mx < gx + 132.0f && my >= (float)gy && my < (float)(gy + 20);
                 K18.a(g, Math.round(gx), gy, 132, 20, 6, inc ? K18.a(acc, 0.18f) : (gh ? 0x16FFFFFF : 0x0AFFFFFF), inc ? acc : 0x14FFFFFF);
@@ -1632,7 +1632,17 @@ extends Screen {
             this.be = true;
             this.a(this.aU);
         });
-        return s0 + 184 + 10;
+        // ---- Bookmarks ----
+        int sb = s0 + 198;
+        K18.a(g, 235, sb, 778, 150, 12, cardFill, cardBorder);
+        K18.b(g, K22.a(60206), 260.0f, (float)(sb + 29), 16.0f, head, K22.a);
+        K18.a(g, "Bookmarks", 281.0f, (float)(sb + 30), 13.0f, -789515, K18.c);
+        K18.a(g, "Sidebar filter presets", 250.0f, (float)(sb + 56), 10.5f, -5001030, K18.a);
+        K18.a(g, 250, sb + 72, 746, 36, 10, boxFill, boxBorder);
+        K18.a(g, "Show bookmarks bar", 268.0f, (float)(sb + 90), 12.5f, -789515, K18.b);
+        this.a(g, 945, sb + 90, K9.bookmarksShown, () -> { K9.bookmarksShown = !K9.bookmarksShown; K9.b(); });
+        this.a(g, 250, sb + 116, 746, 30, "Edit bookmark presets", K18.a(this.ak, 0.22f), this.ak, -789515, () -> this.bmOpenEditor(true));
+        return sb + 150 + 10;
     }
 
     private int a(GuiGraphicsExtractor g, int s1, int head, int cardFill, int cardBorder, int boxFill, int boxBorder) {
