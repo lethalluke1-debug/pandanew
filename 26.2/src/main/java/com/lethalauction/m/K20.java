@@ -1222,6 +1222,11 @@ extends Screen {
         return s == K77.LIVE ? 0xFF2ECC71 : s == K77.CONNECTING ? 0xFFF0A020 : s == K77.ERROR ? 0xFFE74C3C : 0x55FFFFFF;
     }
 
+    // human-readable label for a K77 connection state
+    private static String stateLabel(int s) {
+        return s == K77.LIVE ? "Live" : s == K77.CONNECTING ? "Connecting\u2026" : s == K77.ERROR ? "Error" : "Off";
+    }
+
     // strip characters the client font can't render (emoji, non-Latin) so titles never show tofu squares
     private static String lsClean(String s) {
         if (s == null) return "";
@@ -2790,7 +2795,14 @@ extends Screen {
             K18.a(g, msg, nx + nw, yy, 10.5f, -3355444, K18.b);
         }
         if (msgs.isEmpty()) {
-            K18.b(g, run ? "Connected \u2014 waiting for chat\u2026" : "Enter your channels and press Connect", (float)(px + pw / 2), (float)(pt + ph / 2), 11.0f, muted, K18.b);
+            if (run) {
+                String ts = stateLabel(K77.twitchState());
+                String ys = stateLabel(K77.youtubeState());
+                K18.b(g, "Twitch: " + ts + "    \u00b7    YouTube: " + ys, (float)(px + pw / 2), (float)(pt + ph / 2 - 7), 11.0f, muted, K18.b);
+                K18.b(g, "Waiting for chat messages\u2026", (float)(px + pw / 2), (float)(pt + ph / 2 + 8), 9.5f, 0x66FFFFFF, K18.b);
+            } else {
+                K18.b(g, "Enter your channels and press Connect", (float)(px + pw / 2), (float)(pt + ph / 2), 11.0f, muted, K18.b);
+            }
         }
         return y + h + 12;
     }

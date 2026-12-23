@@ -82,13 +82,17 @@ final class K79 {
 
         while (!stop.get()) {
             String body = "{\"context\":{\"client\":{\"clientName\":\"WEB\",\"clientVersion\":\"" + ver + "\",\"hl\":\"en\"" + visCtx + "}},\"continuation\":\"" + cont + "\"}";
-            HttpRequest req = HttpRequest.newBuilder(URI.create(endpoint))
+            HttpRequest.Builder rb = HttpRequest.newBuilder(URI.create(endpoint))
                 .timeout(Duration.ofSeconds(20L))
                 .header("User-Agent", UA)
                 .header("Content-Type", "application/json")
                 .header("Accept-Language", "en-US,en;q=0.9")
-                .POST(HttpRequest.BodyPublishers.ofString(body))
-                .build();
+                .header("Origin", "https://www.youtube.com")
+                .header("Referer", "https://www.youtube.com/live_chat?is_popout=1&v=" + videoId)
+                .header("X-YouTube-Client-Name", "1")
+                .header("X-YouTube-Client-Version", ver);
+            if (visitor != null && !visitor.isEmpty()) rb.header("X-Goog-Visitor-Id", visitor);
+            HttpRequest req = rb.POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
             if (res.statusCode() != 200) return false;
 
@@ -144,18 +148,23 @@ final class K79 {
 
     private String initialContinuation(String page) {
         String data = extractJsonObject(page, "ytInitialData");
-        if (data == null) return null;
-        try {
-            JsonObject o = JsonParser.parseString(data).getAsJsonObject();
-            JsonObject lcr = path(o, "contents", "liveChatRenderer");
-            if (lcr == null) return null;
-            JsonArray conts = arr(lcr, "continuations");
-            if (conts == null || conts.size() == 0) return null;
-            JsonObject c0 = conts.get(0).getAsJsonObject();
-            JsonObject cd = firstObj(c0, "reloadContinuationData", "invalidationContinuationData", "timedContinuationData");
-            if (cd != null && cd.has("continuation")) return cd.get("continuation").getAsString();
-        } catch (Throwable ignored) {}
-        return null;
+        if (data != null) {
+            try {
+                JsonObject o = JsonParser.parseString(data).getAsJsonObject();
+                JsonObject lcr = path(o, "contents", "liveChatRenderer");
+                if (lcr != null) {
+                    JsonArray conts = arr(lcr, "continuations");
+                    if (conts != null && conts.size() > 0) {
+                        JsonObject c0 = conts.get(0).getAsJsonObject();
+                        JsonObject cd = firstObj(c0, "reloadContinuationData", "invalidationContinuationData", "timedContinuationData");
+                        if (cd != null && cd.has("continuation")) return cd.get("continuation").getAsString();
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        // Fallback: first continuation token found anywhere in the page.
+        String c = extractString(page, "\"continuation\":\"");
+        return c == null || c.isEmpty() ? null : c;
     }
 
     private void emit(JsonObject lcc) {
