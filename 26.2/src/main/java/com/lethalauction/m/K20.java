@@ -455,8 +455,8 @@ extends Screen {
         if (this.bmEdit) {
             this.drawBookmarkEditor(g);
         }
-        // Fixed bottom-right button: opens the Lethal Client website + Support/Tickets page.
-        int wbW = 176, wbH = 24, wbX = 1016 - wbW, wbY = 502 - wbH;
+        // Creator Apply / Support button, docked to the right end of the "Hello," greeting bar.
+        int wbW = 176, wbH = 24, wbX = 1008 - wbW, wbY = 17;
         boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
         this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
             this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
@@ -2889,37 +2889,38 @@ extends Screen {
             this.pickerGrid(g, 257, py0 + 44, this.pkq.b);
             y += ph + 6;
         }
-        K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
+        K18.a(g, 241, y += 62, 765, 92, 10, cardFill, cardBorder);
         K18.a(g, "Timer", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "How long entries stay open. When it runs out the game plays (Off = start it yourself).", 257.0f, (float)(y + 36), 10.0f, -5001030, K18.a);
+        K18.a(g, "How long entries stay open before the game plays. Presets or drag the slider (5s\u201310m).", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
+        // presets (top-right): clicking one snaps the slider to that time
         int[] secs = new int[]{0, 30, 60, 120, 300};
         String[] slab = new String[]{"Off", "30s", "1m", "2m", "5m"};
         for (int i = 0; i < secs.length; ++i) {
             int fs = secs[i];
-            this.a(g, 760 + i * 50, y + 13, 46, K9.av == fs, slab[i], () -> {
+            this.a(g, 560 + i * 90, y + 12, 84, K9.av == fs, slab[i], () -> {
                 K9.av = fs;
                 K9.b();
             });
         }
-        K18.a(g, 241, y += 62, 765, 62, 10, cardFill, cardBorder);
+        // live time read-out (Minecraft font) + slider below, 5s..600s
+        String tv = K9.av <= 0 ? "Off" : String.format(Locale.ROOT, "%d:%02d", K9.av / 60, K9.av % 60);
+        K18.a(g, tv, 257.0f, (float)(y + 70), 16.0f, -1, K18.MC);
+        float tfrac = K9.av < 5 ? 0.0f : Math.min(1.0f, (float)(K9.av - 5) / 595.0f);
+        this.a(g, 340, y + 70, 656, tfrac, (Float f) -> {
+            K9.av = Math.round(5.0f + f.floatValue() * 595.0f);
+            K9.b();
+        });
+        K18.a(g, 241, y += 104, 765, 62, 10, cardFill, cardBorder);
         boolean open = K55.d();
         boolean spinning = K55.e();
         int count = K55.c();
         K18.a(g, open ? "Collecting entries\u2026" : (spinning ? "Running\u2026" : "Ready"), 257.0f, (float)(y + 24), 12.5f, open ? -10888821 : -789515, K18.c);
         K18.a(g, count + " entered", 257.0f, (float)(y + 42), 10.5f, -5001030, K18.b);
-        this.a(g, 560, y + 18, 120, 26, open ? "Close entries" : "Open entries", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+        this.a(g, 560, y + 18, 240, 26, open ? "Close entries" : "Start Giveaway", open ? -8769997 : this.al, open ? -4694948 : K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
             boolean openNow = !K55.d();
             K55.a(openNow);
             if (openNow) { this.d(); K77.connect(); }
         });
-        boolean canStart = count >= 2 && !spinning;
-        this.a(g, 688, y + 18, 90, 26, "START", canStart ? -13735110 : this.a(-15395813), canStart ? -11938144 : -13356484, canStart ? -1 : -8947849, () -> {
-            if (count >= 2) {
-                K55.q();
-                this.onClose();
-            }
-        });
-        this.a(g, 786, y + 18, 90, 26, "Clear", this.a(-15395813), -13356484, -789515, () -> K55.m());
         this.a(g, 884, y + 18, 118, 26, "Move overlay", this.a(-15395813), -13356484, -789515, () -> {
             K9.an = true;
             K9.b();
