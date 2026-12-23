@@ -3322,7 +3322,7 @@ extends Screen {
         p.translate((float)pcx, pivotY);
         p.scale(pop, pop);
         p.translate((float)(-pcx), -pivotY);
-        K20.a(g, fig.c(), false, pcx, Math.round((float)(y + 20) - bob), 3);
+        K20.a(g, K12.tex(fig), K12.slim(fig), pcx, Math.round((float)(y + 20) - bob), 3);
         p.popMatrix();
         if (on) {
             K18.a(g, x + w - 16, y + 16, 7.0f, this.ak);
@@ -3579,7 +3579,7 @@ extends Screen {
         if (worn == null) {
             K18.b(g, "Pick a figure below to preview and summon it", (float)cx + (float)cw / 2.0f, (float)pvY + (float)pvH / 2.0f, 12.0f, -5001030, K18.b);
         } else {
-            K20.a(g, worn.c(), cx + cw / 2, pvY + 22, 5);
+            K20.a(g, K12.tex(worn), cx + cw / 2, pvY + 22, 5);
             K18.b(g, worn.b(), (float)cx + (float)cw / 2.0f, (float)(pvY + pvH - 16), 14.0f, K18.a(this.ak, -1, 0.15f), K18.c);
         }
         int sy = pvY + pvH + 30;
