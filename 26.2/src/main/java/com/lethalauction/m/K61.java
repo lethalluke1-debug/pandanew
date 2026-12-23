@@ -240,7 +240,7 @@ implements HudElement {
             String tnm = K61.b(e.a, 118.0f);           // cap only very long names
             String full = "+ " + tnm + " joined!";
             float txtW = K18.a(full, 8.0f, K18.c);
-            int bw = Math.round(19.0f + txtW + 11.0f);
+            int bw = Math.round(19.0f + txtW + 13.0f);
             // No black fill — just the rounded accent outline; a soft shadow keeps the text readable.
             K18.a(g, x0, ty, bw, 14, 4, 0, K18.a(col, a));
             K75.Avatar hd = K61.head(e.a);
