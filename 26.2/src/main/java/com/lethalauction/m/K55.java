@@ -42,6 +42,8 @@ public final class K55 {
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
     private static final List<C106> t = new ArrayList<C106>();
+    private static final List<C106> pt = new ArrayList<C106>();   // preview-only fake players (never the real entries)
+    private static boolean P;                                      // true while a Preview is running
     private static volatile boolean u;
     private static volatile boolean v;
     private static long w;
@@ -70,11 +72,11 @@ public final class K55 {
     }
 
     public static synchronized List<C106> b() {
-        return new ArrayList<C106>(t);
+        return new ArrayList<C106>(P ? pt : t);
     }
 
     public static synchronized int c() {
-        return t.size();
+        return (P ? pt : t).size();
     }
 
     public static boolean d() {
@@ -119,12 +121,16 @@ public final class K55 {
     }
 
     public static synchronized String l() {
-        return B >= 0 && B < t.size() ? K55.t.get((int)K55.B).a : "";
+        List<C106> ls = P ? pt : t;
+        return B >= 0 && B < ls.size() ? ls.get((int)K55.B).a : "";
     }
 
     public static synchronized void a(boolean collecting) {
         u = collecting;
         if (collecting) {
+            // A new giveaway: wipe everyone from the previous round so no one carries over.
+            P = false;
+            t.clear();
             B = -1;
             E = System.currentTimeMillis();
             G = A;
@@ -134,6 +140,8 @@ public final class K55 {
 
     public static synchronized void m() {
         t.clear();
+        pt.clear();
+        P = false;
         B = -1;
         v = false;
         A = 0.0;
@@ -168,6 +176,7 @@ public final class K55 {
             return;
         }
         u = false;
+        P = false;   // real giveaway, not a preview
         int type = K9.ax;
         // Honor the picked game directly (type 0-3).
         s = K55.b(type);
@@ -194,15 +203,17 @@ public final class K55 {
         "d4rf14", "alexehim", "Liamuey13", "spikie_es1", "Jadex345", "Mgamer0", "M2LD", "gurken_ffr" };
 
     public static synchronized void preview(int game) {
-        t.clear();
+        // Preview is a pure visual demo: it fills its OWN fake list and never touches real entries.
+        P = true;
+        pt.clear();
         int count = 60 + (int)(Math.random() * 44.0);
         for (int i = 0; i < count; ++i) {
             String base = FAKE[i % FAKE.length];
             String nm = i < FAKE.length ? base : base + (i / FAKE.length + 1);
-            t.add(new C106(nm, i % 2 == 0 ? "twitch" : "youtube"));
+            pt.add(new C106(nm, i % 2 == 0 ? "twitch" : "youtube"));
         }
         s = K55.b(game);
-        int nn = t.size();
+        int nn = pt.size();
         B = (int)(Math.random() * (double)nn);
         x = r[K55.b(s)] + (long)(Math.random() * 500.0);
         K55.w = System.currentTimeMillis();
@@ -229,7 +240,7 @@ public final class K55 {
             long now = System.currentTimeMillis();
             float prog = K55.r();
             float gp = Math.max(0.0f, (prog - 0.2f) / 0.8f);   // eliminations run once the game is up
-            int nn = Math.max(2, t.size());
+            int nn = Math.max(2, (P ? pt : t).size());
             int elim = (int)(gp * (float)(nn - 1));
             if (elim != I) {
                 I = elim;
@@ -337,6 +348,7 @@ public final class K55 {
 
     // Type the winner into the server chat so viewers can see the result.
     private static void announce() {
+        if (P) return;   // a Preview never posts to chat
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc == null || mc.getConnection() == null) {
