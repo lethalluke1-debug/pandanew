@@ -145,6 +145,7 @@ public final class K9 {
     public static String be = "";
     public static String bf = "Pay over = I keep";
     public static String bh = "";
+    public static String bi = "";   // optional Minecraft item shown as the prize "emoji" (registry id, e.g. minecraft:elytra)
     public static boolean tutorialSeen = false;  // first-time onboarding popup shown once
 
     private K9() {
@@ -293,6 +294,7 @@ public final class K9 {
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
                 if (ax < 0 || ax > 8) ax = 0;
                 bh = p.getProperty("giveawayPrize", "");
+                bi = p.getProperty("giveawayPrizeItem", "");
                 aa = Integer.parseInt(p.getProperty("headphonesColor", "0"));
                 az = Integer.parseInt(p.getProperty("lyricsStyle", "1"));
                 aA = Integer.parseInt(p.getProperty("lyricsPlacement", "1"));
@@ -436,6 +438,7 @@ public final class K9 {
         p.setProperty("wheelImage", aw);
         p.setProperty("chatGameType", Integer.toString(ax));
         p.setProperty("giveawayPrize", bh);
+        p.setProperty("giveawayPrizeItem", bi);
         p.setProperty("headphones", Boolean.toString(Z));
         p.setProperty("headphonesColor", Integer.toString(aa));
         p.setProperty("skyLyrics", Boolean.toString(ay));

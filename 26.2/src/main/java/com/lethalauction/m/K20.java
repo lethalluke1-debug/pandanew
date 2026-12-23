@@ -258,6 +258,8 @@ extends Screen {
     private final K31 bs = new K31(K9.C, 12, c -> c >= 48 && c <= 57 || c == 46 || c == 107 || c == 109 || c == 98 || c == 116 || c == 75 || c == 77 || c == 66 || c == 84);
     private final K31 bt = new K31("", 16, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95);
     private final K31 prizeField = new K31(K9.bh, 40, c -> c >= 32 && c != 127);
+    private final K31 pkq = new K31("", 24, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 95 || c == 32);
+    private boolean pk = false;   // prize item picker open
     private boolean bu;
     private K4.C64 bv;
     private boolean bw;
@@ -2855,8 +2857,38 @@ extends Screen {
         K9.bh = this.prizeField.b;
         K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Prize", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "Shown on the giveaway overlay.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
-        this.a(g, this.prizeField, 560, y + 11, 442, 28, "e.g. ELYTRA, 1B, Nether Star");
+        K18.a(g, "Pick an item icon, then type the amount.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
+        // item "emoji" slot — click to pick any Minecraft item
+        int sx = 520;
+        int sy = y + 11;
+        K18.a(g, sx, sy, 28, 28, 6, this.a(-15395813), this.pk ? this.ak : -13356484);
+        if (K9.bi != null && !K9.bi.isEmpty()) {
+            this.a(g, (float)(sx + 14), (float)(sy + 14), 18.0f, K9.bi);
+        } else {
+            K18.b(g, "+", (float)(sx + 14), (float)(sy + 8), 15.0f, -7568235, K18.c);
+        }
+        this.a(sx, sy, 28, 28, () -> {
+            this.pk = !this.pk;
+            this.aM = this.pk ? this.pkq : null;
+            LethalAuctionClient.playClick();
+        });
+        this.a(g, this.prizeField, 560, y + 11, 442, 28, "e.g. 85m, 1B, Nether Star");
+        if (this.pk) {
+            int py0 = y + 56;
+            int ph = 150;
+            K18.a(g, 241, py0, 765, ph, 10, this.a(-15987951), cardBorder);
+            this.a(g, this.pkq, 257, py0 + 10, 360, 26, "Search items\u2026 elytra, diamond, star");
+            this.a(g, 628, py0 + 10, 90, 26, "None", this.a(-15395813), -13356484, -789515, () -> {
+                K9.bi = "";
+                K9.b();
+            });
+            this.a(g, 724, py0 + 10, 90, 26, "Done", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+                this.pk = false;
+                this.aM = null;
+            });
+            this.pickerGrid(g, 257, py0 + 44, this.pkq.b);
+            y += ph + 6;
+        }
         K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Timer", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
         K18.a(g, "How long entries stay open. When it runs out the game plays (Off = start it yourself).", 257.0f, (float)(y + 36), 10.0f, -5001030, K18.a);
@@ -3046,6 +3078,38 @@ extends Screen {
         }
         catch (Exception exception) {
             // empty catch block
+        }
+    }
+
+    // Prize item picker: a filtered grid of every Minecraft item; click one to use it as the prize icon.
+    private void pickerGrid(GuiGraphicsExtractor g, int x, int y, String query) {
+        String q = query == null ? "" : query.toLowerCase(java.util.Locale.ROOT).trim();
+        int cols = 14;
+        int cell = 30;
+        int max = cols * 3;
+        int shown = 0;
+        for (Identifier id : BuiltInRegistries.ITEM.keySet()) {
+            if (shown >= max) break;
+            String path = id.getPath();
+            if (path.equals("air")) continue;
+            if (!q.isEmpty() && !path.contains(q)) continue;
+            int cx = x + shown % cols * cell;
+            int cy = y + shown / cols * cell;
+            final String full = id.toString();
+            boolean sel = full.equals(K9.bi) || path.equals(K9.bi);
+            K18.a(g, cx, cy, cell - 4, cell - 4, 5, sel ? this.a(K18.a(this.ak, -16777216, 0.25f)) : this.a(-15395813), sel ? this.ak : -13356484);
+            this.a(g, (float)(cx + (cell - 4) / 2), (float)(cy + (cell - 4) / 2), 18.0f, full);
+            this.a(cx, cy, cell - 4, cell - 4, () -> {
+                K9.bi = full;
+                K9.b();
+                this.pk = false;
+                this.aM = null;
+                LethalAuctionClient.playClick();
+            });
+            ++shown;
+        }
+        if (shown == 0) {
+            K18.a(g, "No items match \u2014 try \u201celytra\u201d, \u201cdiamond\u201d, \u201cstar\u201d", (float)x, (float)(y + 8), 11.0f, -5001030, K18.a);
         }
     }
 

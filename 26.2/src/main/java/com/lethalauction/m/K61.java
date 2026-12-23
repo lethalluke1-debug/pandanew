@@ -47,7 +47,11 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.entity.player.PlayerSkin;
 import org.joml.Matrix3x2fStack;
 import org.lwjgl.PointerBuffer;
@@ -144,10 +148,29 @@ implements HudElement {
         return "youtube".equals(p) ? 0xFFFF3B30 : ("twitch".equals(p) ? 0xFF9146FF : 0xFFFFAA00);
     }
 
-    // Image-27 style giveaway lobby shown while entries are open: GIVEAWAY header (lowered
-    // below the pink accent) + live viewer counts, timer, !join prompt, prize, progress bar,
-    // entrant list w/ player heads + centred names, and animated join toasts. When the timer
-    // ends / START is pressed, b() falls through to the chosen game's spin.
+    // Render any Minecraft item as a small icon centred at (cx, cy) — the prize "emoji".
+    static void item(GuiGraphicsExtractor g, float cx, float cy, float size, String id) {
+        try {
+            Identifier rid = id.contains(":") ? Identifier.parse(id) : Identifier.fromNamespaceAndPath("minecraft", id);
+            Item it = (Item)BuiltInRegistries.ITEM.getValue(rid);
+            ItemStack stack = new ItemStack((ItemLike)it);
+            if (stack.isEmpty()) {
+                return;
+            }
+            Matrix3x2fStack p = g.pose();
+            p.pushMatrix();
+            p.translate(cx - size / 2.0f, cy - size / 2.0f);
+            p.scale(size / 16.0f);
+            g.item(stack, 0, 0);
+            p.popMatrix();
+        } catch (Exception exception) {
+            // empty catch block
+        }
+    }
+
+    // Giveaway lobby shown while entries are open: GIVEAWAY header, timer, !join prompt, prize,
+    // progress bar, entrant list and join toasts. When the timer ends / START is pressed,
+    // b() falls through to the chosen game.
     private static void lobby(GuiGraphicsExtractor g) {
         java.util.List<K55.C106> entries = K55.b();
         int n = entries.size();
@@ -185,13 +208,21 @@ implements HudElement {
         int secs = K55.n();
         String tm = secs >= 0 ? secs / 60 + ":" + (secs % 60 < 10 ? "0" : "") + secs % 60 : Integer.toString(n);
         K18.a(g, tm, 9.0f, 27.0f, 22.0f, -1, K18.MC);
-        // prize directly under the timer
+        // prize directly under the timer: "Prize:" + optional item icon + text
         String prize = K9.bh == null ? "" : K9.bh.trim();
-        if (!prize.isEmpty()) {
-            String pv = K61.b(prize, 58.0f);
+        String pitem = K9.bi == null ? "" : K9.bi.trim();
+        if (!prize.isEmpty() || !pitem.isEmpty()) {
             float lw = K18.a("Prize: ", 8.5f, K18.MC);
             K18.a(g, "Prize:", 9.0f, 47.0f, 8.5f, 0xFFFFC24A, K18.MC);
-            K18.a(g, pv, 9.0f + lw, 47.0f, 8.5f, -1, K18.MC);
+            float px = 9.0f + lw;
+            if (!pitem.isEmpty()) {
+                K61.item(g, px + 5.5f, 45.0f, 12.0f, pitem);
+                px += 14.0f;
+            }
+            if (!prize.isEmpty()) {
+                String pv = K61.b(prize, pitem.isEmpty() ? 110.0f : 96.0f);
+                K18.a(g, pv, px, 47.0f, 8.5f, -1, K18.MC);
+            }
         }
         // right column: type-in-chat prompt
         K18.a(g, "Type in chat:", 78.0f, 24.0f, 9.0f, 0xFFB9B9C3, K18.MC);
@@ -216,9 +247,10 @@ implements HudElement {
             } else {
                 K18.a(g, 9, ry + 2, 7, 7, 2, col);
             }
-            K18.b(g, K61.b(e.a, 108.0f), (float)W / 2.0f + 6.0f, (float)ry + 2.0f, 9.5f, -1, K18.MC);
+            // name left-aligned, right next to the head; age right-aligned, both centred on the head row
+            K18.a(g, K61.b(e.a, 118.0f), 23.0f, (float)ry + 2.0f, 9.5f, -1, K18.MC);
             long age = System.currentTimeMillis() - e.c;
-            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 7.5f, 0xFF8A8F98, K18.MC);
+            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 9.0f, 0xFF8A8F98, K18.MC);
         }
         if (n > shown) {
             K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.MC);
