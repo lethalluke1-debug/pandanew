@@ -161,6 +161,15 @@ extends Screen {
     private static final int[] LS_PLAT = {0, 0, 1, 0, 1, 0};   // 0=Twitch, 1=YouTube
     private static final int[] LS_VIEW = {38, 13, 6, 52, 21, 9};
     private static final String[] LS_TITLE = {"BAGELSMP GRIND — !drop", "chill mining asmr", "late night donuts", "TOP 1 NETWORTH GRIND", "snow shards farming", "HOLY A9 BBO"};
+    // placeholder profile pictures (swapped for real Twitch/YouTube avatars once the backend feeds URLs)
+    private static final String[] LS_PFP = {
+        "https://mc-heads.net/avatar/nightvisionenvy/32",
+        "https://mc-heads.net/avatar/MiNoSpeakk/32",
+        "https://mc-heads.net/avatar/maze102109/32",
+        "https://mc-heads.net/avatar/BagelKing/32",
+        "https://mc-heads.net/avatar/snowytrades/32",
+        "https://mc-heads.net/avatar/Notch/32"
+    };
     private KeyMapping T;
     private boolean U;
     private float V = 1.0f;
@@ -824,9 +833,16 @@ extends Screen {
             K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
         }
         int f = this.lsFeatured;
-        K18.a(g, LS_NAME[f], (float)(px + 18), (float)(py + ph - 42), 19.0f, -1, K18.d);
-        K18.a(g, (float)(px + 20), (float)(py + ph - 20), 3.0f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
-        K18.a(g, LS_VIEW[f] + " watching  ·  " + LS_TITLE[f], (float)(px + 30), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
+        int infoX = px + 18;
+        K75.Avatar fp = K75.get(LS_PFP[f]);
+        if (fp != null) {
+            K18.a(g, px + 16, py + ph - 54, 38, 38, 9, 0x66000000);
+            K18.a(g, fp.id, px + 19, py + ph - 51, 32, 32, fp.w, fp.h, -1);
+            infoX = px + 62;
+        }
+        K18.a(g, LS_NAME[f], (float)infoX, (float)(py + ph - 42), 19.0f, -1, K18.d);
+        K18.a(g, (float)(infoX + 2), (float)(py + ph - 20), 3.0f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
+        K18.a(g, LS_VIEW[f] + " watching  ·  " + LS_TITLE[f], (float)(infoX + 12), (float)(py + ph - 20), 10.5f, -2500135, K18.a);
 
         // ---- WATCH LIVE button (orange) ----
         final int ff = f;
@@ -848,8 +864,15 @@ extends Screen {
             K18.a(g, Math.round((float)lx + ox), rowY, lwid, 40, 9,
                 sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
             int av = LS_PLAT[i] == 1 ? 0xFFFF3B30 : 0xFF9146FF;
-            K18.a(g, Math.round((float)lx + ox) + 8, rowY + 8, 24, 24, 6, 0x33000000 | (av & 0xFFFFFF), av);
-            K18.b(g, LS_NAME[i].substring(0, 1).toUpperCase(Locale.ROOT), (float)lx + ox + 20.0f, (float)(rowY + 20), 12.0f, -1, K18.c);
+            int avx = Math.round((float)lx + ox) + 8;
+            int avy = rowY + 8;
+            K18.a(g, avx, avy, 24, 24, 6, 0x33000000 | (av & 0xFFFFFF), av);
+            K75.Avatar pfp = K75.get(LS_PFP[i]);
+            if (pfp != null) {
+                K18.a(g, pfp.id, avx + 1, avy + 1, 22, 22, pfp.w, pfp.h, -1);
+            } else {
+                K18.b(g, LS_NAME[i].substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
+            }
             K18.a(g, LS_NAME[i], (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
             K18.a(g, LS_TITLE[i], (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.a);
             K18.a(g, (float)(lx + lwid) + ox - 13.0f, (float)(rowY + 14), 2.6f, (((int)(pulse * 160.0f) + 80) << 24) | 0xF04747);
