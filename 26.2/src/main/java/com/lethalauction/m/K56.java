@@ -1,8 +1,8 @@
 /*
- * Lethal Client — giveaway elimination games (remake).
- * Fully local: no network, no mc-heads, just simple blocky mini-figures and name tags.
- * Curved + transparent arena so the world shows through. Every game animates the
- * !join entrants down to the predetermined winner (K55.j()) at an unrushed pace.
+ * Lethal Client — giveaway elimination games (remake, detailed pass).
+ * Fully local: no network, no mc-heads. Simple blocky mini-figures + username chips.
+ * Curved + transparent arena (no string lights). Random elimination order, real deaths,
+ * a claw that lowers / grabs / carries / drops, unrushed pacing.
  */
 package com.lethalauction.m;
 
@@ -11,9 +11,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class K56 {
     static final String[] NAMES = new String[]{"Claw", "50/50 Lava", "Trapdoor", "Meteor"};
-
-    // tag palette (twitch/youtube-ish + a couple extras) for name tags / shirts
-    private static final int[] TAGS = new int[]{0xFF54C7D4, 0xFFD99A4E, 0xFFD46BA0, 0xFF6BBE5A, 0xFF9B8CEA, 0xFFE0C04E};
+    private static final int[] TAGS = new int[]{0xFF54C7D4, 0xFFD99A4E, 0xFFD46BA0, 0xFF6BBE5A, 0xFF9B8CEA, 0xFFE0C04E, 0xFFE0643A, 0xFF4EC98B};
 
     private K56() {
     }
@@ -43,10 +41,6 @@ final class K56 {
     }
     private static int tagCol(int idx) { return TAGS[Math.floorMod(idx * 7 + 3, TAGS.length)]; }
 
-    // alive counter shown top-right: N at p=0, 1 at p=1
-    private static int alive(int n, float p) { return Math.max(1, n - Math.round(p * (float)(n - 1))); }
-
-    // which entrants to show (winner always included), capped for readability
     private static int[] vis(int n, int winner, int max) {
         if (n <= max) {
             int[] v = new int[Math.max(0, n)];
@@ -62,17 +56,21 @@ final class K56 {
         for (int i = 0; i < vis.length; ++i) if (vis[i] == winner) return i;
         return 0;
     }
-    // elimination order among the m shown slots (winner slot last): rank[slot] = step it goes out
+    // RANDOM elimination order (stable per game), winner always last out
     private static int[] ranks(int m, int wp) {
-        int[] ord = new int[m];
+        int[] order = new int[m];
         int k = 0;
-        for (int i = 1; i < m; ++i) ord[k++] = (wp + i) % m;
-        if (m > 0) ord[m - 1] = wp;
+        for (int i = 0; i < m; ++i) if (i != wp) order[k++] = i;
+        for (int i = k - 1; i > 0; --i) {
+            int j = (int)(rnd(wp * 131 + i * 977 + 5) * (float)(i + 1));
+            if (j < 0) j = 0; if (j > i) j = i;
+            int t = order[i]; order[i] = order[j]; order[j] = t;
+        }
+        if (m > 0) order[m - 1] = wp;
         int[] r = new int[m];
-        for (int i = 0; i < m; ++i) r[ord[i]] = i;
+        for (int i = 0; i < m; ++i) r[order[i]] = i;
         return r;
     }
-    // progress at which a slot is eliminated (winner => >1, never within the round)
     private static float elimP(int rank, int m) {
         return rank >= m - 1 ? 2.0f : (float)(rank + 1) / (float)Math.max(1, m - 1);
     }
@@ -86,201 +84,282 @@ final class K56 {
         return s + "\u2026";
     }
 
-    // ---- shared chrome: curved + transparent arena with a festive pixel border ----
-    private static final int[] FRAME = new int[]{0xFFE0453E, 0xFF3A7BD5, 0xFF46B14B, 0xFFF2C14E, 0xFF9146FF, 0xFFE07BD0};
+    // ---- chrome: curved + transparent, no lights ----
     private static void frame(GuiGraphicsExtractor g, int ax, int ay, int aw, int ah, int border) {
-        // translucent rounded panel so the world shows through
-        K18.a(g, ax, ay, aw, ah, 14, 0x66080A10, K18.a(border, 0.85f));
-        // festive dotted border along the top and bottom edges
-        int sq = 6, step = 14;
-        for (int x = ax + 10; x < ax + aw - 10; x += step) {
-            int ci = (x - ax) / step;
-            K18.a(g, x, ay - 2, sq, sq, 1, FRAME[Math.floorMod(ci, FRAME.length)]);
-            K18.a(g, x, ay + ah - 4, sq, sq, 1, FRAME[Math.floorMod(ci + 3, FRAME.length)]);
-        }
+        K18.a(g, ax, ay, aw, ah, 14, 0x5E0A0D14, K18.a(border, 0.9f));
+        K18.a(g, ax + 2, ay + 2, aw - 4, ah - 4, 12, 0, 0x14FFFFFF);   // soft inner hairline
     }
-    // the inner play area (also translucent); returns {ix,iy,iw,ih}
     private static int[] arena(GuiGraphicsExtractor g, int ax, int ay, int aw, int ah) {
-        int ix = ax + 12, iy = ay + 34, iw = aw - 24, ih = ah - 46;
-        K18.a(g, ix, iy, iw, ih, 8, 0x55000000, 0x33FFFFFF);
+        int ix = ax + 12, iy = ay + 36, iw = aw - 24, ih = ah - 48;
+        K18.a(g, ix, iy, iw, ih, 8, 0x4D000000, 0x26FFFFFF);
         return new int[]{ix, iy, iw, ih};
     }
-    private static void header(GuiGraphicsExtractor g, int ax, int ay, int aw, String title, int titleCol, String sub, int n, float p, String extra) {
-        K18.a(g, title, (float)(ax + 14), (float)(ay + 14), 12.0f, titleCol, K18.MC);
+    private static void header(GuiGraphicsExtractor g, int ax, int ay, int aw, String title, int titleCol, String sub, int aliveN, int totalN, String extra) {
+        K18.a(g, title, (float)(ax + 16), (float)(ay + 15), 12.0f, titleCol, K18.MC);
         float tw = K18.a(title + "  ", 12.0f, K18.MC);
-        K18.a(g, sub, (float)(ax + 14) + tw, (float)(ay + 14), 9.0f, 0xFF9AA2AE, K18.MC);
-        K18.c(g, "ALIVE " + alive(n, p) + " / " + n, (float)(ax + aw - 14), (float)(ay + 14), 11.0f, -1, K18.MC);
-        if (extra != null) K18.c(g, extra, (float)(ax + aw - 14), (float)(ay + 30), 9.0f, 0xFFB9C0CC, K18.MC);
+        K18.a(g, sub, (float)(ax + 16) + tw, (float)(ay + 15), 9.0f, 0xFF9AA2AE, K18.MC);
+        K18.c(g, "ALIVE " + aliveN + " / " + totalN, (float)(ax + aw - 16), (float)(ay + 15), 11.0f, -1, K18.MC);
+        if (extra != null) K18.c(g, extra, (float)(ax + aw - 16), (float)(ay + 31), 9.0f, 0xFFB9C0CC, K18.MC);
     }
 
-    // ---- a small blocky mini-figure (no custom heads) ----
-    private static void figure(GuiGraphicsExtractor g, float cx, float feetY, float h, int shirt, float a) {
-        int skin = 0xFFD9A066;
-        int pants = 0xFF3C4A6B;
+    // ---- figures + chips ----
+    // a few "skins" so the crowd isn't all Steve: normal tones, plus zombie / husk / pale
+    private static final int[] SKIN = new int[]{0xFFD9A066, 0xFFF0C8A0, 0xFFB5794B, 0xFF8D5A3A, 0xFF5FA860, 0xFFC98F6B, 0xFF7FA98A, 0xFFE8D2B0};
+    private static final int ZOMBIE = 0xFF5FA860, HUSK = 0xFF7FA98A;
+    private static void figure(GuiGraphicsExtractor g, float cx, float feetY, float h, int shirt, float a, int idx) {
+        int skin = SKIN[Math.floorMod(idx * 5 + 1, SKIN.length)];
+        boolean mob = skin == ZOMBIE || skin == HUSK;
+        int pants = mob ? 0xFF35506E : 0xFF3C4A6B;
+        int sh = mob ? (skin == ZOMBIE ? 0xFF2E6B8E : 0xFF9C8A5E) : shirt;   // mobs wear their own torn shirt
         float hd = h * 0.34f;
         float bodyH = h * 0.38f;
         float legH = Math.max(2.0f, h - hd - bodyH);
         float w = h * 0.5f;
         float topY = feetY - h;
-        // head
         K18.a(g, Math.round(cx - hd / 2.0f), Math.round(topY), Math.max(2, Math.round(hd)), Math.max(2, Math.round(hd)), 1, K18.a(skin, a));
         int ew = Math.max(1, Math.round(hd * 0.16f));
-        K18.a(g, Math.round(cx - hd * 0.26f), Math.round(topY + hd * 0.4f), ew, ew, K18.a(0xFF27314A, a));
-        K18.a(g, Math.round(cx + hd * 0.12f), Math.round(topY + hd * 0.4f), ew, ew, K18.a(0xFF27314A, a));
-        // body
-        K18.a(g, Math.round(cx - w * 0.3f), Math.round(topY + hd), Math.max(2, Math.round(w * 0.6f)), Math.max(2, Math.round(bodyH)), 1, K18.a(shirt, a));
-        // legs
+        int eye = mob ? 0xFF101A10 : 0xFF27314A;
+        K18.a(g, Math.round(cx - hd * 0.26f), Math.round(topY + hd * 0.42f), ew, ew, K18.a(eye, a));
+        K18.a(g, Math.round(cx + hd * 0.12f), Math.round(topY + hd * 0.42f), ew, ew, K18.a(eye, a));
+        K18.a(g, Math.round(cx - w * 0.3f), Math.round(topY + hd), Math.max(2, Math.round(w * 0.6f)), Math.max(2, Math.round(bodyH)), 1, K18.a(sh, a));
         float ly = topY + hd + bodyH;
         K18.a(g, Math.round(cx - w * 0.28f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, a));
         K18.a(g, Math.round(cx + w * 0.06f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, a));
     }
-    // a small rounded name tag (dark text on a coloured chip)
-    private static void nametag(GuiGraphicsExtractor g, String nm, float cx, float cy, int bg, float a) {
-        String s = fit(nm, 7.0f, 72.0f);
-        float w = K18.a(s, 7.0f, K18.MC) + 8.0f;
-        float h = 11.0f;
-        K18.a(g, Math.round(cx - w / 2.0f), Math.round(cy - h / 2.0f), Math.round(w), Math.round(h), 2, K18.a(bg, a));
-        K18.b(g, s, cx, cy, 7.0f, K18.a(0xFF161B12, Math.min(1.0f, a + 0.1f)), K18.MC);
+    // figure with the username chip under it
+    private static void who(GuiGraphicsExtractor g, String nm, float cx, float feetY, float h, int shirt, float a, boolean win, float maxW, int idx) {
+        if (win) K18.a(g, cx, feetY - h * 0.5f, h * 0.6f, K18.a(K32.a(), 0.22f * a));
+        figure(g, cx, feetY, h, shirt, a, idx);
+        String s = fit(nm, 6.5f, maxW);
+        if (!s.isEmpty()) {
+            K18.b(g, s, cx + 0.6f, feetY + 6.0f, 6.5f, K18.a(0xFF0A0C10, a * 0.6f), K18.MC);
+            K18.b(g, s, cx, feetY + 5.4f, 6.5f, K18.a(win ? K32.a() : -1, a), K18.MC);
+        }
+    }
+    // big winner figure for the full-screen zoom-in reveal
+    static void bigFigure(GuiGraphicsExtractor g, float cx, float feetY, float h, int idx) {
+        K18.a(g, cx, feetY - h * 0.5f, h * 0.64f, K18.a(K32.a(), 0.18f));
+        K18.a(g, cx, feetY - h * 0.5f, h * 0.44f, K18.a(K32.a(), 0.16f));
+        figure(g, cx, feetY, h, K32.a(), 1.0f, idx);
+    }
+    private static void chip(GuiGraphicsExtractor g, String nm, float cx, float cy, int bg, float a) {
+        String s = fit(nm, 7.0f, 76.0f);
+        float w = K18.a(s, 7.0f, K18.MC) + 9.0f;
+        float h = 12.0f;
+        K18.a(g, Math.round(cx - w / 2.0f), Math.round(cy - h / 2.0f) + 1, Math.round(w), Math.round(h), 3, K18.a(0xFF0A0C10, 0.35f * a));
+        K18.a(g, Math.round(cx - w / 2.0f), Math.round(cy - h / 2.0f), Math.round(w), Math.round(h), 3, K18.a(bg, a));
+        K18.b(g, s, cx, cy, 7.0f, K18.a(0xFF161B12, Math.min(1.0f, a + 0.12f)), K18.MC);
+    }
+
+    // top-right "ELIMINATED" feed: who just got knocked out (newest on top)
+    private static void feed(GuiGraphicsExtractor g, List<K55.C106> e, int[] vs, int[] rk, int m, float p, int ix, int iy, int iw) {
+        int cap = 8;
+        float[] be = new float[cap];
+        int[] bs = new int[cap];
+        int cnt = 0;
+        for (int i = 0; i < m; ++i) {
+            float ev = elimP(rk[i], m);
+            if (ev > p || ev > 1.0f) continue;
+            if (cnt < cap) { be[cnt] = ev; bs[cnt] = i; ++cnt; }
+            else {
+                int mi = 0;
+                for (int k = 1; k < cap; ++k) if (be[k] < be[mi]) mi = k;
+                if (ev > be[mi]) { be[mi] = ev; bs[mi] = i; }
+            }
+        }
+        if (cnt == 0) return;
+        for (int a = 0; a < cnt; ++a) for (int b = a + 1; b < cnt; ++b) if (be[b] > be[a]) {
+            float te = be[a]; be[a] = be[b]; be[b] = te; int ts = bs[a]; bs[a] = bs[b]; bs[b] = ts;
+        }
+        float rx = ix + iw - 8;
+        float ry = iy + 6;
+        K18.c(g, "ELIMINATED", rx, ry, 9.0f, 0xFF86E08A, K18.MC);
+        for (int i = 0; i < cnt; ++i) {
+            float age = p - be[i];
+            float a = clamp01(1.0f - age / 0.6f) * 0.55f + 0.45f;
+            String s = fit(name(e, vs[bs[i]]), 8.0f, 150.0f) + " out";
+            float w = K18.a(s, 8.0f, K18.MC);
+            K18.a(g, Math.round(rx - w - 5), Math.round(ry + 11 + i * 12), Math.round(w + 7), 11, 2, K18.a(0xFF000000, 0.4f * a));
+            K18.c(g, s, rx, ry + 16.5f + i * 12, 8.0f, K18.a(0xFFCDEFCE, a), K18.MC);
+        }
     }
 
     // =====================  CLAW  =====================
     private static void claw(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
         int acc = K32.a();
         frame(g, ax, ay, aw, ah, 0xFFF2A341);
-        header(g, ax, ay, aw, "CLAW", 0xFFF2C14E, "The claw picks its prize", n, p, null);
         int[] A = arena(g, ax, ay, aw, ah);
         int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
-        int railY = iy + 10;
-        K18.a(g, ix + 10, railY, iw - 20, 2, 0x66FFFFFF);
-        for (int x = ix + 16; x < ix + iw - 14; x += 42) K18.a(g, x, railY - 1, 3, 3, 0xFFE0453E);
-
-        int CAP = Math.min(Math.max(n, 1), 44);
+        int railY = iy + 14;
+        int CAP = Math.min(Math.max(n, 1), 46);
         int[] vs = vis(n, winner, CAP);
         int m = vs.length;
         int wp = winPos(vs, winner);
         int[] rk = ranks(m, wp);
-        boolean finale = p > 0.86f;
-        // next grab target among non-winner slots
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "CLAW", 0xFFF2C14E, "The claw picks its prize", aliveN, n, null);
+
+        // rail + the OUT chute at the far right
+        K18.a(g, ix + 10, railY, iw - 20, 2, 0x55FFFFFF);
+        for (int x = ix + 18; x < ix + iw - 14; x += 46) K18.a(g, x, railY - 1, 3, 3, 0xFFE0453E);
+        int binW = 46, binH = 30;
+        int binX = ix + iw - binW - 8, binY = iy + ih - binH - 6;
+        K18.a(g, binX, binY, binW, binH, 4, 0x80000000, 0x44FFFFFF);
+        K18.a(g, binX + 5, binY + 5, binW - 10, binH - 14, 2, 0xB3000000);
+        K18.b(g, "OUT", (float)(binX + binW / 2), (float)(binY + binH - 6), 7.5f, 0xFFE0453E, K18.MC);
+        float binMouthX = binX + binW / 2.0f, binMouthY = binY + 4.0f;
+
+        boolean finale = p > 0.9f;
+        // which chip the claw is currently working on = next one due out
         int target = -1; float tE = 2.0f;
         for (int i = 0; i < m; ++i) {
             if (i == wp) continue;
             float ev = elimP(rk[i], m);
             if (ev > p && ev < tE) { tE = ev; target = i; }
         }
-        float grabX = ix + iw / 2.0f, grabY = iy + 40.0f;
+        // claw cycle phase derived from the imminent elimination window
+        float cycleP;
+        if (finale) cycleP = clamp01((p - 0.9f) / 0.1f);
+        else if (target >= 0) {
+            float prevE = tE - (1.0f / (float)Math.max(1, m - 1));
+            cycleP = clamp01((p - prevE) / Math.max(1.0E-4f, tE - prevE));
+        } else cycleP = 0.0f;
+
+        // draw all living chips at their field spots (the grabbed one is drawn on the claw)
+        float tgx = ix + iw / 2.0f, tgy = iy + ih * 0.5f;
         for (int i = 0; i < m; ++i) {
             int idx = vs[i];
             boolean win = i == wp;
-            float px = ix + 20.0f + rnd(idx * 31 + 5) * (float)(iw - 46);
-            float py = iy + 30.0f + rnd(idx * 17 + 9) * (float)(ih - 52);
-            if (win) {
-                if (finale) {
-                    float lift = ease(clamp01((p - 0.86f) / 0.14f));
-                    float wx = ix + iw / 2.0f;
-                    float wy = lerp(py, railY + 22.0f, lift);
-                    grabX = wx; grabY = wy;
-                    nametag(g, name(e, idx), wx, wy, acc, 1.0f);
-                } else {
-                    nametag(g, name(e, idx), px, py, acc, 1.0f);
-                }
-                continue;
-            }
+            float px = ix + 24.0f + rnd(idx * 31 + 5) * (float)(iw - 90);
+            float py = iy + 34.0f + rnd(idx * 17 + 9) * (float)(ih - 60);
+            if (win) { tgx = px; tgy = py; }
             float ev = elimP(rk[i], m);
-            if (p >= ev) continue;   // already grabbed away
-            float gy = py, a = 1.0f;
-            if (i == target && !finale) {
-                float gp = clamp01(1.0f - (ev - p) / 0.05f);
-                grabX = px; 
-                if (gp > 0.0f) { gy = lerp(py, railY + 18.0f, ease(gp)); a = 1.0f - gp * 0.35f; grabY = gy; }
-                else grabY = py;
-            }
-            nametag(g, name(e, idx), px, gy, tagCol(idx), a);
+            if (!win && p >= ev) continue;               // already removed
+            if (i == target && cycleP > 0.45f && !finale) { tgx = px; tgy = py; continue; } // on the claw now
+            if (win && finale) continue;                  // winner rides the claw in the finale
+            float a = 1.0f;
+            if (!win && i == target && cycleP > 0.3f) a = 1.0f;
+            chip(g, name(e, idx), px, py, win ? acc : tagCol(idx), a);
         }
-        // the claw: cable from rail down to the grab point + two prongs
-        float cableTop = railY;
-        float cx = finale ? grabX : (target >= 0 ? grabX : ix + iw / 2.0f + (float)Math.sin(now() / 650.0) * (iw * 0.3f));
-        float cy = (target >= 0 || finale) ? grabY - 10.0f : railY + 20.0f;
-        K18.a(g, Math.round(cx - 1), Math.round(cableTop), 2, Math.max(1, Math.round(cy - cableTop)), 0xFFBfC6D2);
-        K18.a(g, Math.round(cx - 6), Math.round(cy), 12, 3, 1, 0xFFD6DCE6);        // wrist
-        K18.a(g, Math.round(cx - 7), Math.round(cy + 2), 2, 8, 1, 0xFFB9C0CC);     // left prong
-        K18.a(g, Math.round(cx + 5), Math.round(cy + 2), 2, 8, 1, 0xFFB9C0CC);     // right prong
-        K18.c(g, "!splat {IGN}", (float)(ix + iw - 8), (float)(iy + ih - 12), 9.0f, 0x66FFFFFF, K18.MC);
+
+        // ---- the claw itself: approach -> lower -> grab -> lift -> carry -> drop ----
+        float clawX, tipY; boolean closed; float carried = -1.0f; // carried chip alpha (-1 none)
+        float restX = ix + 26.0f;
+        if (finale) {
+            // grab winner, lift to centre-top as the prize
+            float ph = cycleP;
+            float cxp = tgx, cyp = tgy;
+            if (ph < 0.3f) { clawX = lerp(restX, tgx, ease(ph / 0.3f)); tipY = railY + 10.0f; closed = false; }
+            else if (ph < 0.5f) { clawX = tgx; tipY = lerp(railY + 10.0f, tgy - 8.0f, ease((ph - 0.3f) / 0.2f)); closed = false; }
+            else { float u = ease(clamp01((ph - 0.5f) / 0.5f)); clawX = lerp(tgx, ix + iw / 2.0f, u); tipY = lerp(tgy - 8.0f, railY + 30.0f, u); closed = true; }
+            if (ph >= 0.5f) chip(g, name(e, winner), clawX, tipY + 12.0f, acc, 1.0f);
+        } else if (target >= 0) {
+            float ph = cycleP;
+            if (ph < 0.25f) { clawX = lerp(restX, tgx, ease(ph / 0.25f)); tipY = railY + 10.0f; closed = false; }
+            else if (ph < 0.45f) { clawX = tgx; tipY = lerp(railY + 10.0f, tgy - 8.0f, ease((ph - 0.25f) / 0.2f)); closed = false; }
+            else if (ph < 0.55f) { clawX = tgx; tipY = tgy - 8.0f; closed = true; }
+            else if (ph < 0.72f) { float u = ease((ph - 0.55f) / 0.17f); clawX = tgx; tipY = lerp(tgy - 8.0f, railY + 10.0f, u); closed = true; carried = 1.0f; }
+            else if (ph < 0.9f) { float u = ease((ph - 0.72f) / 0.18f); clawX = lerp(tgx, binMouthX, u); tipY = railY + 10.0f; closed = true; carried = 1.0f; }
+            else { float u = ease((ph - 0.9f) / 0.1f); clawX = binMouthX; tipY = lerp(railY + 10.0f, binMouthY, u); closed = u < 0.7f; carried = u < 0.7f ? 1.0f : 0.0f; }
+            if (carried > 0.0f) chip(g, name(e, vs[target]), clawX, tipY + 12.0f, tagCol(vs[target]), carried);
+        } else {
+            clawX = ix + iw / 2.0f + (float)Math.sin(now() / 650.0) * (iw * 0.28f);
+            tipY = railY + 10.0f; closed = false;
+        }
+        // cable + head + prongs
+        K18.a(g, Math.round(clawX - 1), railY, 2, Math.max(1, Math.round(tipY - railY)), 0xFFBFC6D2);
+        K18.a(g, Math.round(clawX - 7), Math.round(tipY - 2), 14, 4, 1, 0xFFE2E7EF);           // wrist/motor
+        K18.a(g, Math.round(clawX - 8), Math.round(tipY - 5), 16, 3, 1, 0xFFAAB2BE);
+        int spread = closed ? 2 : 7;
+        K18.a(g, Math.round(clawX - spread - 2), Math.round(tipY + 2), 3, 9, 1, 0xFFC6CCD6);   // left prong
+        K18.a(g, Math.round(clawX + spread - 1), Math.round(tipY + 2), 3, 9, 1, 0xFFC6CCD6);   // right prong
+        K18.a(g, Math.round(clawX - spread - 2), Math.round(tipY + 9), 4, 3, 1, 0xFFAAB2BE);   // left tip
+        K18.a(g, Math.round(clawX + spread - 2), Math.round(tipY + 9), 4, 3, 1, 0xFFAAB2BE);   // right tip
+
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+        if (finale && cycleP > 0.9f) {
+            K18.b(g, "WINNER", ix + iw / 2.0f, railY + 54.0f, 12.0f, acc, K18.MC);
+        }
     }
 
     // =====================  50/50 LAVA  =====================
     private static void lava(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
         int acc = K32.a();
+        long t = now();
         int rounds = 7;
         int round = Math.min(rounds, (int)(p * rounds) + 1);
         frame(g, ax, ay, aw, ah, 0xFFE0453E);
-        header(g, ax, ay, aw, "50/50 LAVA", 0xFFE0453E, "Half the floor is lava. Pick a side!", n, p, "ROUND " + round + " / " + rounds);
         int[] A = arena(g, ax, ay, aw, ah);
         int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
-
         int CAP = Math.min(Math.max(n, 1), 120);
         int[] vs = vis(n, winner, CAP);
         int m = vs.length;
         int wp = winPos(vs, winner);
-        // grid dims
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "50/50 LAVA", 0xFFE0453E, "Half the floor is lava. Pick a side!", aliveN, n, "ROUND " + round + " / " + rounds);
+
         int cols = Math.max(4, (int)Math.ceil(Math.sqrt((double)m * (double)iw / (double)Math.max(1, ih))));
         int rowsN = (int)Math.ceil((double)m / (double)cols);
         float cw = (float)(iw - 8) / (float)cols;
         float chH = (float)(ih - 8) / (float)Math.max(1, rowsN);
-        // which half is lava this round (alternate sides), winner always on safe side
-        boolean leftLava = (round & 1) == 0;
-        float roundP = p * rounds - (float)(round - 1);   // 0..1 within the round
-        float heat = easeIn(clamp01(roundP));
         for (int i = 0; i < m; ++i) {
             int idx = vs[i];
             boolean win = i == wp;
             int r = i / cols, c = i % cols;
             float x0 = ix + 4 + c * cw;
             float y0 = iy + 4 + r * chH;
-            boolean onLeft = c < cols / 2;
-            boolean lava = (onLeft == leftLava) && !win;
-            // cell floor
-            int floorCol = 0xFF6B4A2E;
-            if (lava) {
-                int hot = K18.a(0xFF3A1A0E, 0xFFFF6A1E, heat);
+            float ev = elimP(rk[i], m);
+            float heat = win ? 0.0f : clamp01((p - (ev - 0.10f)) / 0.10f);   // this cell turns to lava before its occupant dies
+            boolean dead = !win && p >= ev;
+            // floor cell
+            if (dead) {
+                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, 0xC0160A06); // charred pit
+            } else if (heat > 0.01f) {
+                int hot = K18.a(0xFF5A2410, 0xFFFF6A1E, easeIn(heat));
                 K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, hot);
-                // bubbling glow
-                if (((idx + round) & 3) == 0) K18.a(g, x0 + cw * 0.5f, y0 + chH * 0.5f, 1.6f + heat * 1.6f, K18.a(0xFFFFD36A, 0.6f * heat));
-            } else {
-                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, K18.a(floorCol, 0.8f));
-            }
-            // player: dim/fall when their cell is lava late in the round
-            float a = 1.0f;
-            float drop = 0.0f;
-            if (lava && roundP > 0.55f) {
-                float t = clamp01((roundP - 0.55f) / 0.45f);
-                a = 1.0f - t; drop = easeIn(t) * chH * 0.8f;
-            }
-            if (a > 0.02f) {
-                float fx = x0 + cw * 0.5f;
-                float fy = y0 + chH * 0.52f + drop;
-                figure(g, fx, fy, Math.min(13.0f, chH * 0.6f), win ? acc : tagCol(idx), a);
-                if (cw > 44.0f) {
-                    String nm = fit(name(e, idx), 6.5f, cw - 8.0f);
-                    K18.b(g, nm, fx, y0 + chH - 4.0f, 6.5f, K18.a(win ? acc : -1, a), K18.MC);
+                // bubbling lava specks
+                for (int b = 0; b < 2; ++b) {
+                    float bx = x0 + 3 + rnd(idx * 7 + b) * (cw - 6);
+                    float by = y0 + 3 + ((rnd(idx * 5 + b) + (float)(t % 1000) / 1000.0f) % 1.0f) * (chH - 6);
+                    K18.a(g, bx, by, 1.2f + heat, K18.a(0xFFFFD36A, 0.7f * heat));
                 }
+            } else {
+                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, K18.a(win ? 0xFF2E6B3A : 0xFF6B4A2E, 0.85f));
             }
+            // occupant: stand, then burn + fall into the lava at death
+            float a = 1.0f, drop = 0.0f;
+            if (dead) continue;
+            if (!win && p >= ev - 0.06f) {
+                float td = clamp01((p - (ev - 0.06f)) / 0.06f);
+                a = 1.0f - td * 0.85f; drop = easeIn(td) * chH * 0.7f;
+            }
+            who(g, name(e, idx), x0 + cw * 0.5f, y0 + chH * 0.62f + drop, Math.min(13.0f, chH * 0.56f), win ? acc : tagCol(idx), a, win, cw - 6.0f, idx);
         }
-        K18.b(g, "50 / 50. No pressure.", (float)(ix + iw / 2), (float)(iy + ih - 9), 9.0f, 0x88FFFFFF, K18.MC);
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+        K18.b(g, "50 / 50. No pressure.", (float)(ix + iw / 2), (float)(iy + ih - 8), 9.0f, 0x88FFFFFF, K18.MC);
     }
 
     // =====================  TRAPDOOR  =====================
     private static void trapdoor(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
         int acc = K32.a();
         frame(g, ax, ay, aw, ah, 0xFF5AA0E0);
-        header(g, ax, ay, aw, "TRAPDOOR", 0xFF8AC4FF, "Last one standing wins", n, p, null);
         int[] A = arena(g, ax, ay, aw, ah);
         int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
-
         int CAP = Math.min(Math.max(n, 1), 60);
         int[] vs = vis(n, winner, CAP);
         int m = vs.length;
         int wp = winPos(vs, winner);
-        int[] rk = ranks(m, wp);
+        int[] rk = ranks(m, wp);   // random order -> players drop in no particular arrangement
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "TRAPDOOR", 0xFF8AC4FF, "Keep dropping \u2014 last one wins", aliveN, n, null);
+
         int cols = Math.max(4, (int)Math.ceil(Math.sqrt((double)m * (double)iw / (double)Math.max(1, ih))));
         int rowsN = (int)Math.ceil((double)m / (double)cols);
         float cw = (float)(iw - 8) / (float)cols;
@@ -292,83 +371,79 @@ final class K56 {
             float x0 = ix + 4 + c * cw;
             float y0 = iy + 4 + r * chH;
             float ev = elimP(rk[i], m);
-            float openT = win ? 0.0f : clamp01((p - (ev - 0.06f)) / 0.06f);   // panel opens just before elim
-            // panel (shrinks as it opens)
+            float openT = win ? 0.0f : clamp01((p - (ev - 0.05f)) / 0.05f);
             float inset = openT * (Math.min(cw, chH) * 0.5f);
-            int panel = win ? K18.a(0xFF7FA8D8, 0.9f) : K18.a(0xFF6E89A8, 0.85f * (1.0f - openT));
+            // panel with a seam down the middle (two hatches swinging open)
             if (openT < 0.99f) {
+                int panel = win ? K18.a(0xFF7FA8D8, 0.92f) : K18.a(0xFF6E89A8, 0.9f * (1.0f - openT));
                 K18.a(g, Math.round(x0 + 1 + inset), Math.round(y0 + 1 + inset), Math.max(1, Math.round(cw - 2 - inset * 2)), Math.max(1, Math.round(chH - 2 - inset * 2)), 1, panel);
+                if (openT < 0.1f) K18.a(g, Math.round(x0 + cw * 0.5f), Math.round(y0 + 2), 1, Math.max(1, Math.round(chH - 4)), 0x33000000);
+            } else {
+                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, 0x66000000); // void
             }
-            // figure stands, then falls through
             float a = 1.0f, drop = 0.0f;
-            if (!win && p >= ev - 0.06f) {
-                float t = clamp01((p - (ev - 0.06f)) / 0.12f);
-                drop = easeIn(t) * chH * 1.3f; a = 1.0f - clamp01((t - 0.4f) / 0.6f);
+            if (!win && p >= ev - 0.05f) {
+                float td = clamp01((p - (ev - 0.05f)) / 0.14f);
+                drop = easeIn(td) * chH * 1.6f; a = 1.0f - clamp01((td - 0.45f) / 0.55f);
             }
-            if (a > 0.02f) {
-                float fx = x0 + cw * 0.5f;
-                float fy = y0 + chH * 0.54f + drop;
-                figure(g, fx, fy, Math.min(13.0f, chH * 0.62f), win ? acc : tagCol(idx), a);
-            }
+            if (p >= ev && a <= 0.02f) continue;
+            who(g, name(e, idx), x0 + cw * 0.5f, y0 + chH * 0.6f + drop, Math.min(13.0f, chH * 0.58f), win ? acc : tagCol(idx), a, win, cw - 6.0f, idx);
         }
-        // winner spotlight at the very end
-        if (p > 0.9f) {
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+        if (p > 0.92f) {
             int r = wp / cols, c = wp % cols;
-            float fx = ix + 4 + c * cw + cw * 0.5f;
-            float fy = iy + 4 + r * chH + chH * 0.5f;
-            K18.a(g, fx, fy, 18.0f, K18.a(acc, 0.18f));
+            K18.b(g, "WINNER", ix + 4 + c * cw + cw * 0.5f, iy + 4 + r * chH - 6.0f, 9.0f, acc, K18.MC);
         }
     }
 
     // =====================  METEOR  =====================
     private static void meteor(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
         int acc = K32.a();
+        long t = now();
         frame(g, ax, ay, aw, ah, 0xFFB06BE0);
-        header(g, ax, ay, aw, "METEOR", 0xFFC79BEA, "Dodge the falling meteors", n, p, null);
         int[] A = arena(g, ax, ay, aw, ah);
         int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
-        long t = now();
-        // starfield
-        for (int i = 0; i < 26; ++i) {
+        for (int i = 0; i < 30; ++i) {
             float sx = ix + 8 + rnd(i * 13) * (iw - 16);
             float sy = iy + 8 + rnd(i * 29 + 1) * (ih - 16);
-            K18.a(g, Math.round(sx), Math.round(sy), 1, 1, K18.a(-1, 0.18f + 0.12f * (float)Math.sin(t / 500.0 + i)));
-        }
-        // falling meteors
-        for (int i = 0; i < 5; ++i) {
-            float ph = (float)((t / 9.0 + i * 420) % (double)(ih + 40)) - 20.0f;
-            float mx = ix + 20 + rnd(i * 53 + (int)(t / 3200)) * (iw - 40);
-            float my = iy + ph;
-            for (int k = 0; k < 6; ++k) {
-                float a = 0.9f - k * 0.14f;
-                K18.a(g, mx + k * 1.2f, my - k * 3.0f, 2.6f - k * 0.3f, K18.a(k < 2 ? 0xFFFFD36A : 0xFFE0643A, a));
-            }
+            K18.a(g, Math.round(sx), Math.round(sy), 1, 1, K18.a(-1, 0.16f + 0.12f * (float)Math.sin(t / 500.0 + i)));
         }
         int CAP = Math.min(Math.max(n, 1), 50);
         int[] vs = vis(n, winner, CAP);
         int m = vs.length;
         int wp = winPos(vs, winner);
         int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "METEOR", 0xFFC79BEA, "Dodge the falling meteors", aliveN, n, null);
+        // falling meteors with trails
+        for (int i = 0; i < 6; ++i) {
+            float ph = (float)((t / 8.0 + i * 360) % (double)(ih + 50)) - 25.0f;
+            float mx = ix + 18 + rnd(i * 53 + (int)(t / 2600)) * (iw - 36);
+            float my = iy + ph;
+            for (int k = 0; k < 7; ++k) {
+                float a = 0.92f - k * 0.12f;
+                K18.a(g, mx + k * 1.1f, my - k * 3.2f, 3.0f - k * 0.32f, K18.a(k < 2 ? 0xFFFFE08A : (k < 4 ? 0xFFFF9A3A : 0xFFE0643A), a));
+            }
+        }
         for (int i = 0; i < m; ++i) {
             int idx = vs[i];
             boolean win = i == wp;
-            float px = ix + 22.0f + rnd(idx * 37 + 2) * (float)(iw - 44);
-            float py = iy + 26.0f + rnd(idx * 19 + 6) * (float)(ih - 46);
-            // idle bob
+            float px = ix + 24.0f + rnd(idx * 37 + 2) * (float)(iw - 48);
+            float py = iy + 30.0f + rnd(idx * 19 + 6) * (float)(ih - 52);
             float bob = (float)Math.sin(t / 240.0 + idx) * 1.2f;
             float ev = elimP(rk[i], m);
             float a = 1.0f;
-            if (!win) {
-                if (p >= ev) {
-                    float td = clamp01((p - ev) / 0.05f);
-                    if (td >= 1.0f) continue;
-                    a = 1.0f - td;
-                    // impact burst
-                    K18.a(g, px, py, 3.0f + td * 6.0f, K18.a(0xFFFF7A3A, (1.0f - td) * 0.8f));
-                }
+            if (!win && p >= ev) {
+                float td = clamp01((p - ev) / 0.05f);
+                if (td >= 1.0f) continue;
+                a = 1.0f - td;
+                K18.a(g, px, py, 3.0f + td * 8.0f, K18.a(0xFFFF7A3A, (1.0f - td) * 0.85f));
+                K18.a(g, px, py, 1.5f + td * 4.0f, K18.a(0xFFFFE08A, (1.0f - td) * 0.7f));
             }
-            figure(g, px, py + bob, 13.0f, win ? acc : tagCol(idx), a);
-            if (win && p > 0.9f) K18.a(g, px, py - 1.0f, 12.0f, K18.a(acc, 0.16f));
+            who(g, name(e, idx), px, py + bob, 13.0f, win ? acc : tagCol(idx), a, win, 72.0f, idx);
         }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
     }
 }

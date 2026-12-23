@@ -224,7 +224,13 @@ public final class K55 {
             K55.p();
         }
         if (v) {
-            // Games removed for now: no per-tick game sounds, just resolve the winner when time's up.
+            // Soft elimination tick as the field thins out (one per ~900ms).
+            long now = System.currentTimeMillis();
+            int tick = (int)((now - w) / 900L);
+            if (tick != I) {
+                I = tick;
+                K55.u();
+            }
             if (System.currentTimeMillis() >= w + x) {
                 v = false;
                 A = z;
@@ -273,7 +279,13 @@ public final class K55 {
         if (mc == null) {
             return;
         }
-        // Sound effects removed.
+        try {
+            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.PLAYER_LEVELUP, (float)1.15f, (float)0.8f));
+            mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value()), (float)1.2f, (float)0.6f));
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
         K55.announce();
     }
 
@@ -312,9 +324,8 @@ public final class K55 {
             if (win == null || win.isEmpty()) {
                 return;
             }
-            String gname = K55.s >= 0 && K55.s < K55.n.length ? K55.n[K55.s] : "Giveaway";
             String prize = K9.bh == null ? "" : K9.bh.trim();
-            String msg = "Giveaway winner: " + win + (prize.isEmpty() ? "" : " wins " + prize) + "! [" + gname + "]";
+            String msg = "[Giveaway] Winner: " + win + (prize.isEmpty() ? "" : " \u2014 " + prize);
             mc.getConnection().sendChat(msg);
             // local confirmation for the streamer (viewers see the server copy above)
             if (mc.player != null) {

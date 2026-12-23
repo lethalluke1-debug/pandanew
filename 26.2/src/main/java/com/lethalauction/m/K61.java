@@ -147,15 +147,22 @@ implements HudElement {
         K18.c(g, "Prize:", vx - 4.0f, 14.0f, 12.0f, gold, K18.MC);
         K18.c(g, n + " playing", rx, 31.0f, 11.0f, 0xFFCDD3DE, K18.MC);
         if (K55.i()) {
-            // winner reveal
+            // Winner reveal: no game frame, zoom in on the winner full-screen.
             String win = K55.l();
-            float cy = (float)H * 0.34f;
-            K18.b(g, "WINNER", (float)W / 2.0f, cy - 10.0f, 18.0f, acc, K18.MC);
-            K18.b(g, win, (float)W / 2.0f + 2.0f, cy + 56.0f, 34.0f, 0xCC000000, K18.MC);
-            K18.b(g, win, (float)W / 2.0f, cy + 54.0f, 34.0f, goldHi, K18.MC);
+            int widx = K55.j();
+            float age = (float)(System.currentTimeMillis() - K55.k());
+            float zin = K61.clamp01(age / 500.0f);
+            float cy = (float)H * 0.46f;
+            float big = 72.0f + 54.0f * K61.a(zin);          // pop-scale the figure in
+            K56.bigFigure(g, (float)W / 2.0f, cy + big * 0.5f, big, widx);
+            K18.b(g, "WINNER", (float)W / 2.0f, cy - big * 0.5f - 24.0f, 20.0f, acc, K18.MC);
+            // username centred between the figure and the prize line
+            float ny = cy + big * 0.5f + 30.0f;
+            K18.b(g, win, (float)W / 2.0f + 2.0f, ny + 2.0f, 34.0f, 0xCC000000, K18.MC);
+            K18.b(g, win, (float)W / 2.0f, ny, 34.0f, goldHi, K18.MC);
             String prize = K9.bh == null ? "" : K9.bh.trim();
             if (!prize.isEmpty()) {
-                K18.b(g, "wins " + prize, (float)W / 2.0f, cy + 92.0f, 16.0f, gold, K18.MC);
+                K18.b(g, "wins " + prize, (float)W / 2.0f, ny + 34.0f, 16.0f, gold, K18.MC);
             }
         } else {
             // Announcement first, then the game fades in and plays (unrushed).
@@ -163,10 +170,10 @@ implements HudElement {
             float titleA = 1.0f - K61.clamp01((prog - 0.14f) / 0.12f);   // announcement until ~26%
             float gameA = K61.clamp01((prog - 0.16f) / 0.12f);           // game fades in ~16-28%
             if (gameA > 0.01f && n >= 2) {
-                int bw = Math.min(W - 60, 940);
-                int bh = Math.min(H - 150, 480);
+                int bw = Math.min(W - 36, 1180);
+                int bh = Math.min(H - 150, 470);
                 int bx = (W - bw) / 2;
-                int by = Math.round((float)H * 0.14f);
+                int by = Math.round((float)H * 0.15f);
                 float prevG = K18.h;
                 K18.h = prevG * gameA;
                 K56.a(g, game, entries, n, K55.j(), K55.r(), K55.e(), bx, by, bw, bh);
