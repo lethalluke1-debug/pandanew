@@ -995,11 +995,11 @@ extends Screen {
 
         // ---- featured preview panel (real thumbnail, else animated placeholder) ----
         int px = 240, py = t + 132, pw = 500, ph = 268;
-        K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
-        K75.Avatar thumb = fs.thumb.isEmpty() ? null : K75.getRect(fs.thumb);
+        K75.Avatar thumb = fs.thumb.isEmpty() ? null : K75.getLive(fs.thumb, 45000L);
         if (thumb != null) {
             K18.a(g, thumb.id, px, py, pw, ph, thumb.w, thumb.h, -1);
         } else {
+            K18.a(g, px, py, pw, ph, 12, 0xFF0C0E12);
             if (now - this.lsPreviewAt > 4000L) {
                 this.lsPrevFrame = this.lsCurFrame;
                 this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;

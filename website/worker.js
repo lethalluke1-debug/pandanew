@@ -999,7 +999,8 @@ async function youtubeCheck(env, handle) {
   let viewers = 0;
   const mWatch = html.match(/"viewCount":\{"runs":\[\{"text":"([\d,]+)"/) || html.match(/([\d,]+) watching now/);
   if (mWatch) viewers = parseInt(mWatch[1].replace(/,/g, "")) || 0;
-  const thumb = videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault.jpg" : "";
+  // the _live variant updates every few seconds while they're broadcasting (near-live preview frame)
+  const thumb = videoId ? "https://i.ytimg.com/vi/" + videoId + "/hqdefault_live.jpg" : "";
   return { live: true, viewers, title, thumb, avatar: meta.avatar, url: videoId ? "https://www.youtube.com/watch?v=" + videoId : liveUrl };
 }
 

@@ -113,6 +113,99 @@ public final class K75 {
         }
     }
 
+    // ---- live-ish preview: one reusable slot per URL, re-fetched on an interval so the frame updates ----
+    static final class Live {
+        volatile long bucket = -1L;
+        volatile boolean loading = false;
+        volatile Avatar cur = null;
+    }
+    private static final Map<String, Live> LIVE = new ConcurrentHashMap<String, Live>();
+
+    // A preview frame for `url` that refreshes every refreshMs. Returns the latest frame (or null until
+    // the first one is ready). Reuses a single GPU texture per URL — old frames are released, no leak.
+    public static Avatar getLive(String url, long refreshMs) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        Live lv = LIVE.computeIfAbsent(url, k -> new Live());
+        long bucket = System.currentTimeMillis() / refreshMs;
+        if (bucket != lv.bucket && !lv.loading) {
+            lv.loading = true;
+            lv.bucket = bucket;
+            final long b = bucket;
+            Thread th = new Thread(() -> K75.loadLive(url, b, lv), "lethal-live");
+            th.setDaemon(true);
+            th.start();
+        }
+        return lv.cur;
+    }
+
+    private static void loadLive(String url, long bucket, Live lv) {
+        try {
+            // cache-bust so the CDN hands us the newest frame instead of a cached one
+            String fetchUrl = url + (url.contains("?") ? "&" : "?") + "cb=" + bucket;
+            HttpURLConnection c = (HttpURLConnection)URI.create(fetchUrl).toURL().openConnection();
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(6000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "LethalClient");
+            if (c.getResponseCode() / 100 != 2) {
+                c.disconnect();
+                lv.loading = false;
+                return;
+            }
+            byte[] bytes;
+            try (InputStream in = c.getInputStream();){
+                bytes = in.readAllBytes();
+            }
+            c.disconnect();
+            BufferedImage bi = ImageIO.read((InputStream)new ByteArrayInputStream(bytes));
+            if (bi == null) {
+                lv.loading = false;
+                return;
+            }
+            int w = bi.getWidth();
+            int h = bi.getHeight();
+            NativeImage img = new NativeImage(w, h, true);
+            // round the corners into the image's own alpha so the preview box has no black corners
+            float r = Math.min(w, h) * 0.07f;
+            for (int y = 0; y < h; ++y) {
+                for (int x = 0; x < w; ++x) {
+                    int a = 255;
+                    float ax = -1.0f, ay = -1.0f;
+                    if (x < r && y < r) { ax = r; ay = r; }
+                    else if (x >= w - r && y < r) { ax = w - 1 - r; ay = r; }
+                    else if (x < r && y >= h - r) { ax = r; ay = h - 1 - r; }
+                    else if (x >= w - r && y >= h - r) { ax = w - 1 - r; ay = h - 1 - r; }
+                    if (ax >= 0.0f) {
+                        float d = (float)Math.sqrt((x - ax) * (x - ax) + (y - ay) * (y - ay));
+                        if (d > r) a = 0;
+                        else if (d > r - 1.5f) a = (int)(255.0f * (r - d) / 1.5f);
+                    }
+                    img.setPixel(x, y, a << 24 | bi.getRGB(x, y) & 0xFFFFFF);
+                }
+            }
+            Minecraft.getInstance().execute(() -> {
+                try {
+                    Identifier id = Identifier.fromNamespaceAndPath((String)"lethalauction", (String)("live/" + Integer.toHexString((url + bucket).hashCode() & Integer.MAX_VALUE)));
+                    DynamicTexture tex = new DynamicTexture(() -> "Lethal Client live preview", img);
+                    Minecraft.getInstance().getTextureManager().register(id, (AbstractTexture)tex);
+                    Avatar old = lv.cur;
+                    lv.cur = new Avatar(id, w, h);
+                    if (old != null && !old.id.equals(id)) {
+                        try { Minecraft.getInstance().getTextureManager().release(old.id); } catch (Throwable t) {}
+                    }
+                } catch (Throwable t) {
+                    // ignore
+                } finally {
+                    lv.loading = false;
+                }
+            });
+        } catch (Throwable t) {
+            lv.loading = false;
+        }
+    }
+
     private static void register(String key, NativeImage img, int w, int h) {
         try {
             String path = "img/" + Integer.toHexString(key.hashCode() & Integer.MAX_VALUE);
