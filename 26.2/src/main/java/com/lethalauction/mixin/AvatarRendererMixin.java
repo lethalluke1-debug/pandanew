@@ -51,7 +51,9 @@ public abstract class AvatarRendererMixin {
             state.nameTag = Component.literal((String)"Player");
             return;
         }
-        if (K14.a() && (self || K38.e(entity.getUUID()))) {
+        // Run regardless of the icon toggle so the DonutSMP prefix (incl. media) is kept; K14.a(name,id)
+        // omits the Lethal Client badges/sticker itself when icons are off.
+        if (K37.e() && K38.c() && (self || K38.e(entity.getUUID()))) {
             state.nameTag = K14.a(state.nameTag, entity.getUUID());
         }
     }

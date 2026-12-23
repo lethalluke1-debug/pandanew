@@ -58,7 +58,7 @@ public final class K14 {
     }
 
     public static boolean a() {
-        return K37.e() && (K9.l || K37.h() < 4);
+        return K37.e() && (K9.l || Math.max(K37.h(), K37.i()) < 4);
     }
 
     public static boolean b() {
@@ -119,10 +119,13 @@ public final class K14 {
     }
 
     public static Component a(Component name, UUID id) {
-        String badge = K14.b(K14.a(id));
+        // The DonutSMP team/tab prefix (rank tag, incl. the media symbol) is ALWAYS kept; only the
+        // Lethal Client badges and sticker follow the "show nametag icons" toggle (K14.a()).
+        boolean icons = K14.a();
+        String badge = icons ? K14.b(K14.a(id)) : "";
         int r2 = K14.b(id);
-        String badge2 = r2 > 0 ? K14.b(r2) : "";
-        String sticker = K14.c(id);
+        String badge2 = icons && r2 > 0 ? K14.b(r2) : "";
+        String sticker = icons ? K14.c(id) : "";
         Component donut = K14.d(id);
         MutableComponent out = Component.empty();
         if (!badge.isEmpty()) {

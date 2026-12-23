@@ -3180,12 +3180,12 @@ extends Screen {
 
     private int c(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
         K18.a(g, "Nametag", 243.0f, (float)(y + 8), 12.5f, -789515, K18.c);
-        boolean canToggle = K37.h() >= 4;
+        boolean canToggle = Math.max(K37.h(), K37.i()) >= 4;
         int cardH = 92;
         K18.a(g, 241, y += 22, 765, cardH, 10, cardFill, cardBorder);
         K18.a(g, "Show nametag icons", 257.0f, (float)(y + 22), 12.5f, -789515, K18.c);
         K18.a(g, canToggle ? "Your role icon and sticker on your nametag, shown to other Lethal Client players. Pick stickers in the Locker." : "Your role icon and sticker on your nametag. Pick stickers in the Locker. Creator rank and above can hide this.", 257.0f, (float)(y + 40), 10.0f, -5001030, K18.a);
-        int rank = K37.h();
+        int rank = Math.max(K37.h(), K37.i());
         this.a(g, 257, y + 54, "On", true, rank);
         this.a(g, 420, y + 54, "Off", false, rank);
         if (canToggle) {

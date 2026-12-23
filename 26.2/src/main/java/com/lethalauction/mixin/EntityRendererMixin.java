@@ -18,6 +18,7 @@ package com.lethalauction.mixin;
 
 import com.lethalauction.m.K14;
 import com.lethalauction.m.K37;
+import com.lethalauction.m.K38;
 import com.lethalauction.m.K9;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -40,7 +41,10 @@ public abstract class EntityRendererMixin {
             return;
         }
         boolean bl = fakeSelf = K9.m && K37.e();
-        if (!K14.b() && !fakeSelf) {
+        // Licensed on DonutSMP, independent of the "show nametag icons" toggle, so the DonutSMP
+        // prefix (incl. the media symbol) is carried even when Lethal Client icons are off.
+        boolean active = K37.e() && K38.c();
+        if (!active && !fakeSelf) {
             return;
         }
         Player owner = K14.a(entity);
@@ -51,7 +55,7 @@ public abstract class EntityRendererMixin {
             state.nameTag = Component.literal((String)"Player");
             return;
         }
-        if (K14.a(owner)) {
+        if (owner == Minecraft.getInstance().player || K38.e(owner.getUUID())) {
             state.nameTag = K14.a(state.nameTag, owner.getUUID());
         }
     }
