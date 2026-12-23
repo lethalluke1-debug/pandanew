@@ -2651,8 +2651,55 @@ extends Screen {
         K18.a(g, "Chat Games", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
         K18.a(g, "Viewers type !join in your stream chat to enter, then a game picks the winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 116;
+        y = this.chatBoxSection(g, y, cardFill, cardBorder);
+        K18.a(g, "Giveaway", 253.0f, (float)(y + 4), 12.0f, -789515, K18.c);
+        K18.a(g, "A game picks one winner from everyone who typed !join.", 340.0f, (float)(y + 4), 10.0f, -5001030, K18.b);
+        y += 22;
         y = this.b(g, y, cardFill, cardBorder);
         return y + 6;
+    }
+
+    // Section 1 of the Chat Games tab: connect your channels + a live merged chat box.
+    private int chatBoxSection(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
+        int muted = -5001030;
+        int h = 252;
+        K18.a(g, 241, y, 765, h, 10, cardFill, cardBorder);
+        K18.a(g, "Chat box", 257.0f, (float)(y + 22), 12.5f, -789515, K18.c);
+        K18.a(g, "Your Twitch + YouTube chat, merged live.", 346.0f, (float)(y + 22), 10.0f, muted, K18.b);
+        // connect row: handle fields + status dots + button
+        K20.b(g, 265.0f, (float)(y + 50), 13.0f, 1.0f);
+        this.a(g, this.bn, 283, y + 40, 250, 24, "your_twitch_username");
+        K18.a(g, 545.0f, (float)(y + 51), 3.0f, lsDot(K77.twitchState()));
+        K20.a(g, 562.0f, (float)(y + 50), 13.0f, 1.0f);
+        this.a(g, this.bo, 580, y + 40, 250, 24, "@handle or channel");
+        K18.a(g, 842.0f, (float)(y + 51), 3.0f, lsDot(K77.youtubeState()));
+        boolean run = K77.running();
+        this.a(g, 856, y + 38, 146, 28, run ? "Reconnect" : "Connect", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+            this.d();
+            K77.connect();
+        });
+        // chat panel
+        int px = 253, pt = y + 76, pw = 741, ph = h - 76 - 10;
+        K18.a(g, px, pt, pw, ph, 8, 0x66000000);
+        java.util.List<K77.Msg> msgs = K77.recent(80);
+        float yy = (float)(pt + ph - 8);
+        for (int i = msgs.size() - 1; i >= 0; --i) {
+            yy -= 14.0f;
+            if (yy < (float)(pt + 8)) break;
+            K77.Msg m = msgs.get(i);
+            float ix = (float)(px + 12);
+            K18.b(g, K22.a(m.plat == K77.YOUTUBE ? 60560 : 60677), ix, yy + 1.0f, 9.0f, m.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
+            float nx = ix + 14.0f;
+            String nm = lsClean(m.user);
+            K18.a(g, nm + ":", nx, yy, 10.5f, m.color == 0 ? -1 : m.color, K18.c);
+            float nw = K18.a(nm + ":", 10.5f, K18.c) + 6.0f;
+            String msg = lsFit(lsClean(m.text), (float)(px + pw - 12) - (nx + nw), 10.5f, K18.b);
+            K18.a(g, msg, nx + nw, yy, 10.5f, -3355444, K18.b);
+        }
+        if (msgs.isEmpty()) {
+            K18.b(g, run ? "Connected \u2014 waiting for chat\u2026" : "Enter your channels and press Connect", (float)(px + pw / 2), (float)(pt + ph / 2), 11.0f, muted, K18.b);
+        }
+        return y + h + 12;
     }
 
     private int a(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
@@ -2700,22 +2747,7 @@ extends Screen {
     }
 
     private int b(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
-        // ---- chat entry: viewers type !join <username> (replaces pay-to-enter) ----
-        K18.a(g, 241, y, 765, 90, 10, cardFill, cardBorder);
-        K18.a(g, "Chat entry", 257.0f, (float)(y + 24), 12.5f, -789515, K18.c);
-        K18.a(g, "Viewers type  !join <username>  in your connected stream chat to enter.", 257.0f, (float)(y + 46), 10.5f, -5001030, K18.a);
-        K18.a(g, "One entry per name. Set your channels in the Chat tab, then connect.", 257.0f, (float)(y + 64), 10.0f, -5001030, K18.a);
-        K20.b(g, 650.0f, (float)(y + 31), 13.0f, 1.0f);
-        K18.a(g, 666.0f, (float)(y + 31), 3.0f, lsDot(K77.twitchState()));
-        K20.a(g, 698.0f, (float)(y + 31), 13.0f, 1.0f);
-        K18.a(g, 714.0f, (float)(y + 31), 3.0f, lsDot(K77.youtubeState()));
-        boolean chatRunning = K77.running();
-        this.a(g, 760, y + 20, 242, 28, chatRunning ? "Reconnect chat" : "Connect chat", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
-            this.d();
-            K77.connect();
-        });
-        y += 40;
-        K18.a(g, 241, y += 62, 765, 50, 10, cardFill, cardBorder);
+        K18.a(g, 241, y, 765, 50, 10, cardFill, cardBorder);
         K18.a(g, "Center image", 257.0f, (float)(y + 20), 12.5f, -789515, K18.c);
         boolean hasImg = K9.aw != null && !K9.aw.isBlank();
         K18.a(g, hasImg ? "Custom PNG in the middle of the wheel." : "Import a PNG for the middle of the wheel.", 257.0f, (float)(y + 37), 10.0f, -5001030, K18.a);
