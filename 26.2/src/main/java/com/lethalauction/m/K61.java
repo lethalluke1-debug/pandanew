@@ -265,18 +265,25 @@ implements HudElement {
             float in = age < 200L ? (float)age / 200.0f : 1.0f;
             float fade = age > 2200L ? 1.0f - (float)(age - 2200L) / 400.0f : 1.0f;
             float a = Math.max(0.0f, Math.min(1.0f, in * fade));
-            String nm = K61.b(e.a, 118.0f);
+            String nm = K61.b(e.a, 112.0f);
             String full = "+ " + nm + " joined!";
+            K75.Avatar hd = K61.head(e.a);
+            boolean hasHead = hd != null;
             float txtW = K18.a(full, 9.0f, K18.MC);
-            int bw = Math.round(txtW + 14.0f);
-            int ty = H + 6 + shownToasts * 18;
+            int bw = Math.round(txtW + (hasHead ? 25.0f : 14.0f));
+            int ty = H + 6 + shownToasts * 19;
             int rightEdge = W - 4;
             int x0 = rightEdge - bw + (int)((1.0f - in) * 8.0f);   // right-aligned, tiny slide-in
-            // subtle dark pill (like the screenshot) + accent text with a soft shadow
-            K18.a(g, x0, ty, bw, 15, 4, K18.a(0xFF0B0D12, 0.80f * a), K18.a(acc, 0.85f * a));
-            float tx = (float)(x0 + 7);
-            float cyT = (float)(ty + 4);
-            K18.a(g, full, tx + 1.0f, cyT + 1.0f, 9.0f, K18.a(0xFF000000, 0.55f * a), K18.MC); // shadow
+            // dark pill + accent border (height 16 → centre at ty+8)
+            K18.a(g, x0, ty, bw, 16, 4, K18.a(0xFF0B0D12, 0.82f * a), K18.a(acc, 0.9f * a));
+            float cyT = (float)(ty + 8);
+            float tx = hasHead ? (float)(x0 + 18) : (float)(x0 + 7);
+            if (hasHead) {
+                K18.a(g, hd.id, x0 + 5, ty + 3, 10, 10, hd.w, hd.h, K18.a(-1, a));
+                K18.a(g, x0 + 4, ty + 11, 3, 3, 1, K18.a(K61.platColor(e.b), a));
+            }
+            // text, vertically centred, with a soft shadow
+            K18.a(g, full, tx + 1.0f, cyT + 1.0f, 9.0f, K18.a(0xFF000000, 0.55f * a), K18.MC);
             K18.a(g, full, tx, cyT, 9.0f, K18.a(acc, a), K18.MC);
             ++shownToasts;
         }
