@@ -2748,7 +2748,7 @@ extends Screen {
         int cardBorder = this.a(-14804444, 0.12f);
         this.d();
         K18.b(g, K22.a(60206), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
-        K18.a(g, "Giveaways/Chat", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "Giveaways", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
         K18.a(g, "Viewers type !join in your stream chat to enter, then a game picks the winner.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
         int y = t + 116;
         y = this.chatBoxSection(g, y, cardFill, cardBorder);
@@ -2759,64 +2759,25 @@ extends Screen {
         return y + 6;
     }
 
-    // Section 1 of the Chat Games tab: connect your channels + a live merged chat box.
+    // Connect your channels so viewers can type !join (chat box removed for now).
     private int chatBoxSection(GuiGraphicsExtractor g, int y, int cardFill, int cardBorder) {
         int muted = -5001030;
-        int h = 252;
+        int h = 92;
         K18.a(g, 241, y, 765, h, 10, cardFill, cardBorder);
-        K18.a(g, "Chat box", 257.0f, (float)(y + 22), 12.5f, -789515, K18.c);
-        K18.a(g, "Your Twitch + YouTube chat, merged live.", 346.0f, (float)(y + 22), 10.0f, muted, K18.b);
-        // move the chat box onto your screen as an overlay
-        K18.a(g, "Show on screen", 684.0f, (float)(y + 22), 10.0f, -789515, K18.a);
-        this.a(g, 800, y + 14, K9.bj, () -> {
-            K9.bj = !K9.bj;
-            K9.b();
-        });
-        this.a(g, 856, y + 11, 146, 22, "Move chat box", this.a(-15395813), -13356484, -789515, () -> {
-            K9.bj = true;
-            K9.b();
-            this.minecraft.gui.setScreen((Screen)new K19(this, K59.Z));
-        });
+        K18.a(g, "Your channels", 257.0f, (float)(y + 24), 12.5f, -789515, K18.c);
+        K18.a(g, "Connect Twitch + YouTube so viewers can type !join.", 384.0f, (float)(y + 24), 10.0f, muted, K18.b);
         // connect row: handle fields + status dots + button
-        K20.b(g, 265.0f, (float)(y + 50), 13.0f, 1.0f);
-        this.a(g, this.bn, 283, y + 40, 250, 24, "your_twitch_username");
-        K18.a(g, 545.0f, (float)(y + 51), 3.0f, lsDot(K77.twitchState()));
-        K20.a(g, 562.0f, (float)(y + 50), 13.0f, 1.0f);
-        this.a(g, this.bo, 580, y + 40, 250, 24, "@handle or channel");
-        K18.a(g, 842.0f, (float)(y + 51), 3.0f, lsDot(K77.youtubeState()));
+        K20.b(g, 265.0f, (float)(y + 56), 13.0f, 1.0f);
+        this.a(g, this.bn, 283, y + 46, 250, 24, "your_twitch_username");
+        K18.a(g, 545.0f, (float)(y + 57), 3.0f, lsDot(K77.twitchState()));
+        K20.a(g, 562.0f, (float)(y + 56), 13.0f, 1.0f);
+        this.a(g, this.bo, 580, y + 46, 250, 24, "@handle or channel");
+        K18.a(g, 842.0f, (float)(y + 57), 3.0f, lsDot(K77.youtubeState()));
         boolean run = K77.running();
-        this.a(g, 856, y + 38, 146, 28, run ? "Reconnect" : "Connect", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
+        this.a(g, 856, y + 44, 146, 28, run ? "Reconnect" : "Connect", this.al, K18.a(this.ak, -16777216, 0.15f), this.am, () -> {
             this.d();
             K77.connect();
         });
-        // chat panel
-        int px = 253, pt = y + 76, pw = 741, ph = h - 76 - 10;
-        K18.a(g, px, pt, pw, ph, 8, 0x66000000);
-        java.util.List<K77.Msg> msgs = K77.recent(80);
-        float yy = (float)(pt + ph - 8);
-        for (int i = msgs.size() - 1; i >= 0; --i) {
-            yy -= 14.0f;
-            if (yy < (float)(pt + 8)) break;
-            K77.Msg m = msgs.get(i);
-            float ix = (float)(px + 12);
-            K18.b(g, K22.a(m.plat == K77.YOUTUBE ? 60560 : 60677), ix, yy + 1.0f, 9.0f, m.plat == K77.YOUTUBE ? 0xFFFF3B30 : 0xFF9146FF, K22.a);
-            float nx = ix + 14.0f;
-            String nm = lsClean(m.user);
-            K18.a(g, nm + ":", nx, yy, 10.5f, m.color == 0 ? -1 : m.color, K18.c);
-            float nw = K18.a(nm + ":", 10.5f, K18.c) + 6.0f;
-            String msg = lsFit(lsClean(m.text), (float)(px + pw - 12) - (nx + nw), 10.5f, K18.b);
-            K18.a(g, msg, nx + nw, yy, 10.5f, -3355444, K18.b);
-        }
-        if (msgs.isEmpty()) {
-            if (run) {
-                String ts = stateLabel(K77.twitchState());
-                String ys = stateLabel(K77.youtubeState());
-                K18.b(g, "Twitch: " + ts + "    \u00b7    YouTube: " + ys, (float)(px + pw / 2), (float)(pt + ph / 2 - 7), 11.0f, muted, K18.b);
-                K18.b(g, "Waiting for chat messages\u2026", (float)(px + pw / 2), (float)(pt + ph / 2 + 8), 9.5f, 0x66FFFFFF, K18.b);
-            } else {
-                K18.b(g, "Enter your channels and press Connect", (float)(px + pw / 2), (float)(pt + ph / 2), 11.0f, muted, K18.b);
-            }
-        }
         return y + h + 12;
     }
 
