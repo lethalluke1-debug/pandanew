@@ -216,7 +216,7 @@ implements HudElement {
             K18.a(g, "Prize:", 9.0f, 47.0f, 8.5f, 0xFFFFC24A, K18.MC);
             float px = 9.0f + lw;
             if (!pitem.isEmpty()) {
-                K61.item(g, px + 5.5f, 45.0f, 12.0f, pitem);
+                K61.item(g, px + 5.5f, 47.0f, 12.0f, pitem);   // centred on the prize text (cy = 47)
                 px += 14.0f;
             }
             if (!prize.isEmpty()) {
@@ -247,10 +247,10 @@ implements HudElement {
             } else {
                 K18.a(g, 9, ry + 2, 7, 7, 2, col);
             }
-            // name left-aligned, right next to the head; age right-aligned, both centred on the head row
-            K18.a(g, K61.b(e.a, 118.0f), 23.0f, (float)ry + 2.0f, 9.5f, -1, K18.MC);
+            // name left-aligned, right next to the head; age right-aligned, both vertically centred on the head (centre = ry+5.5)
+            K18.a(g, K61.b(e.a, 118.0f), 23.0f, (float)ry + 5.5f, 9.5f, -1, K18.MC);
             long age = System.currentTimeMillis() - e.c;
-            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 2.0f, 9.0f, 0xFF8A8F98, K18.MC);
+            K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 5.5f, 9.0f, 0xFF8A8F98, K18.MC);
         }
         if (n > shown) {
             K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.MC);
