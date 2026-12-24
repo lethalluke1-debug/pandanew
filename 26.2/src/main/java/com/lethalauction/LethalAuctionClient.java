@@ -72,7 +72,6 @@ import com.lethalauction.m.K55;
 import com.lethalauction.m.K58;
 import com.lethalauction.m.K59;
 import com.lethalauction.m.K61;
-import com.lethalauction.m.K82;
 import com.lethalauction.m.K7;
 import com.lethalauction.m.K9;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -226,7 +225,6 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"wheel"), (HudElement)new K61());
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"chat"), (HudElement)new K59());
-        HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"text"), (HudElement)new K82());
         HudElementRegistry.replaceElement((Identifier)VanillaHudElements.CROSSHAIR, K16::new);
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
@@ -250,7 +248,6 @@ implements ClientModInitializer {
                 ScreenEvents.afterForeground((Screen)screen).register((scr, graphics, mx, my, delta) -> {
                     K25.a(graphics);
                     K61.a(graphics);
-                    K82.render(graphics);
                 });
             }
         });
