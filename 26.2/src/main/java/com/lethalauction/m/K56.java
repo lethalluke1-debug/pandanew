@@ -10,7 +10,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 final class K56 {
-    static final String[] NAMES = new String[]{"50/50 Lava", "Trapdoor", "Meteor"};
+    static final String[] NAMES = new String[]{"50/50 Lava", "Trapdoor", "Meteor", "Lightning", "Sumo", "Minefield", "Black Hole", "Shark Tank"};
     private static final int[] TAGS = new int[]{0xFF54C7D4, 0xFFD99A4E, 0xFFD46BA0, 0xFF6BBE5A, 0xFF9B8CEA, 0xFFE0C04E, 0xFFE0643A, 0xFF4EC98B};
 
     private K56() {
@@ -21,6 +21,11 @@ final class K56 {
             case 0: { lava(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 1: { trapdoor(g, e, n, winner, p, ax, ay, aw, ah); break; }
             case 2: { meteor(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 3: { lightning(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 4: { sumo(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 5: { minefield(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 6: { blackhole(g, e, n, winner, p, ax, ay, aw, ah); break; }
+            case 7: { shark(g, e, n, winner, p, ax, ay, aw, ah); break; }
             default: { lava(g, e, n, winner, p, ax, ay, aw, ah); }
         }
     }
@@ -453,6 +458,335 @@ final class K56 {
                 }
             }
         }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+    }
+
+    // small shape helpers used by the newer games
+    private static void ellipse(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, int col) {
+        int ryi = Math.max(1, Math.round(ry));
+        for (int dy = -ryi; dy <= ryi; ++dy) {
+            float f = 1.0f - (float)(dy * dy) / (float)(ryi * ryi);
+            if (f <= 0.0f) continue;
+            float w = rx * (float)Math.sqrt((double)f);
+            K18.a(g, Math.round(cx - w), Math.round(cy + dy), Math.max(1, Math.round(w * 2.0f)), 1, col);
+        }
+    }
+    private static void ringline(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, int col) {
+        for (int a = 0; a < 48; ++a) {
+            float an = (float)a / 48.0f * 6.2832f;
+            K18.a(g, Math.round(cx + (float)Math.cos((double)an) * rx), Math.round(cy + (float)Math.sin((double)an) * ry), 1, 1, col);
+        }
+    }
+    private static void fin(GuiGraphicsExtractor g, float cx, float baseY, float a) {
+        if (a <= 0.0f) return;
+        int col = K18.a(0xFF2A3540, Math.min(1.0f, a));
+        for (int r = 0; r < 7; ++r) {
+            float w = (float)(7 - r) * 0.9f;
+            K18.a(g, Math.round(cx - w / 2.0f), Math.round(baseY - (float)r), Math.max(1, Math.round(w)), 1, col);
+        }
+        K18.a(g, Math.round(cx - 7), Math.round(baseY + 1), 14, 1, K18.a(0xFFBFE4FF, 0.3f * a));
+    }
+
+    // =====================  LIGHTNING  =====================
+    private static void lightning(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = now();
+        frame(g, ax, ay, aw, ah, 0xFF8ECBFF);
+        int[] A = arena(g, ax, ay, aw, ah);
+        int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        K18.a(g, ix, iy, iw, ih, 1, 0x66060814);
+        for (int i = 0; i < 26; ++i) {
+            float sx = ix + 6 + rnd(i * 13) * (float)(iw - 12);
+            float sy = iy + 6 + rnd(i * 29 + 1) * (float)(ih - 12);
+            K18.a(g, Math.round(sx), Math.round(sy), 1, 1, K18.a(-1, 0.10f + 0.10f * (float)Math.sin(t / 420.0 + (double)i)));
+        }
+        float amb = (float)Math.max(0.0, Math.sin(t / 900.0) - 0.7) / 0.3f;
+        if (amb > 0.0f) K18.a(g, ix, iy, iw, ih, 1, K18.a(0xFFBFD8FF, amb * 0.12f));
+        int CAP = Math.min(Math.max(n, 1), 50);
+        int[] vs = vis(n, winner, CAP);
+        int m = vs.length;
+        int wp = winPos(vs, winner);
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "LIGHTNING", 0xFF8ECBFF, "The storm decides who stays", aliveN, n, null);
+        for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
+            float px = ix + 24.0f + rnd(idx * 37 + 2) * (float)(iw - 48);
+            float py = iy + 36.0f + rnd(idx * 19 + 6) * (float)(ih - 60);
+            float bob = (float)Math.sin(t / 260.0 + (double)idx) * 1.0f;
+            float ev = elimP(rk[i], m);
+            if (win) { who(g, name(e, idx), px, py + bob, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx); continue; }
+            if (p >= ev) {
+                float td = clamp01((p - ev) / 0.06f);
+                if (td >= 1.0f) continue;
+                K18.a(g, px, py, 4.0f + td * 14.0f, K18.a(0xFFBFE0FF, (1.0f - td) * 0.7f));
+                K18.a(g, px, py, 2.0f + td * 7.0f, K18.a(-1, (1.0f - td) * 0.8f));
+                who(g, name(e, idx), px, py + bob, 13.0f, tagCol(idx), 1.0f - td, win, 72.0f, idx);
+                continue;
+            }
+            who(g, name(e, idx), px, py + bob, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx);
+            float bp = clamp01((p - (ev - 0.08f)) / 0.08f);
+            if (bp > 0.0f) {
+                float topY = iy - 6.0f;
+                float tgtY = py - 10.0f;
+                int segs = 9;
+                float startX = px + (rnd(idx * 7 + 1) - 0.5f) * 10.0f;
+                float prevx = startX, prevy = topY;
+                for (int s = 1; s <= segs; ++s) {
+                    float u = (float)s / (float)segs;
+                    if (u > bp) break;
+                    float jx = (rnd(idx * 53 + s * 17) - 0.5f) * 14.0f * (1.0f - u);
+                    float cx = lerp(startX, px, u) + jx;
+                    float cy = lerp(topY, tgtY, u);
+                    float a = Math.min(1.0f, bp * 1.6f);
+                    for (int q = 0; q <= 4; ++q) {
+                        float lx = lerp(prevx, cx, (float)q / 4.0f);
+                        float ly = lerp(prevy, cy, (float)q / 4.0f);
+                        K18.a(g, lx, ly, 2.4f, K18.a(0xFF9FC8FF, a * 0.5f));
+                        K18.a(g, Math.round(lx), Math.round(ly), 2, 2, K18.a(-1, a));
+                    }
+                    prevx = cx; prevy = cy;
+                }
+                if (bp > 0.85f) K18.a(g, px, tgtY, 10.0f, K18.a(0xFFBFE0FF, (bp - 0.85f) / 0.15f * 0.6f));
+            }
+        }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+    }
+
+    // =====================  SUMO  =====================
+    private static void sumo(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = now();
+        frame(g, ax, ay, aw, ah, 0xFFE8B04E);
+        int[] A = arena(g, ax, ay, aw, ah);
+        int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        int CAP = Math.min(Math.max(n, 1), 44);
+        int[] vs = vis(n, winner, CAP);
+        int m = vs.length;
+        int wp = winPos(vs, winner);
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "SUMO", 0xFFF2C14E, "Shoved off the edge \u2014 last one on wins", aliveN, n, null);
+        float cxp = ix + iw / 2.0f, cyp = iy + ih * 0.54f;
+        float R = Math.min(iw, ih) * 0.42f;
+        K18.a(g, ix, iy + 30, iw, ih - 30, 1, 0x55000000);
+        ellipse(g, cxp, cyp + 6.0f, R + 3.0f, (R + 3.0f) * 0.52f, 0xFF3A2C1E);
+        ellipse(g, cxp, cyp, R, R * 0.52f, 0xFF8A6E4E);
+        ellipse(g, cxp, cyp, R * 0.86f, R * 0.45f, 0xFF9C7E58);
+        ringline(g, cxp, cyp, R * 0.5f, R * 0.26f, 0x66FFFFFF);
+        for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
+            float ang = rnd(idx * 53 + 1) * 6.2832f;
+            float baseR = win ? R * 0.12f : R * (0.42f + 0.42f * rnd(idx * 13 + 7));
+            float ev = elimP(rk[i], m);
+            float jx = (float)Math.sin(t / 300.0 + (double)idx) * 1.5f;
+            if (win) {
+                who(g, name(e, idx), cxp + jx, cyp + (float)Math.sin((double)ang) * baseR * 0.52f, 14.0f, tagCol(idx), 1.0f, win, 80.0f, idx);
+                continue;
+            }
+            if (p >= ev) {
+                float td = clamp01((p - ev) / 0.16f);
+                if (td >= 1.0f) continue;
+                float rr = baseR + ease(td) * (R * 1.6f);
+                float fx = cxp + (float)Math.cos((double)ang) * rr + jx;
+                float fy = cyp + (float)Math.sin((double)ang) * rr * 0.52f + easeIn(td) * (float)ih * 0.6f;
+                who(g, name(e, idx), fx, fy, 13.0f, tagCol(idx), 1.0f - clamp01((td - 0.4f) / 0.6f), win, 72.0f, idx);
+                continue;
+            }
+            float push = 0.0f;
+            float warn = clamp01((p - (ev - 0.05f)) / 0.05f);
+            if (warn > 0.0f) push = (float)Math.sin(t / 60.0) * 2.5f * warn;
+            float fx = cxp + (float)Math.cos((double)ang) * baseR + jx + push;
+            float fy = cyp + (float)Math.sin((double)ang) * baseR * 0.52f;
+            who(g, name(e, idx), fx, fy, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx);
+        }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+    }
+
+    // =====================  MINEFIELD  =====================
+    private static void minefield(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = now();
+        frame(g, ax, ay, aw, ah, 0xFFE0453E);
+        int[] A = arena(g, ax, ay, aw, ah);
+        int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        int CAP = Math.min(Math.max(n, 1), 100);
+        int[] vs = vis(n, winner, CAP);
+        int m = vs.length;
+        int wp = winPos(vs, winner);
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "MINEFIELD", 0xFFE0453E, "One wrong step...", aliveN, n, null);
+        int cols = Math.max(4, (int)Math.ceil(Math.sqrt((double)m * (double)iw / (double)Math.max(1, ih))));
+        int rowsN = (int)Math.ceil((double)m / (double)cols);
+        float cw = (float)(iw - 8) / (float)cols;
+        float chH = (float)(ih - 8) / (float)Math.max(1, rowsN);
+        for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
+            int rr0 = i / cols, c = i % cols;
+            float x0 = ix + 4 + (float)c * cw;
+            float y0 = iy + 4 + (float)rr0 * chH;
+            float ccx = x0 + cw * 0.5f, ccy = y0 + chH * 0.5f;
+            float ev = elimP(rk[i], m);
+            boolean dead = !win && p >= ev;
+            float arm = win ? 0.0f : clamp01((p - (ev - 0.09f)) / 0.09f);
+            if (dead) {
+                float td = clamp01((p - ev) / 0.12f);
+                K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, 0xC01A0E08);
+                if (td < 1.0f) {
+                    float rr = td * Math.max(cw, chH) * 0.9f;
+                    K18.a(g, ccx, ccy, rr, K18.a(0xFFFF7A1E, (1.0f - td) * 0.8f));
+                    K18.a(g, ccx, ccy, rr * 0.6f, K18.a(0xFFFFE27A, (1.0f - td) * 0.85f));
+                    for (int d = 0; d < 6; ++d) {
+                        float da = rnd(idx * 17 + d) * 6.2832f;
+                        float dr = td * Math.max(cw, chH) * (0.5f + 0.5f * rnd(idx * 5 + d));
+                        K18.a(g, Math.round(ccx + (float)Math.cos((double)da) * dr), Math.round(ccy + (float)Math.sin((double)da) * dr), 2, 2, K18.a(0xFF5A3A1A, 1.0f - td));
+                    }
+                    float a = 1.0f - clamp01(td / 0.4f);
+                    if (a > 0.02f) who(g, name(e, idx), ccx, y0 + chH * 0.62f, Math.min(13.0f, chH * 0.56f), tagCol(idx), a, win, cw - 6.0f, idx);
+                }
+                continue;
+            }
+            int pad = 0xFF4A4E58;
+            if (arm > 0.0f) {
+                boolean on = (t / 120L & 1L) == 0L || arm > 0.75f;
+                pad = on ? K18.a(0xFF4A4E58, 0xFFE0453E, Math.min(1.0f, arm + 0.2f)) : 0xFF4A4E58;
+            }
+            K18.a(g, Math.round(x0 + 1), Math.round(y0 + 1), Math.max(2, Math.round(cw - 2)), Math.max(2, Math.round(chH - 2)), 1, pad);
+            K18.a(g, Math.round(x0 + 2), Math.round(y0 + 2), 1, 1, 0x55000000);
+            K18.a(g, Math.round(x0 + cw - 3), Math.round(y0 + chH - 3), 1, 1, 0x55000000);
+            if (arm > 0.0f) K18.a(g, ccx, y0 + 4.0f, 1.6f + arm, K18.a(0xFFFF5A3A, 0.4f + 0.6f * arm));
+            float shake = arm > 0.0f ? (float)Math.sin(t / 50.0 + (double)idx) * 1.5f * arm : 0.0f;
+            who(g, name(e, idx), ccx + shake, y0 + chH * 0.62f, Math.min(13.0f, chH * 0.56f), tagCol(idx), 1.0f, win, cw - 6.0f, idx);
+        }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+    }
+
+    // =====================  BLACK HOLE  =====================
+    private static void blackhole(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = now();
+        frame(g, ax, ay, aw, ah, 0xFFB06BE0);
+        int[] A = arena(g, ax, ay, aw, ah);
+        int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        K18.a(g, ix, iy, iw, ih, 1, 0x660A0412);
+        int CAP = Math.min(Math.max(n, 1), 46);
+        int[] vs = vis(n, winner, CAP);
+        int m = vs.length;
+        int wp = winPos(vs, winner);
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "BLACK HOLE", 0xFFC79BEA, "Don't get pulled in", aliveN, n, null);
+        float cxp = ix + iw / 2.0f, cyp = iy + ih * 0.56f;
+        float spin = (float)(t / 600.0);
+        for (int k = 0; k < 90; ++k) {
+            float u = (float)k / 90.0f;
+            float rad = 10.0f + u * Math.min(iw, ih) * 0.46f;
+            float an = spin * (1.4f - u) + (float)k * 0.5f;
+            float dx = (float)Math.cos((double)an) * rad;
+            float dy = (float)Math.sin((double)an) * rad * 0.6f;
+            int col = K18.a(0xFF9B4AE0, 0xFF4A1A6E, u);
+            K18.a(g, Math.round(cxp + dx), Math.round(cyp + dy), 1, 1, K18.a(col, 0.35f + 0.4f * (1.0f - u)));
+        }
+        K18.a(g, cxp, cyp, 16.0f, K18.a(0xFF2A0A3A, 0.6f));
+        K18.a(g, cxp, cyp, 11.0f, 0xFF000000);
+        K18.a(g, cxp, cyp, 13.0f, K18.a(0xFFC79BEA, 0.25f + 0.1f * (float)Math.sin(t / 300.0)));
+        for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
+            float ang0 = rnd(idx * 41 + 3) * 6.2832f;
+            float R0 = Math.min(iw, ih) * (0.30f + 0.14f * rnd(idx * 17 + 2));
+            float ev = elimP(rk[i], m);
+            if (win) {
+                float an = ang0 + (float)(t / 1600.0);
+                float fx = cxp + (float)Math.cos((double)an) * R0;
+                float fy = cyp + (float)Math.sin((double)an) * R0 * 0.6f;
+                who(g, name(e, idx), fx, fy, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx);
+                continue;
+            }
+            if (p >= ev) {
+                float td = clamp01((p - ev) / 0.16f);
+                if (td >= 1.0f) continue;
+                float rad = R0 * (1.0f - easeIn(td));
+                float an = ang0 + td * 13.0f;
+                float fx = cxp + (float)Math.cos((double)an) * rad;
+                float fy = cyp + (float)Math.sin((double)an) * rad * 0.6f;
+                float sc = Math.max(0.15f, 1.0f - td);
+                who(g, name(e, idx), fx, fy + (1.0f - sc) * 6.0f, 13.0f * sc, tagCol(idx), 1.0f - clamp01((td - 0.55f) / 0.45f), win, 72.0f, idx);
+                continue;
+            }
+            float warn = clamp01((p - (ev - 0.06f)) / 0.06f);
+            float rad = R0 * (1.0f - 0.25f * warn);
+            float an = ang0 + (float)(t / 1600.0) + warn * 1.5f;
+            float fx = cxp + (float)Math.cos((double)an) * rad;
+            float fy = cyp + (float)Math.sin((double)an) * rad * 0.6f;
+            who(g, name(e, idx), fx, fy, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx);
+        }
+        feed(g, e, vs, rk, m, p, ix, iy, iw);
+    }
+
+    // =====================  SHARK TANK  =====================
+    private static void shark(GuiGraphicsExtractor g, List<K55.C106> e, int n, int winner, float p, int ax, int ay, int aw, int ah) {
+        long t = now();
+        frame(g, ax, ay, aw, ah, 0xFF4FA8D8);
+        int[] A = arena(g, ax, ay, aw, ah);
+        int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        K18.a(g, ix, iy, iw, ih, 1, K18.a(0xFF0E3A5A, 0.75f));
+        for (int w2 = 0; w2 < 5; ++w2) {
+            float wy = iy + 20 + (float)(ih - 24) * ((float)w2 / 5.0f);
+            float off = (float)Math.sin(t / 700.0 + (double)w2) * 6.0f;
+            K18.a(g, Math.round(ix + 6 + off), Math.round(wy), Math.max(2, iw - 12), 1, K18.a(0xFF2E6E96, 0.4f));
+        }
+        int CAP = Math.min(Math.max(n, 1), 44);
+        int[] vs = vis(n, winner, CAP);
+        int m = vs.length;
+        int wp = winPos(vs, winner);
+        int[] rk = ranks(m, wp);
+        int aliveV = 0;
+        for (int i = 0; i < m; ++i) if (p < elimP(rk[i], m)) ++aliveV;
+        int aliveN = Math.max(1, Math.round((float)n * (float)aliveV / (float)Math.max(1, m)));
+        header(g, ax, ay, aw, "SHARK TANK", 0xFF8FD4F2, "Stay out of the water", aliveN, n, null);
+        for (int i = 0; i < m; ++i) {
+            int idx = vs[i];
+            boolean win = i == wp;
+            float px = ix + 26.0f + rnd(idx * 37 + 2) * (float)(iw - 52);
+            float py = iy + 38.0f + rnd(idx * 19 + 6) * (float)(ih - 64);
+            float bob = (float)Math.sin(t / 260.0 + (double)idx) * 1.4f;
+            float ev = elimP(rk[i], m);
+            float plankY = py + bob + 2.0f;
+            if (win || p < ev) {
+                K18.a(g, Math.round(px - 11), Math.round(plankY), 22, 3, 1, 0xFF7A552E);
+                K18.a(g, Math.round(px - 11), Math.round(plankY), 22, 1, 1, 0xFF9A6E3E);
+            }
+            if (win) { who(g, name(e, idx), px, py + bob, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx); continue; }
+            if (p >= ev) {
+                float td = clamp01((p - ev) / 0.18f);
+                if (td >= 1.0f) continue;
+                float drop = easeIn(td) * 18.0f;
+                if (td < 0.5f) {
+                    for (int d = 0; d < 7; ++d) {
+                        float dr = td * 16.0f;
+                        float ddx = (rnd(idx * 11 + d) - 0.5f) * 2.0f * dr;
+                        float ddy = rnd(idx + d) * dr;
+                        K18.a(g, px + ddx, py - ddy, 1.3f, K18.a(0xFFBFE4FF, (0.5f - td) * 1.6f));
+                    }
+                }
+                float finx = lerp(px - 40.0f, px, ease(clamp01(td / 0.6f)));
+                fin(g, finx, py + 6.0f, 0.4f + (0.6f - Math.min(0.6f, td)));
+                who(g, name(e, idx), px, py + bob + drop, 13.0f, tagCol(idx), 1.0f - clamp01((td - 0.3f) / 0.7f), win, 72.0f, idx);
+                continue;
+            }
+            who(g, name(e, idx), px, py + bob, 13.0f, tagCol(idx), 1.0f, win, 72.0f, idx);
+        }
+        float pf = (float)((t / 40L) % (long)(iw + 80)) - 40.0f;
+        fin(g, ix + pf, iy + ih - 14.0f, 0.5f);
         feed(g, e, vs, rk, m, p, ix, iy, iw);
     }
 }

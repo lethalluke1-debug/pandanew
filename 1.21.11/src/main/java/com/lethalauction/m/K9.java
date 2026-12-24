@@ -30,6 +30,10 @@ public final class K9 {
     public static float h = 0.4f;
     public static String i = "";
     public static String j = "";
+    public static boolean bookmarksShown = true;
+    public static String bookmarks = "AUCTION,TRANSACTIONS,SCOREBOARD";
+    // custom bookmark presets (besides the fixed "All"): presets split by ';', fields by '|' => name|icon|showName|TAB,TAB
+    public static String bookmarkPresets = "Trading|61940|1|AUCTION,RECENT,TRANSACTIONS;Fun|60690|1|STATS,SKY,LIVESTREAMS";
     public static boolean k = false;
     public static boolean l = true;
     public static boolean m = false;
@@ -70,6 +74,7 @@ public final class K9 {
     public static boolean seeThroughGui = false;
     public static boolean U = false;
     public static String font = "";
+    public static String lyricsFont = "";
     public static boolean V = true;
     public static float W = 0.5f;
     public static float X = 0.02f;
@@ -139,6 +144,14 @@ public final class K9 {
     public static String bd = "60";
     public static String be = "";
     public static String bf = "Pay over = I keep";
+    public static String bh = "";
+    public static String bi = "";   // optional Minecraft item shown as the prize "emoji" (registry id, e.g. minecraft:elytra)
+    public static boolean bj = false;   // show the live-chat box as a movable on-screen overlay
+    public static boolean bn = false;   // solid dark background behind the giveaway games (vs world showing through)
+    public static float bk = 0.02f;      // chat overlay x (fraction)
+    public static float bl = 0.25f;      // chat overlay y (fraction)
+    public static float bm = 1.0f;       // chat overlay scale
+    public static boolean tutorialSeen = false;  // first-time onboarding popup shown once
 
     private K9() {
     }
@@ -176,10 +189,14 @@ public final class K9 {
                     }
                 }
             }
+            tutorialSeen = Boolean.parseBoolean(p.getProperty("tutorialSeen", "false"));
             d = Boolean.parseBoolean(p.getProperty("seeThrough", "false"));
             e = Boolean.parseBoolean(p.getProperty("frostedBlur", "true"));
             f = Boolean.parseBoolean(p.getProperty("ambientBackground", "true"));
             g = Boolean.parseBoolean(p.getProperty("moduleSound", "true"));
+            bookmarksShown = Boolean.parseBoolean(p.getProperty("bookmarksShown", Boolean.toString(bookmarksShown)));
+            bookmarks = p.getProperty("bookmarks", bookmarks);
+            bookmarkPresets = p.getProperty("bookmarkPresets", bookmarkPresets);
             ba = p.getProperty("lastPage", ba);
             bb = p.getProperty("formMinBid", bb);
             bc = p.getProperty("formQuantity", bc);
@@ -220,8 +237,9 @@ public final class K9 {
             T = Boolean.parseBoolean(p.getProperty("fullbright", "false"));
             selfNametag = Boolean.parseBoolean(p.getProperty("selfNametag", "false"));
             seeThroughGui = Boolean.parseBoolean(p.getProperty("seeThroughGui", "false"));
-            U = false;
+            U = Boolean.parseBoolean(p.getProperty("musicEnabled", "false"));
             font = p.getProperty("uiFont", "");
+            lyricsFont = p.getProperty("lyricsFont", "");
             V = Boolean.parseBoolean(p.getProperty("musicHud", "true"));
             Z = Boolean.parseBoolean(p.getProperty("headphones", "true"));
             ab = Boolean.parseBoolean(p.getProperty("streamEnabled", "false"));
@@ -279,6 +297,14 @@ public final class K9 {
                 av = Integer.parseInt(p.getProperty("wheelTimer", "0"));
                 aw = p.getProperty("wheelImage", "");
                 ax = Integer.parseInt(p.getProperty("chatGameType", "0"));
+                if (ax < 0 || ax > 2) ax = 0;
+                bh = p.getProperty("giveawayPrize", "");
+                bi = p.getProperty("giveawayPrizeItem", "");
+                bj = Boolean.parseBoolean(p.getProperty("chatOverlayOn", "false"));
+                bn = Boolean.parseBoolean(p.getProperty("giveawayBg", "false"));
+                bk = Float.parseFloat(p.getProperty("chatOverlayX", "0.02"));
+                bl = Float.parseFloat(p.getProperty("chatOverlayY", "0.25"));
+                bm = Float.parseFloat(p.getProperty("chatOverlayScale", "1.0"));
                 aa = Integer.parseInt(p.getProperty("headphonesColor", "0"));
                 az = Integer.parseInt(p.getProperty("lyricsStyle", "1"));
                 aA = Integer.parseInt(p.getProperty("lyricsPlacement", "1"));
@@ -326,7 +352,11 @@ public final class K9 {
             }
             p.setProperty("customTheme" + ci, sb.toString());
         }
+        p.setProperty("tutorialSeen", Boolean.toString(tutorialSeen));
         p.setProperty("seeThrough", Boolean.toString(d));
+        p.setProperty("bookmarksShown", Boolean.toString(bookmarksShown));
+        p.setProperty("bookmarks", bookmarks);
+        p.setProperty("bookmarkPresets", bookmarkPresets);
         p.setProperty("frostedBlur", Boolean.toString(e));
         p.setProperty("ambientBackground", Boolean.toString(f));
         p.setProperty("moduleSound", Boolean.toString(g));
@@ -389,6 +419,7 @@ public final class K9 {
         p.setProperty("seeThroughGui", Boolean.toString(seeThroughGui));
         p.setProperty("musicEnabled", Boolean.toString(U));
         p.setProperty("uiFont", font);
+        p.setProperty("lyricsFont", lyricsFont);
         p.setProperty("musicHud", Boolean.toString(V));
         p.setProperty("musicX", Float.toString(W));
         p.setProperty("musicY", Float.toString(X));
@@ -416,6 +447,13 @@ public final class K9 {
         p.setProperty("wheelTimer", Integer.toString(av));
         p.setProperty("wheelImage", aw);
         p.setProperty("chatGameType", Integer.toString(ax));
+        p.setProperty("giveawayPrize", bh);
+        p.setProperty("giveawayPrizeItem", bi);
+        p.setProperty("chatOverlayOn", Boolean.toString(bj));
+        p.setProperty("giveawayBg", Boolean.toString(bn));
+        p.setProperty("chatOverlayX", Float.toString(bk));
+        p.setProperty("chatOverlayY", Float.toString(bl));
+        p.setProperty("chatOverlayScale", Float.toString(bm));
         p.setProperty("headphones", Boolean.toString(Z));
         p.setProperty("headphonesColor", Integer.toString(aa));
         p.setProperty("skyLyrics", Boolean.toString(ay));

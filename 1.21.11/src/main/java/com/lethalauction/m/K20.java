@@ -100,6 +100,8 @@ import net.minecraft.class_490;
 import net.minecraft.class_7532;
 import net.minecraft.class_7923;
 import net.minecraft.class_8685;
+import net.minecraft.class_2558;
+import net.minecraft.class_5250;
 import org.joml.Matrix3x2fStack;
 
 public class K20
@@ -149,6 +151,25 @@ extends class_437 {
     private final float[] Q = new float[C81.values().length];
     private final float[] R = new float[C81.values().length];
     private final List<C80> S = new ArrayList<C80>();
+    // ----- Live Streams tab state -----
+    private int lsFeatured = 0;
+    private int lsFilter = 0;          // 0=all, 1=Twitch, 2=YouTube
+    private long lsPreviewAt = System.currentTimeMillis();
+    private int lsCurFrame = 0;
+    private int lsPrevFrame = 2;
+    private final float[] lsRowAnim = new float[16];
+    private static final String[] LS_NAME = {"nightvisionenvy", "MiNoSpeakk", "maze102109", "BagelKing", "snowytrades", "donut_god"};
+    private static final int[] LS_PLAT = {0, 0, 1, 0, 1, 0};   // 0=Twitch, 1=YouTube
+    private static final int[] LS_VIEW = {38, 13, 6, 52, 21, 9};
+    private static final String[] LS_TITLE = {"BAGELSMP GRIND — !drop", "chill mining asmr", "late night donuts", "TOP 1 NETWORTH GRIND", "snow shards farming", "HOLY A9 BBO"};
+    private static final String[] LS_PFP = {
+        "https://mc-heads.net/avatar/nightvisionenvy/32",
+        "https://mc-heads.net/avatar/MiNoSpeakk/32",
+        "https://mc-heads.net/avatar/maze102109/32",
+        "https://mc-heads.net/avatar/BagelKing/32",
+        "https://mc-heads.net/avatar/snowytrades/32",
+        "https://mc-heads.net/avatar/Notch/32"
+    };
     private class_304 T;
     private boolean U;
     private float V = 1.0f;
@@ -409,6 +430,7 @@ extends class_437 {
             case 11 -> this.s(g, top);
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
+            case 14 -> this.liveStreams(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -416,6 +438,13 @@ extends class_437 {
         float contentHeight = contentBottom - top;
         this.R[pi] = Math.max(0.0f, contentHeight - 454.0f + 6.0f);
         this.b(g, contentHeight, this.Q[pi]);
+        // Creator Apply / Support button at the right end of the "Hello," greeting bar,
+        // drawn BEFORE xmas so the festive lights drape over it.
+        int wbW = 176, wbH = 24, wbX = 1008 - wbW, wbY = 17;
+        boolean wbHov = this.aU >= wbX && this.aU <= wbX + wbW && this.aV >= wbY && this.aV <= wbY + wbH;
+        this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
+            this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
+            () -> this.openUrl("https://lethalclient.com/tickets"));
         this.xmas(g);
         if (this.O == C81.MUSIC) {
             this.nowPlayingCard(g);
@@ -4468,6 +4497,412 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         bP = new int[]{-11548161, -13510, -26051, -41892, -10888821, -5215233, -36955, -13730305, -4618434};
     }
 
+    private static final int[] LS_FRAME = {0xFF14212B, 0xFF231826, 0xFF112219};
+    // default Steve head when a streamer has no profile picture
+    private static final String STEVE_PFP = "https://mc-heads.net/avatar/MHF_Steve/64";
+
+    // one display row = one creator, merging their Twitch + YouTube entries (for the All tab)
+    private static final class Disp {
+        String uuid, name;
+        boolean live;
+        int viewers;    // total viewers across the platforms they're live on
+        int platsLive;  // bitmask of LIVE platforms (bit 0 = twitch, bit 1 = youtube)
+        int platsAll;   // bitmask of registered platforms
+        K76.Stream primary; // best stream for the preview/avatar/title/watch button
+
+        static Disp single(K76.Stream s) {
+            Disp d = new Disp();
+            d.uuid = s.uuid;
+            d.name = s.name;
+            d.platsAll = 1 << s.platform;
+            d.primary = s;
+            if (s.live) {
+                d.live = true;
+                d.viewers = s.viewers;
+                d.platsLive = 1 << s.platform;
+            }
+            return d;
+        }
+
+        void merge(K76.Stream s) {
+            this.platsAll |= 1 << s.platform;
+            if (s.live) {
+                this.viewers += s.viewers;
+                this.platsLive |= 1 << s.platform;
+                if (!this.live || this.primary == null || !this.primary.live || s.viewers > this.primary.viewers) this.primary = s;
+                this.live = true;
+            } else if (this.primary == null) {
+                this.primary = s;
+            }
+            if (this.name == null || this.name.isEmpty()) this.name = s.name;
+        }
+
+        // which platform icons to show next to the viewer count: the live ones, or all registered if offline
+        int iconMask() { return this.platsLive != 0 ? this.platsLive : this.platsAll; }
+    }
+
+    // draw the platform icons in `mask` right-aligned ending at `rightX`, return the x of the leftmost icon
+    private float lsPlatIcons(class_332 g, int mask, float rightX, float cy, float size, boolean dim) {
+        float x = rightX;
+        if ((mask & 2) != 0) { K18.b(g, K22.a(60560), x, cy, size, dim ? 0x55FFFFFF : 0xFFFF3B30, K22.a); x -= size + 3.0f; }
+        if ((mask & 1) != 0) { K18.b(g, K22.a(60677), x, cy, size, dim ? 0x55FFFFFF : 0xFF9146FF, K22.a); x -= size + 3.0f; }
+        return x;
+    }
+
+    private int liveStreams(class_332 g, int t) {
+        int acc = this.ak;
+        int fg = -789515, muted = -5001030, faint = -8355712;
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        long now = System.currentTimeMillis();
+        float pulse = 0.5f + 0.5f * (float)Math.sin((double)now / 350.0);
+        float savedH = K18.h;
+
+        // ---- data source: live from the worker ----
+        K76.ensureFresh();
+        java.util.List<K76.Stream> base = K76.streamsLive();
+
+        // ---- header ----
+        K18.b(g, K22.a(61929), 258.0f, (float)(t + 84), 19.0f, acc, K22.a);
+        K18.a(g, "LIVE", 276.0f, (float)(t + 80), 19.0f, fg, K18.d);
+        float lw = K18.a("LIVE ", 19.0f, K18.d);
+        K18.a(g, "STREAMS", 276.0f + lw, (float)(t + 80), 19.0f, acc, K18.d);
+
+        // ---- filter chips ----
+        String[] fnames = {"All", "Twitch", "YouTube"};
+        float fx = 258.0f;
+        for (int i = 0; i < 3; ++i) {
+            boolean on = this.lsFilter == i;
+            float fw = K18.a(fnames[i], 11.0f, K18.c) + 22.0f;
+            boolean hov = this.aU >= fx && this.aU < fx + fw && this.aV >= (float)(t + 104) && this.aV < (float)(t + 126);
+            K18.a(g, Math.round(fx), t + 104, Math.round(fw), 22, 7,
+                on ? K18.a(acc, 0.18f) : (hov ? 0x14FFFFFF : 0x0AFFFFFF), on ? acc : 0x14FFFFFF);
+            K18.b(g, fnames[i], fx + fw / 2.0f, (float)(t + 115), 11.0f, on ? fg : -4477500, on ? K18.c : K18.b);
+            final int fi = i;
+            this.a(Math.round(fx), t + 104, Math.round(fw), 22, () -> { this.lsFilter = fi; this.lsPreviewAt = System.currentTimeMillis(); });
+            fx += fw + 7.0f;
+        }
+
+        // ---- build display rows: platform tabs show that platform; All merges a creator's platforms ----
+        java.util.ArrayList<Disp> rows = new java.util.ArrayList<Disp>();
+        if (this.lsFilter == 1 || this.lsFilter == 2) {
+            int want = this.lsFilter == 1 ? 0 : 1;
+            for (K76.Stream s : base) if (s.platform == want) rows.add(Disp.single(s));
+        } else {
+            java.util.LinkedHashMap<String, Disp> map = new java.util.LinkedHashMap<String, Disp>();
+            for (K76.Stream s : base) {
+                String k = (s.uuid != null && !s.uuid.isEmpty()) ? s.uuid : ("h" + s.platform + ":" + s.handle);
+                Disp d = map.get(k);
+                if (d == null) map.put(k, Disp.single(s));
+                else d.merge(s);
+            }
+            rows.addAll(map.values());
+        }
+        rows.sort((a, b) -> a.live != b.live ? (a.live ? -1 : 1) : (b.viewers - a.viewers));
+
+        int liveN = 0;
+        for (Disp d : rows) if (d.live) ++liveN;
+        String lc = liveN + " live";
+        float lcw = K18.a(lc, 11.0f, K18.a);
+        K18.a(g, 1012.0f - lcw - 12.0f, (float)(t + 84), 3.4f, (((int)(pulse * 200.0f) + 55) << 24) | 0xF04747);
+        K18.c(g, lc, 1012.0f, (float)(t + 84), 11.0f, muted, K18.a);
+
+        // ---- empty / loading state ----
+        if (rows.isEmpty()) {
+            boolean loading = !K76.everTried();
+            K18.a(g, 240, t + 132, 500, 268, 14, 0x12FFFFFF, cardBorder);
+            K18.b(g, K22.a(loading ? 61929 : 60656), 490.0f, (float)(t + 248), 30.0f, 0x44FFFFFF, K22.a);
+            K18.b(g, loading ? "Loading streams..." : "No one is live right now", 490.0f, (float)(t + 286), 13.0f, -5001030, K18.c);
+            K18.b(g, "Creators show up here when they go live.", 490.0f, (float)(t + 306), 10.0f, -8355712, K18.a);
+            return t + 450;
+        }
+        if (this.lsFeatured < 0 || this.lsFeatured >= rows.size()) this.lsFeatured = 0;
+        int f = this.lsFeatured;
+        Disp fd = rows.get(f);
+        K76.Stream fs = fd.primary;
+        boolean fLive = fd.live;
+
+        // ---- featured preview panel (real thumbnail, else animated placeholder) ----
+        int px = 240, py = t + 132, pw = 500, ph = 268;
+        K75.Avatar thumb = null;
+        if (fs.platform == 1 && fLive) { // YouTube live: highest-quality thumbnail available, full preview
+            K80.Result yr = K80.get(fs.handle);
+            String vid = yr != null ? yr.videoId : null;
+            if (vid != null && !vid.isEmpty()) {
+                String ytBase = "https://i.ytimg.com/vi/" + vid + "/";
+                // Try crispest first; fall through to variants that always exist so it never gets stuck
+                // on a blurry frame. The _live variants auto-update; the plain ones are the still thumbnail.
+                String[] names = { "maxresdefault_live.jpg", "maxresdefault.jpg", "hq720_live.jpg", "hq720.jpg", "sddefault_live.jpg", "sddefault.jpg", "hqdefault_live.jpg", "hqdefault.jpg" };
+                for (String nm : names) {
+                    thumb = K75.getLive(ytBase + nm, 20000L);
+                    if (thumb != null) break;
+                }
+            }
+        } else if (fs.platform == 0 && fLive) { // Twitch live: auto-updating preview image
+            String login = fs.handle.toLowerCase().replaceAll("[^a-z0-9_]", "");
+            if (!login.isEmpty()) thumb = K75.getLive("https://static-cdn.jtvnw.net/previews-ttv/live_user_" + login + "-640x360.jpg", 60000L);
+        }
+        if (thumb == null && !fs.thumb.isEmpty()) thumb = K75.getLive(fs.thumb, 10000L);
+        if (thumb != null) {
+            // Cover-fit: scale the thumbnail to fill the whole preview without distortion,
+            // centered, cropping the small overflow (clipped to the preview rect).
+            int iw = thumb.w > 0 ? thumb.w : pw;
+            int ih = thumb.h > 0 ? thumb.h : ph;
+            float sc = Math.max((float)pw / (float)iw, (float)ph / (float)ih);
+            int dw = Math.max(pw, Math.round((float)iw * sc));
+            int dh = Math.max(ph, Math.round((float)ih * sc));
+            int dx = px + (pw - dw) / 2;
+            int dy = py + (ph - dh) / 2;
+            g.method_44379(px, py, px + pw, py + ph);
+            K18.a(g, thumb.id, dx, dy, dw, dh, iw, ih, -1);
+            g.method_44380();
+        } else {
+            K18.a(g, px, py, pw, ph, 12, 0xFF151A24);
+            if (now - this.lsPreviewAt > 4000L) {
+                this.lsPrevFrame = this.lsCurFrame;
+                this.lsCurFrame = (this.lsCurFrame + 1) % LS_FRAME.length;
+                this.lsPreviewAt = now;
+            }
+            float fade = Math.min(1.0f, (float)(now - this.lsPreviewAt) / 600.0f);
+            this.lsFrame(g, px, py, pw, ph, this.lsPrevFrame, 1.0f - fade, now);
+            this.lsFrame(g, px, py, pw, ph, this.lsCurFrame, fade, now);
+        }
+        if (fLive) {
+            K18.a(g, px + 12, py + 12, 54, 20, 6, 0xB0000000);
+            K18.a(g, (float)(px + 24), (float)(py + 22), 3.2f, (((int)(pulse * 180.0f) + 75) << 24) | 0xF04747);
+            K18.a(g, "LIVE", (float)(px + 32), (float)(py + 22), 10.0f, -1, K18.c);
+        } else {
+            K18.a(g, px + 12, py + 12, 62, 20, 6, 0xB0000000);
+            K18.a(g, "OFFLINE", (float)(px + 19), (float)(py + 22), 9.0f, -6710887, K18.c);
+        }
+        int by = py + 12;
+        if ((fd.platsLive & 3) == 3) {
+            // Live on BOTH: two separate rounded pills side by side — YouTube (red), then Twitch (purple).
+            int twW = this.platPillW("Twitch");
+            int ytW = this.platPillW("YouTube");
+            int twX = px + pw - 12 - twW;
+            int ytX = twX - 6 - ytW;
+            this.platPill(g, ytX, by, "YouTube", 60560, 0xFFFF3B30);
+            this.platPill(g, twX, by, "Twitch", 60677, 0xFF9146FF);
+        } else {
+            boolean yt = fs.platform == 1;
+            int w = this.platPillW(yt ? "YouTube" : "Twitch");
+            this.platPill(g, px + pw - 12 - w, by, yt ? "YouTube" : "Twitch", yt ? 60560 : 60677, yt ? 0xFFFF3B30 : 0xFF9146FF);
+        }
+        for (int i = 0; i < 68; ++i) {
+            int a = (int)(((float)i / 68.0f) * 185.0f);
+            K18.a(g, px, py + ph - 68 + i, pw, 1, a << 24);
+        }
+        int infoX = px + 18;
+        String favUrl = fs.avatar;
+        if (favUrl.isEmpty()) {
+            String av = fs.platform == 1 ? K80.avatar(fs.handle) : K81.avatar(fs.handle);
+            if (av != null) favUrl = av;
+        }
+        K75.Avatar fp = K75.get(favUrl.isEmpty() ? STEVE_PFP : favUrl);
+        if (fp != null) {
+            K18.a(g, fp.id, px + 16, py + ph - 54, 36, 36, fp.w, fp.h, -1);
+            infoX = px + 60;
+        }
+        float fNameW = (float)(px + pw - 14 - infoX);
+        K18.a(g, lsFit(lsClean(fd.name), fNameW, 19.0f, K18.c), (float)infoX, (float)(py + ph - 37), 19.0f, -1, K18.c);
+        // platform icon(s) — both when live on both — then the total viewer count + title
+        int fmask = fd.iconMask();
+        float ix = (float)(infoX + 8);
+        if ((fmask & 1) != 0) { K18.b(g, K22.a(60677), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFF9146FF : 0x66FFFFFF, K22.a); ix += 16.0f; }
+        if ((fmask & 2) != 0) { K18.b(g, K22.a(60560), ix, (float)(py + ph - 19), 12.0f, fLive ? 0xFFFF3B30 : 0x66FFFFFF, K22.a); ix += 16.0f; }
+        float ftextX = ix;
+        String fttl = lsClean(fs.title);
+        String fline = fLive ? fd.viewers + " watching" + (fttl.isEmpty() ? "" : "  -  " + fttl) : (fttl.isEmpty() ? "Offline" : fttl);
+        fline = lsFit(fline, (float)(px + pw - 14) - ftextX, 10.5f, K18.c);
+        K18.a(g, fline, ftextX, (float)(py + ph - 20), 10.5f, -2500135, K18.c);
+
+        // Round the 4 corners of the preview by masking them with the content background,
+        // then frame it with a clean rounded border so the thumbnail sits in its own preview.
+        this.roundCorners(g, px, py, pw, ph, 12, this.a(K9.f ? -15592942 : -15856108));
+        K18.a(g, px, py, pw, ph, 12, 0, cardBorder);
+
+        // ---- WATCH LIVE button ----
+        final K76.Stream fsb = fs;
+        this.a(g, px, py + ph + 8, pw, 34, fLive ? "WATCH LIVE" : "VIEW CHANNEL", 0xFFF0892A, 0xFFFFA544, 0xFF1A1206, () -> this.watchLive(fsb));
+
+        // ---- right-hand streamer list (staggered fade-in) ----
+        int lx = 752, lwid = 265;
+        int ly = t + 132;
+        K18.a(g, "STREAMERS", (float)lx, (float)(t + 120), 8.5f, -8355712, K18.c);
+        int maxRows = 7;
+        for (int r = 0; r < rows.size() && r < maxRows; ++r) {
+            Disp d = rows.get(r);
+            K76.Stream s = d.primary;
+            float a = Math.max(0.0f, Math.min(1.0f, (float)(now - this.Y - (long)r * 55L) / 220.0f));
+            if (r < this.lsRowAnim.length) this.lsRowAnim[r] = a;
+            K18.h = savedH * a;
+            int rowY = ly + r * 44;
+            float ox = (1.0f - a) * 16.0f;
+            boolean sel = r == f;
+            boolean hov = this.aU >= (float)lx && this.aU < (float)(lx + lwid) && this.aV >= (float)rowY && this.aV < (float)(rowY + 40);
+            K18.a(g, Math.round((float)lx + ox), rowY, lwid, 40, 9,
+                sel ? K18.a(acc, 0.16f) : (hov ? 0x12FFFFFF : cardFill), sel ? acc : cardBorder);
+            int avx = Math.round((float)lx + ox) + 8;
+            int avy = rowY + 8;
+            String rowAv = s.avatar;
+            if (rowAv.isEmpty()) {
+                String av = s.platform == 1 ? K80.avatar(s.handle) : K81.avatar(s.handle);
+                if (av != null) rowAv = av;
+            }
+            K75.Avatar pfp = K75.get(rowAv.isEmpty() ? STEVE_PFP : rowAv);
+            if (pfp != null) {
+                K18.a(g, pfp.id, avx, avy, 24, 24, pfp.w, pfp.h, -1);
+            } else {
+                K18.a(g, (float)(avx + 12), (float)(avy + 12), 12.0f, 0x22FFFFFF);
+                K18.b(g, d.name.isEmpty() ? "?" : d.name.substring(0, 1).toUpperCase(Locale.ROOT), (float)avx + 12.0f, (float)(avy + 12), 12.0f, -1, K18.c);
+            }
+            float rowTxtW = (float)(lwid - 40 - 58);
+            K18.a(g, lsFit(lsClean(d.name), rowTxtW, 12.0f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 15), 12.0f, sel ? fg : -3947572, K18.c);
+            String rttl = d.live ? (lsClean(s.title).isEmpty() ? "live" : lsClean(s.title)) : "offline";
+            K18.a(g, lsFit(rttl, rowTxtW, 8.5f, K18.c), (float)lx + ox + 40.0f, (float)(rowY + 29), 8.5f, faint, K18.c);
+            // platform icon(s) + total viewers, right-aligned; both icons when live on both platforms
+            float vx = (float)(lx + lwid) + ox - 9.0f;
+            if (d.live) {
+                String vs = Integer.toString(d.viewers);
+                K18.c(g, vs, vx, (float)(rowY + 26), 11.0f, -2500135, K18.c);
+                float vsw = K18.a(vs, 11.0f, K18.c);
+                this.lsPlatIcons(g, d.iconMask(), vx - vsw - 10.0f, (float)(rowY + 25), 11.5f, false);
+            } else {
+                this.lsPlatIcons(g, d.iconMask(), vx - 5.0f, (float)(rowY + 25), 11.5f, true);
+            }
+            final int fr = r;
+            this.a(lx, rowY, lwid, 40, () -> {
+                if (this.lsFeatured != fr) {
+                    this.lsFeatured = fr;
+                    this.lsPrevFrame = this.lsCurFrame;
+                    this.lsPreviewAt = System.currentTimeMillis();
+                }
+            });
+        }
+        K18.h = savedH;
+        return t + 450;
+    }
+
+    // status-dot color for a K77 connection state
+    private static int lsDot(int s) {
+        return s == K77.LIVE ? 0xFF2ECC71 : s == K77.CONNECTING ? 0xFFF0A020 : s == K77.ERROR ? 0xFFE74C3C : 0x55FFFFFF;
+    }
+
+    // human-readable label for a K77 connection state
+    private static String stateLabel(int s) {
+        return s == K77.LIVE ? "Live" : s == K77.CONNECTING ? "Connecting\u2026" : s == K77.ERROR ? "Error" : "Off";
+    }
+
+    // strip characters the client font can't render (emoji, non-Latin) so titles never show tofu squares
+    private static String lsClean(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); ++i) {
+            char c = s.charAt(i);
+            if (c >= 0x20 && c <= 0x7E) b.append(c);
+        }
+        return b.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    // trim text with an ellipsis so it never overflows its column
+    private static String lsFit(String s, float maxW, float size, class_2960 font) {
+        if (s == null || s.isEmpty()) return "";
+        if (K18.a(s, size, font) <= maxW) return s;
+        float dw = K18.a("...", size, font);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); ++i) {
+            if (K18.a(b.toString() + s.charAt(i), size, font) + dw > maxW) break;
+            b.append(s.charAt(i));
+        }
+        return b.toString().trim() + "...";
+    }
+
+    private void lsFrame(class_332 g, int x, int y, int w, int h, int frame, float alpha, long now) {
+        if (alpha <= 0.01f) return;
+        int base = LS_FRAME[frame % LS_FRAME.length];
+        int af = Math.min(255, (int)(alpha * 255.0f));
+        K18.a(g, x, y, w, h, 12, af << 24 | (base & 0xFFFFFF));
+        int sweep = (int)(now / 24L % (long)(w + 120)) - 60;
+        int sa = (int)(alpha * 24.0f);
+        for (int i = 0; i < 60; ++i) {
+            int sx = x + sweep + i;
+            if (sx < x || sx >= x + w) continue;
+            K18.a(g, sx, y, 1, h, sa << 24 | 0xFFFFFF);
+        }
+    }
+
+    private void watchLive(K76.Stream s) {
+        String name = s.name;
+        String url = !s.url.isEmpty() ? s.url : (s.platform == 1 ? "https://www.youtube.com/@" + s.handle + "/live" : "https://www.twitch.tv/" + s.handle);
+        try {
+            class_5250 link = class_2561.method_43470(url).method_27694(st -> st
+                .method_10958(new class_2558.class_10608(java.net.URI.create(url)))
+                .method_30938(Boolean.TRUE)
+                .method_36139(0x4FC3F7));
+            class_5250 msg = class_2561.method_43470("")
+                .method_10852((class_2561)class_2561.method_43470("[Lethal] ").method_27694(st -> st.method_36139(this.ak & 0xFFFFFF).method_10982(Boolean.TRUE)))
+                .method_10852((class_2561)class_2561.method_43470("Watch " + name + " \u2192 ").method_27694(st -> st.method_36139(0xF0F0F5)))
+                .method_10852((class_2561)link);
+            class_310 mc = class_310.method_1551();
+            if (mc.field_1724 != null) {
+                mc.field_1724.method_7353((class_2561)msg, false);
+            }
+            mc.method_1507((class_437)null);
+        } catch (Exception ignored) {}
+        LethalAuctionClient.playClick();
+    }
+
+    // Opens a URL (the website / Support page) in the player's default browser.
+    private void openUrl(String url) {
+        try {
+            class_156.method_668().method_670(url);
+        } catch (Exception ignored) {}
+        LethalAuctionClient.playClick();
+    }
+
+    // A rounded platform pill (coloured fill + lighter border, white icon + label), like the single badge.
+    private int platPillW(String label) {
+        return Math.round(24.0f + K18.a(label, 9.5f, K18.c) + 10.0f);
+    }
+
+    private void platPill(class_332 g, int x, int y, String label, int icon, int color) {
+        int w = this.platPillW(label);
+        K18.a(g, x, y, w, 20, 6, 0xF0000000 | (color & 0xFFFFFF), this.a(color, 0.35f));
+        K18.b(g, K22.a(icon), (float)(x + 14), (float)(y + 11), 11.0f, -1, K22.a);
+        K18.a(g, label, (float)(x + 24), (float)(y + 10), 9.5f, -1, K18.c);
+    }
+
+    // Carves rounded corners into content (image/gradient) that can't be clipped directly.
+    // On the textured theme (K9.f) the background is an image, so a solid fill never matches —
+    // instead we redraw the real content-background texture in the corner wedges so they vanish.
+    private void roundCorners(class_332 g, int x, int y, int w, int h, int r, int bg) {
+        boolean tex = K9.f;
+        double rr = (double) r * (double) r;
+        for (int i = 0; i < r; ++i) {
+            int off = r - i;
+            int dx = (int) Math.ceil((double) r - Math.sqrt(Math.max(0.0, rr - (double) off * (double) off)));
+            if (dx <= 0) continue;
+            if (tex) {
+                this.cornerBg(g, x, y + i, dx);
+                this.cornerBg(g, x + w - dx, y + i, dx);
+                this.cornerBg(g, x, y + h - 1 - i, dx);
+                this.cornerBg(g, x + w - dx, y + h - 1 - i, dx);
+            } else {
+                K18.a(g, x, y + i, dx, 1, bg);
+                K18.a(g, x + w - dx, y + i, dx, 1, bg);
+                K18.a(g, x, y + h - 1 - i, dx, 1, bg);
+                K18.a(g, x + w - dx, y + h - 1 - i, dx, 1, bg);
+            }
+        }
+    }
+    // Repaint a 1px-high slice of the real content-background texture at (sx,sy), width sw.
+    private void cornerBg(class_332 g, int sx, int sy, int sw) {
+        g.method_44379(sx, sy, sx + sw, sy + 1);
+        K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
+        g.method_44380();
+    }
+
     static enum C81 {
         AUCTION("Auction", 61328, 130),
         RECENT("Recent Auctions", 60394, 154),
@@ -4482,7 +4917,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SCOREBOARD("Scoreboard", 61201, 370),
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
-        SETTINGS("Settings", 60192, 442);
+        SETTINGS("Settings", 60192, 442),
+        LIVESTREAMS("Live Streams", 61929, 466, K22.a);
 
         final String label;
         final int icon;

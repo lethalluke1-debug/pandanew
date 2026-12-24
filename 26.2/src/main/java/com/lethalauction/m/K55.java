@@ -36,8 +36,8 @@ public final class K55 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"50/50 Lava", "Trapdoor", "Meteor"};
-    private static final long[] r = new long[]{22000L, 18000L, 19000L};
+    public static final String[] n = new String[]{"50/50 Lava", "Trapdoor", "Meteor", "Lightning", "Sumo", "Minefield", "Black Hole", "Shark Tank"};
+    private static final long[] r = new long[]{22000L, 18000L, 19000L, 20000L, 21000L, 20000L, 23000L, 21000L};
     public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
@@ -277,6 +277,27 @@ public final class K55 {
                 }
                 case 1: {   // Trapdoor: a low wooden thud as the floor gives way
                     mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.7f + r * 0.3f), (float)0.35f));
+                    break;
+                }
+                case 3: {   // Lightning: a sharp high crack
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_SNARE.value()), (float)(1.4f + r * 0.4f), (float)0.4f));
+                    break;
+                }
+                case 4: {   // Sumo: a heavy shove / thud
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.5f + r * 0.15f), (float)0.4f));
+                    break;
+                }
+                case 5: {   // Minefield: a low boom
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.4f + r * 0.1f), (float)0.5f));
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_SNARE.value()), (float)(0.55f + r * 0.2f), (float)0.4f));
+                    break;
+                }
+                case 6: {   // Black Hole: a deep ominous drone
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)((SoundEvent)SoundEvents.NOTE_BLOCK_BASS.value()), (float)(0.4f + r * 0.08f), (float)0.35f));
+                    break;
+                }
+                case 7: {   // Shark Tank: a watery hiss/splash
+                    mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.FIRE_EXTINGUISH, (float)(0.7f + r * 0.25f), (float)0.4f));
                     break;
                 }
                 default: {   // Meteor: a sharp impact
