@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-11-15-no-forced-lock";
+const BUILD_VERSION = "2026-12-24-targeted-dl-fix";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -323,8 +323,14 @@ async function verify(request, env) {
     let latestVer = "", latestSha = "";
     if (mcL && mcL.sha) { latestVer = mcL.version; latestSha = mcL.sha; }
     else if (clientMc === "26.2" && settings.update.sha) { latestVer = settings.update.version; latestSha = settings.update.sha; }
-    const update = targetUpdateFor(settings, name, uuid, body.version, clientMc)
+    const tUpd = targetUpdateFor(settings, name, uuid, body.version, clientMc);
+    const update = tUpd
       || (latestSha && compareVersions(latestVer, String(body.version || "0")) > 0 ? { updateSha: latestSha, updateVersion: latestVer } : {});
+    // Remember this device's targeted build so an older client (which can't ask by ?sha=) still gets it on /api/update.
+    if (tUpd && tUpd.updateSha && env.LICENSES && rawHwid) {
+      const hk = rawHwid.toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 128);
+      if (hk) await env.LICENSES.put("dl:" + hk, tUpd.updateSha, { expirationTtl: 1800 });
+    }
     const freeOwned = COSMETICS_CATALOG.map((c) => c.id);
     const base = { key: rawKey, hwid: rawHwid, nonce, issued: now };
     // Tamper check: the mod sends a SHA-256 fingerprint of its own jar. If a fingerprint we recognise for
@@ -426,9 +432,14 @@ async function verify(request, env) {
   } else if (clientMc === "26.2" && settings.update.sha) {
     latestVer = settings.update.version; latestSha = settings.update.sha;
   }
-  const update = targetUpdateFor(settings, user, body.uuid, body.version, clientMc)
+  const tUpd = targetUpdateFor(settings, user, body.uuid, body.version, clientMc);
+  const update = tUpd
     || (latestSha && compareVersions(latestVer, String(body.version || "0")) > 0
       ? { updateSha: latestSha, updateVersion: latestVer } : {});
+  // Remember this device's targeted build so an older client (which can't ask by ?sha=) still gets it on /api/update.
+  if (tUpd && tUpd.updateSha && env.LICENSES && hwid) {
+    await env.LICENSES.put("dl:" + hwid, tUpd.updateSha, { expirationTtl: 1800 });
+  }
 
   // Games check in every minute; only save "last seen" every few minutes to keep database writes low.
   if (rec.firstUsed === now || rec.user !== (user || rec.user) || now - (rec.lastSeen || 0) > 5 * 60000) {
@@ -1362,6 +1373,19 @@ async function downloadUpdate(request, env) {
     const byShaBuf = env.LICENSES && await env.LICENSES.get("jar:sha:" + wantSha, "arrayBuffer");
     if (byShaBuf) return new Response(byShaBuf, { headers: { "content-type": "application/java-archive", "cache-control": "no-store" } });
     // fall through to the normal latest if we don't have that fingerprint stored
+  }
+  // Old clients can't ask by ?sha= (they only send x-mc). But at their last validate we stashed which build
+  // this exact device was targeted with, keyed by its hardware id. If there's one, serve THAT — this is how a
+  // targeted player on an older client still receives their assigned build instead of the public latest.
+  if (!wantSha) {
+    const hwid = String(request.headers.get("x-hwid") || "").toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 128);
+    if (hwid && env.LICENSES) {
+      const tsha = await env.LICENSES.get("dl:" + hwid);
+      if (tsha) {
+        const tbuf = await env.LICENSES.get("jar:sha:" + tsha, "arrayBuffer");
+        if (tbuf) return new Response(tbuf, { headers: { "content-type": "application/java-archive", "cache-control": "no-store" } });
+      }
+    }
   }
   // Serve the build for this game's own Minecraft version. Old clients send no version → treat as 26.2.
   const clientMc = String(request.headers.get("x-mc") || "").trim() || "26.2";
