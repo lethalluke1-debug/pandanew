@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-24-targeted-dl-fix";
+const BUILD_VERSION = "2026-12-24-targeted-force";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -356,6 +356,11 @@ async function verify(request, env) {
     if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
       return signed(env, { ok: false, status: "outdated", message: "A new version of Lethal Client is out. You need it to keep using the client.", ...base, required: settings.requiredVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
     }
+    // A build pushed to this specific player ("Send to people") is mandatory: return "outdated" so the client
+    // shows the forced update screen and installs it, instead of a dismissible "restart to update" note.
+    if (tUpd && tUpd.updateSha) {
+      return signed(env, { ok: false, status: "outdated", message: "A new build was sent to you. Updating\u2026", ...base, required: tUpd.updateVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
+    }
     return signed(env, {
       ok: true, status: "active", message: "Lethal Client active.", ...base,
       validUntil: now + GRACE_MS, expires: 0, owned: freeOwned,
@@ -495,6 +500,12 @@ async function verify(request, env) {
   if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
     return reply("outdated", "A new version of Lethal Client is out. You need it to keep using the client.", {
       required: settings.requiredVersion, rank, rank2, ...update,
+    }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
+  }
+  // A build pushed to this specific player ("Send to people") is mandatory: force the update screen.
+  if (tUpd && tUpd.updateSha) {
+    return reply("outdated", "A new build was sent to you. Updating\u2026", {
+      required: tUpd.updateVersion, rank, rank2, ...update,
     }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
   }
 
