@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-24-scale-10k";
+const BUILD_VERSION = "2026-12-24-percmc-required";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -365,8 +365,11 @@ async function verify(request, env) {
         }
       }
     }
-    if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
-      return signed(env, { ok: false, status: "outdated", message: "A new version of Lethal Client is out. You need it to keep using the client.", ...base, required: settings.requiredVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
+    // Mandatory update — but ONLY toward a build that actually exists for THIS client's Minecraft version.
+    // update.* is this mc's own latest (or a targeted build); if there's nothing newer for this mc we must
+    // NOT force, or we'd shove e.g. a 26.2 client toward a 1.21.11-only version forever (endless "update").
+    if (settings.requiredVersion && update.updateSha && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
+      return signed(env, { ok: false, status: "outdated", message: "A new version of Lethal Client is out. You need it to keep using the client.", ...base, required: update.updateVersion, rank, rank2, ...update }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
     }
     // A build pushed to this specific player ("Send to people") is mandatory: return "outdated" so the client
     // shows the forced update screen and installs it, instead of a dismissible "restart to update" note.
@@ -509,10 +512,12 @@ async function verify(request, env) {
   const rank2 = cleanRank(myRole2 || "");
   const creatorFigures = await getCreatorFigures(env);
 
-  // Too old a version: lock it until the new one is in.
-  if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
+  // Too old a version: lock it until the new one is in — but ONLY toward a build that exists for THIS
+  // client's Minecraft version (update.*). Never force a 26.2 client toward a 1.21.11-only version, or it
+  // loops forever on a "required" it can never reach.
+  if (settings.requiredVersion && update.updateSha && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
     return reply("outdated", "A new version of Lethal Client is out. You need it to keep using the client.", {
-      required: settings.requiredVersion, rank, rank2, ...update,
+      required: update.updateVersion, rank, rank2, ...update,
     }, { players, ranks, ranks2, cosmetics, figures, creatorFigures, needCape });
   }
   // A build pushed to this specific player ("Send to people") is mandatory: force the update screen.
