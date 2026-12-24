@@ -36,9 +36,9 @@ public final class K54 {
     public static final int k = 8;
     public static final int l = 9;
     public static final int m = 10;
-    public static final String[] n = new String[]{"Wheel", "Plinko", "Lottery", "Horse Race", "Drag Strip", "Ice Boat", "Sumo", "Slot", "Claw", "Pinata", "Random"};
-    private static final long[] r = new long[]{5500L, 3600L, 4600L, 6000L, 4600L, 5000L, 5400L, 4600L, 4600L, 3600L};
-    public static final int[] o = new int[]{0, 1, 6, 7};
+    public static final String[] n = new String[]{"50/50 Lava", "Trapdoor", "Meteor", "Lightning", "Sumo", "Minefield", "Black Hole", "Shark Tank"};
+    private static final long[] r = new long[]{22000L, 18000L, 19000L, 20000L, 21000L, 20000L, 23000L, 21000L};
+    public static final int[] o = new int[]{0, 1, 2, 3};
     private static volatile int s = 0;
     public static final int[] p = new int[]{-41862, -11548161, -15797, -10888821, -5215233, -26051, -11677471, -2073973, -7617718, -8485121, -36797, -14235942};
     private static final List<C101> t = new ArrayList<C101>();
@@ -57,6 +57,7 @@ public final class K54 {
     private static double G;
     private static long H;
     private static int I;
+    private static long L;
     private static boolean J;
     private static volatile long K;
 
@@ -175,15 +176,6 @@ public final class K54 {
         }
         s = type == 10 || !enabled ? o[(int)(Math.random() * (double)o.length)] : K54.b(type);
         B = w = (int)(Math.random() * (double)n);
-        if (s == 0) {
-            double seg = Math.PI * 2 / (double)n;
-            double center = (double)w * seg + seg / 2.0;
-            double base = -1.5707963267948966 - center;
-            int turns = 4 + (int)(Math.random() * 3.0);
-            y = K54.g();
-            for (z = base - Math.PI * 2 * (double)turns; z > y; z -= Math.PI * 2) {
-            }
-        }
         x = r[K54.b(s)] + (long)(Math.random() * 500.0);
         K54.w = System.currentTimeMillis();
         v = true;
@@ -207,12 +199,18 @@ public final class K54 {
             K54.p();
         }
         if (v) {
-            float p = K54.r();
-            float ease = 1.0f - (float)Math.pow(1.0f - p, 3.0);
-            int ratchet = (int)(ease * 34.0f);
-            if (ratchet != I) {
-                I = ratchet;
-                K54.u();
+            // Fire a game-specific sound each time a player is eliminated (burn for Lava, etc.).
+            long now = System.currentTimeMillis();
+            float prog = K54.r();
+            float gp = Math.max(0.0f, (prog - 0.2f) / 0.8f);   // eliminations run once the game is up
+            int nn = Math.max(2, t.size());
+            int elim = (int)(gp * (float)(nn - 1));
+            if (elim != I) {
+                I = elim;
+                if (now - L >= 170L) {   // throttle so big lobbies don't machine-gun
+                    L = now;
+                    K54.elim();
+                }
             }
             if (System.currentTimeMillis() >= w + x) {
                 v = false;
@@ -228,14 +226,47 @@ public final class K54 {
         }
     }
 
-    private static void u() {
+    private static void elim() {
         class_310 mc = class_310.method_1551();
         if (mc == null) {
             return;
         }
-        float pitch = 1.3f + (float)(Math.random() * (double)0.7f);
         try {
-            mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)((class_3414)class_3417.field_15204.comp_349()), (float)pitch, (float)0.5f));
+            float r = (float)Math.random();
+            switch (s) {
+                case 0: {   // 50/50 Lava: a burning sizzle only when someone burns
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_14709, (float)(0.9f + r * 0.3f), (float)0.4f));
+                    break;
+                }
+                case 1: {   // Trapdoor: a low thud as the floor gives way
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_15195, (float)(0.7f + r * 0.3f), (float)0.35f));
+                    break;
+                }
+                case 3: {   // Lightning: a sharp high crack
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)((class_3414)class_3417.field_15204.comp_349()), (float)(1.4f + r * 0.4f), (float)0.4f));
+                    break;
+                }
+                case 4: {   // Sumo: a heavy shove / thud
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_15195, (float)(0.5f + r * 0.15f), (float)0.4f));
+                    break;
+                }
+                case 5: {   // Minefield: a low boom
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_15195, (float)(0.4f + r * 0.1f), (float)0.5f));
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)((class_3414)class_3417.field_15204.comp_349()), (float)(0.55f + r * 0.2f), (float)0.4f));
+                    break;
+                }
+                case 6: {   // Black Hole: a deep ominous drone
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_15195, (float)(0.4f + r * 0.08f), (float)0.35f));
+                    break;
+                }
+                case 7: {   // Shark Tank: a watery hiss/splash
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)class_3417.field_14709, (float)(0.7f + r * 0.25f), (float)0.4f));
+                    break;
+                }
+                default: {   // Meteor: a sharp impact
+                    mc.method_1483().method_4873((class_1113)class_1109.method_4757((class_3414)((class_3414)class_3417.field_15204.comp_349()), (float)(0.8f + r * 0.3f), (float)0.35f));
+                }
+            }
         }
         catch (Exception exception) {
             // empty catch block
