@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-24-targeted-force";
+const BUILD_VERSION = "2026-12-24-keyed-figures-fix";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -495,6 +495,7 @@ async function verify(request, env) {
   // The player's own badge: their admin-assigned role if they have one, otherwise their key's rank.
   const rank = cleanRank(myRole || rec.rank);
   const rank2 = cleanRank(myRole2 || "");
+  const creatorFigures = await getCreatorFigures(env);
 
   // Too old a version: lock it until the new one is in.
   if (settings.requiredVersion && compareVersions(String(body.version || "0"), settings.requiredVersion) < 0) {
