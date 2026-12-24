@@ -361,10 +361,10 @@ extends class_437 {
         K18.a(g, 0.0f, -20.0f, 24.0f + ring * 26.0f, K18.a(-14715649, 0.35f));
         K18.h = a;
         K18.a(g, 0.0f, -20.0f, 24.0f * s, -14715649);
-        K18.b(g, K22.a(59998), 0.0f, -20.0f, 26.0f * s, -789258, K22.a);
+        K22.check(g, 0.0f, -20.0f, 15.0f * s, -789258);
         float txt = K22.a(K22.b((float)(t - 200L) / 400.0f));
         K18.h = a * txt;
-        K18.b(g, this.F ? "Welcome back" : "Access granted", 0.0f, 24.0f + (1.0f - txt) * 6.0f, 14.0f, -789258, K18.c);
+        K18.b(g, "Access granted", 0.0f, 24.0f + (1.0f - txt) * 6.0f, 14.0f, -789258, K18.c);
         K18.b(g, this.d(), 0.0f, 42.0f + (1.0f - txt) * 6.0f, 11.5f, -13992976, K18.c);
         K18.h = a;
     }
@@ -414,6 +414,28 @@ extends class_437 {
             float k = 1.0f - (float)i / (float)arc;
             K18.a(g, cx + (float)Math.cos(ang) * r, cy + (float)Math.sin(ang) * r, dot, K18.a(color, alpha * (0.15f + 0.85f * k)));
         }
+    }
+
+    // A checkmark drawn from two rounded strokes, centered on (cx, cy). Drawing it (instead of the
+    // icon-font glyph, whose side bearings left it off-centre in the circle) keeps it dead-centre.
+    static void check(class_332 g, float cx, float cy, float r, int color) {
+        float th = Math.max(2.0f, r * 0.30f);
+        K22.seg(g, cx - 0.60f * r, cy - 0.02f * r, cx - 0.12f * r, cy + 0.34f * r, th, color);
+        K22.seg(g, cx - 0.12f * r, cy + 0.34f * r, cx + 0.64f * r, cy - 0.42f * r, th, color);
+    }
+
+    static void seg(class_332 g, float x1, float y1, float x2, float y2, float th, int color) {
+        float dx = x2 - x1;
+        float dy = y2 - y1;
+        float len = (float)Math.sqrt(dx * dx + dy * dy);
+        float ang = (float)Math.atan2(dy, dx);
+        int t = Math.max(2, Math.round(th));
+        Matrix3x2fStack p = g.method_51448();
+        p.pushMatrix();
+        p.translate(x1, y1);
+        p.rotate(ang);
+        K18.a(g, 0, -t / 2, Math.round(len) + t / 2, t, t / 2, color);
+        p.popMatrix();
     }
 
     static String a(int codepoint) {
