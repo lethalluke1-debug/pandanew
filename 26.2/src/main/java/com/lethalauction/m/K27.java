@@ -199,13 +199,17 @@ implements HudElement {
         p.pushMatrix();
         p.translate(x, y);
         p.scale(s);
-        // frosted-glass card — neutral and glassy, no colored accents, matching the
-        // now-playing music card exactly: soft shadow, a translucent dark pane with a
-        // faint light rim, a top sheen and a crisp highlight line.
-        K18.a(g, -3, -1, 256, 90, 18, K18.a(-16777216, 0.28f));                      // soft drop shadow
-        K18.a(g, 0, 0, 250, 84, 16, K18.a(-15592942, 0.60f), K18.a(-1, 0.14f));      // translucent frosted pane + faint light rim
-        K18.e(g, 16, 2, 218, 42, K18.a(-1, 0.07f), K18.a(-1, 0.0f));                 // glass sheen over the top
-        K18.a(g, 16, 1, 218, 1, K18.a(-1, 0.18f));                                   // crisp top highlight line
+        // frosted-glass card: a white->black vertical gradient with a clean white
+        // outline, matching the music card. The gradient is drawn in two bands kept
+        // inside the rounded corners (a top cap on the flat top edge, then a body that
+        // fades to clear before the bottom corners), so nothing squares off the corners.
+        int rr = 16;
+        K18.a(g, -3, -1, 256, 90, 18, K18.a(-16777216, 0.30f));                          // soft drop shadow
+        K18.a(g, 0, 0, 250, 84, rr, K18.a(-16250872, 0.60f));                            // dark rounded base = the "black" end
+        K18.e(g, rr, 1, 250 - 2 * rr, rr - 1, K18.a(-1, 0.22f), K18.a(-1, 0.14f));       // white top cap (within flat edge)
+        K18.e(g, 1, rr, 248, 68 - rr, K18.a(-1, 0.14f), K18.a(-1, 0.0f));                // white -> clear down the body
+        K18.a(g, rr, 1, 250 - 2 * rr, 1, K18.a(-1, 0.32f));                              // crisp white highlight line on top
+        K18.a(g, 0, 0, 250, 84, rr, 0, K18.a(-1, 0.38f));                                // clean white rounded outline
         K18.a(g, 12, 12, 60, 60, 10, -15722458);
         // Always render the player's head (the skin-model toggle was removed).
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)K27.head(mc), (int)18, (int)18, (int)48);
