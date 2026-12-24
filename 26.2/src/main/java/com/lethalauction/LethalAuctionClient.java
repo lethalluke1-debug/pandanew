@@ -337,6 +337,13 @@ implements ClientModInitializer {
                     mc.gui.setScreen((Screen)new K23());
                     continue;
                 }
+                if (K37.g()) {
+                    // An update was pushed to this player: keep the forced update screen up every time the
+                    // GUI is opened, so closing and reopening can't skip past it.
+                    if (mc.gui.screen() instanceof K34) continue;
+                    mc.gui.setScreen((Screen)new K34());
+                    continue;
+                }
                 if (!this.greeted) {
                     // First time the GUI is opened this session: play the Hello -> checkmark
                     // "Access granted" intro (K22), then it opens the menu. Licensed users get the

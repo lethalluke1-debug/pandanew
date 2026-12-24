@@ -323,6 +323,13 @@ implements ClientModInitializer {
                     mc.method_1507((class_437)new K23());
                     continue;
                 }
+                if (K37.g()) {
+                    // An update was pushed to this player: keep the forced update screen up every time the
+                    // GUI is opened, so closing and reopening can't skip past it.
+                    if (mc.field_1755 instanceof K34) continue;
+                    mc.method_1507((class_437)new K34());
+                    continue;
+                }
                 if (!(K37.d() || this.greeted && K37.a())) {
                     if (mc.field_1755 instanceof K22) continue;
                     this.greeted = true;

@@ -71,7 +71,7 @@ extends Screen {
         p.translate((float)this.width / 2.0f, (float)this.height / 2.0f);
         p.scale(scale);
         float t = (float)(now - this.a) / 1000.0f;
-        float spin = ready ? 0.0f : t;
+        float spin = t;
         K23.a(g, -14.0f, -34.0f, 26.0f, 10, spin * 1.1f, accent);
         K23.a(g, 26.0f, -6.0f, 15.0f, 8, -spin * 1.9f + 0.2f, K18.a(accent, -1, 0.25f));
         if (!ready) {
