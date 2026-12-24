@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-24-keyed-figures-fix";
+const BUILD_VERSION = "2026-12-24-scale-10k";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -113,7 +113,19 @@ export default {
         //    at the top of this file). Rejects before touching D1. Safe no-op if the binding is absent.
         if (env.API_LIMITER && typeof env.API_LIMITER.limit === "function") {
           try {
-            const rl = await env.API_LIMITER.limit({ key: clientIp + "|" + url.pathname });
+            let rlKey = clientIp + "|" + url.pathname;
+            if (url.pathname === "/api/verify") {
+              // Many players can share one public IP (school, mobile/CGNAT, a giveaway rush). Keying
+              // the verify limiter by IP alone would make them share a single bucket and get falsely
+              // 429'd, so fold in this device's hwid (sent in the verify body) — each player gets its
+              // own bucket. Falls back to IP-only if the body can't be peeked.
+              try {
+                const peek = await request.clone().text();
+                const m = peek.match(/"hwid"\s*:\s*"([A-Za-z0-9_-]{4,128})"/);
+                if (m) rlKey = clientIp + "|verify|" + m[1];
+              } catch (_) { /* fall back to IP-only */ }
+            }
+            const rl = await env.API_LIMITER.limit({ key: rlKey });
             if (rl && rl.success === false) return tooMany();
           } catch (_) { /* binding misconfigured — never take the site down over it */ }
         }
@@ -245,7 +257,7 @@ export default {
         return await verify(request, env);
       }
       if (url.pathname === "/api/update" && request.method === "GET") {
-        return await downloadUpdate(request, env);
+        return await downloadUpdate(request, env, ctx);
       }
       if (url.pathname === "/api/streams" && request.method === "GET") {
         return await streamsPublic(env, ctx);
@@ -690,6 +702,7 @@ async function admin(action, request, env) {
     const prior = await getSettings(env);
     const targets = (prior.targets || []).filter((t) => t && t.version !== ver);
     await env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('targets', ?)").bind(JSON.stringify(targets)).run();
+    bustSharedCaches();
     return json({ ok: true, settings: await getSettings(env) });
   }
 
@@ -865,7 +878,17 @@ async function putKey(env, rec) {
     .bind(rec.key, JSON.stringify(rec), rec.created || 0).run();
 }
 
+// Settings + creator-figures are identical for every player and change only on an admin write.
+// Cache them per-isolate for a few seconds so the hot verify path doesn't re-read D1 on every
+// check-in (at 10k players that's ~2 D1 reads/call -> ~0). Every settings write calls
+// bustSharedCaches() so an admin sees their change immediately in the same isolate; other
+// isolates refresh within the TTL (a new update propagates within ~30s, well inside a poll).
+let _settingsCache = null, _figuresCache = null;
+const SHARED_CACHE_TTL = 30000;
+function bustSharedCaches() { _settingsCache = null; _figuresCache = null; }
+
 async function getSettings(env) {
+  if (_settingsCache && Date.now() - _settingsCache.t < SHARED_CACHE_TTL) return _settingsCache.v;
   const { results } = await env.DB.prepare("SELECT name, value FROM settings").all();
   const map = Object.fromEntries(results.map(row => [row.name, row.value]));
   let versionList = [], mcAvailable = [], mcLatest = {}, targets = [];
@@ -873,7 +896,7 @@ async function getSettings(env) {
   try { mcAvailable = JSON.parse(map.mc_available || "[]"); } catch (_) { mcAvailable = []; }
   try { mcLatest = JSON.parse(map.mc_latest || "{}"); } catch (_) { mcLatest = {}; }
   try { targets = JSON.parse(map.targets || "[]"); } catch (_) { targets = []; }
-  return {
+  const v = {
     maintenance: map.maintenance === "1",
     requiredVersion: map.required_version || "",
     update: { sha: map.update_sha || "", version: map.update_version || "", size: Number(map.update_size || 0), at: Number(map.update_at || 0) },
@@ -882,6 +905,8 @@ async function getSettings(env) {
     mcLatest,
     targets,
   };
+  _settingsCache = { t: Date.now(), v };
+  return v;
 }
 
 /** If this player is on a targeted-build list and that build is newer than what they're running, return the
@@ -917,6 +942,7 @@ function compareVersions(a, b) {
 }
 
 function setSetting(env, name, value) {
+  bustSharedCaches();
   return env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES (?, ?)").bind(name, String(value)).run();
 }
 
@@ -925,12 +951,17 @@ function setSetting(env, name, value) {
 // that renders with that player's Minecraft skin. Stored as [{uuid, name}] in settings, and
 // sent to the client in every validate response so a new addition appears without a mod update.
 async function getCreatorFigures(env) {
+  if (_figuresCache && Date.now() - _figuresCache.t < SHARED_CACHE_TTL) return _figuresCache.v;
   const { results } = await env.DB.prepare("SELECT value FROM settings WHERE name = 'creator_figures'").all();
-  if (!results || !results.length) return [];
-  try {
-    const arr = JSON.parse(results[0].value || "[]");
-    return Array.isArray(arr) ? arr.filter((c) => c && c.uuid && c.name).map((c) => ({ uuid: String(c.uuid), name: String(c.name) })) : [];
-  } catch (_) { return []; }
+  let out = [];
+  if (results && results.length) {
+    try {
+      const arr = JSON.parse(results[0].value || "[]");
+      out = Array.isArray(arr) ? arr.filter((c) => c && c.uuid && c.name).map((c) => ({ uuid: String(c.uuid), name: String(c.name) })) : [];
+    } catch (_) { out = []; }
+  }
+  _figuresCache = { t: Date.now(), v: out };
+  return out;
 }
 function setCreatorFigures(env, list) {
   return setSetting(env, "creator_figures", JSON.stringify(list));
@@ -1340,6 +1371,7 @@ async function uploadUpdate(request, env) {
     targets.unshift({ version, sha, size: bytes.length, mc: mcVersion, names, uuids, at: Date.now() });
     targets = targets.slice(0, 50);
     await env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('targets', ?)").bind(JSON.stringify(targets)).run();
+    bustSharedCaches();
     return json({ settings: await getSettings(env), targeted: { version, count: names.length + uuids.length } });
   }
 
@@ -1356,7 +1388,7 @@ async function uploadUpdate(request, env) {
   let mcList = (prior.mcAvailable || []).filter((x) => x && x.mc !== mcVersion);
   if (mcVersion) mcList.unshift({ mc: mcVersion, build: version, size: bytes.length, at: Date.now() });
   // The latest build PER Minecraft version — what the per-version auto-updater serves each game.
-  const mcLatest = prior.mcLatest || {};
+  const mcLatest = { ...(prior.mcLatest || {}) };   // copy so we never mutate a cached settings object
   if (mcVersion) mcLatest[mcVersion] = { version, sha, size: bytes.length, at: Date.now() };
   const writes = [
     env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('update_sha', ?)").bind(sha),
@@ -1372,18 +1404,36 @@ async function uploadUpdate(request, env) {
     writes.push(env.DB.prepare("INSERT OR REPLACE INTO settings (name, value) VALUES ('required_version', ?)").bind(version));
   }
   await env.DB.batch(writes);
+  bustSharedCaches();
   return json({ settings: await getSettings(env) });
 }
 
-async function downloadUpdate(request, env) {
+async function downloadUpdate(request, env, ctx) {
   // The client is free: anyone may download the newest build (this is also how old keyed clients, whose
   // keys were wiped when we went free, pull the keyless update and restart into it).
+  // Jar bytes are served through Cloudflare's edge cache so a mass update — everyone flips to the 15s
+  // "outdated" poll and pulls a ~24MB jar at once — collapses to ~one origin (KV) read per PoP instead of
+  // thousands. Fingerprinted builds (?sha / targeted) are immutable; the per-MC "latest" gets a short TTL
+  // so a fresh upload still propagates within a minute.
+  const cache = caches.default;
+  const origin = new URL(request.url).origin;
+  const serve = async (keyPath, produce, immutable) => {
+    const cacheKey = new Request(origin + keyPath);
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+    const buf = await produce();
+    if (!buf) return null;
+    const res = new Response(buf, { headers: { "content-type": "application/java-archive",
+      "cache-control": immutable ? "public, max-age=31536000, immutable" : "public, max-age=60" } });
+    if (ctx) ctx.waitUntil(cache.put(cacheKey, res.clone()));
+    return res;
+  };
   // If the client asks for a specific build by fingerprint (?sha=...), serve exactly that one. This is how a
   // targeted person pulls their assigned build instead of the public latest.
   const wantSha = String(new URL(request.url).searchParams.get("sha") || "").toLowerCase().replace(/[^a-f0-9]/g, "").slice(0, 64);
   if (wantSha) {
-    const byShaBuf = env.LICENSES && await env.LICENSES.get("jar:sha:" + wantSha, "arrayBuffer");
-    if (byShaBuf) return new Response(byShaBuf, { headers: { "content-type": "application/java-archive", "cache-control": "no-store" } });
+    const r = await serve("/__jar/sha/" + wantSha, () => env.LICENSES && env.LICENSES.get("jar:sha:" + wantSha, "arrayBuffer"), true);
+    if (r) return r;
     // fall through to the normal latest if we don't have that fingerprint stored
   }
   // Old clients can't ask by ?sha= (they only send x-mc). But at their last validate we stashed which build
@@ -1394,17 +1444,20 @@ async function downloadUpdate(request, env) {
     if (hwid && env.LICENSES) {
       const tsha = await env.LICENSES.get("dl:" + hwid);
       if (tsha) {
-        const tbuf = await env.LICENSES.get("jar:sha:" + tsha, "arrayBuffer");
-        if (tbuf) return new Response(tbuf, { headers: { "content-type": "application/java-archive", "cache-control": "no-store" } });
+        const r = await serve("/__jar/sha/" + tsha, () => env.LICENSES.get("jar:sha:" + tsha, "arrayBuffer"), true);
+        if (r) return r;
       }
     }
   }
   // Serve the build for this game's own Minecraft version. Old clients send no version → treat as 26.2.
   const clientMc = String(request.headers.get("x-mc") || "").trim() || "26.2";
-  let jar = env.LICENSES && await env.LICENSES.get("jar:mc:" + clientMc, "arrayBuffer");
-  if (!jar && clientMc === "26.2") jar = env.LICENSES && await env.LICENSES.get("update:jar", "arrayBuffer");
-  if (!jar) return json({ error: "No update uploaded" }, 404);
-  return new Response(jar, { headers: { "content-type": "application/java-archive", "cache-control": "no-store" } });
+  const r = await serve("/__jar/mc/" + encodeURIComponent(clientMc), async () => {
+    let jar = env.LICENSES && await env.LICENSES.get("jar:mc:" + clientMc, "arrayBuffer");
+    if (!jar && clientMc === "26.2") jar = env.LICENSES && await env.LICENSES.get("update:jar", "arrayBuffer");
+    return jar;
+  }, false);
+  if (r) return r;
+  return json({ error: "No update uploaded" }, 404);
 }
 
 /** Reads one file out of a zip (a jar), to find the mod's version. */
