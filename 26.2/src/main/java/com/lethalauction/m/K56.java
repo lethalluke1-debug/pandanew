@@ -76,9 +76,11 @@ final class K56 {
         return r;
     }
     private static float elimP(int rank, int m) {
-        // Every non-winner is eliminated within the first 88% so only the winner is left
-        // standing for the finale (no "3 people left and a winner gets picked").
-        return rank >= m - 1 ? 2.0f : 0.88f * (float)(rank + 1) / (float)Math.max(1, m - 1);
+        // Every non-winner is eliminated before the finale so only the winner is left
+        // standing (no "3 people left and a winner gets picked").
+        if (rank >= m - 1) return 2.0f;                 // winner: never eliminated
+        if (m <= 2) return 0.62f;                       // 1-v-1: knock the single opponent out mid-game, leaving a finale beat
+        return 0.18f + 0.64f * (float)rank / (float)(m - 2);   // spread the rest across ~18%..82% so small lobbies don't sit idle
     }
     private static String name(List<K55.C106> e, int i) {
         return i >= 0 && e != null && i < e.size() ? e.get(i).a : "?";
@@ -320,7 +322,8 @@ final class K56 {
             int idx = vs[i];
             boolean win = i == wp;
             int r = i / cols, c = i % cols;
-            float x0 = ix + 4 + c * cw;
+            int cellsInRow = Math.min(cols, m - r * cols);
+            float x0 = ix + 4 + (float)(cols - cellsInRow) * cw * 0.5f + c * cw;   // centre each row so small lobbies aren't shoved to the left
             float y0 = iy + 4 + r * chH;
             float ev = elimP(rk[i], m);
             float heat = win ? 0.0f : clamp01((p - (ev - 0.10f)) / 0.10f);   // this cell turns to lava before its occupant dies
@@ -378,7 +381,8 @@ final class K56 {
             int idx = vs[i];
             boolean win = i == wp;
             int r = i / cols, c = i % cols;
-            float x0 = ix + 4 + c * cw;
+            int cellsInRow = Math.min(cols, m - r * cols);
+            float x0 = ix + 4 + (float)(cols - cellsInRow) * cw * 0.5f + c * cw;   // centre each row so small lobbies aren't shoved to the left
             float y0 = iy + 4 + r * chH;
             float ev = elimP(rk[i], m);
             float openT = win ? 0.0f : clamp01((p - (ev - 0.05f)) / 0.05f);
