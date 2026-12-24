@@ -124,6 +124,7 @@ implements ClientModInitializer {
     private static class_304 openMenu;
     private static class_304 figureWaypoint;
     private static class_304 roomPlace;
+    private static class_304 fullbright;
     private static final boolean DEV_CYCLE;
     private static final String[] DEV_PAGES;
     private int devTicks = -1;
@@ -217,6 +218,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"stats"), (HudElement)new K30());
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"wheel"), (HudElement)new K60());
+        HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"chat"), (HudElement)new K58());
         HudElementRegistry.replaceElement((class_2960)VanillaHudElements.CROSSHAIR, K16::new);
         WorldRenderEvents.AFTER_ENTITIES.register(K52::a);
         WorldRenderEvents.AFTER_ENTITIES.register(K12::a);
@@ -247,6 +249,7 @@ implements ClientModInitializer {
         K40.b = KeyBindingHelper.registerKeyBinding((class_304)new class_304("key.lethalauction.zoom", class_3675.class_307.field_1668, 67, CATEGORY));
         figureWaypoint = KeyBindingHelper.registerKeyBinding((class_304)new class_304("key.lethalauction.waypoint", class_3675.class_307.field_1668, 86, CATEGORY));
         roomPlace = KeyBindingHelper.registerKeyBinding((class_304)new class_304("key.lethalauction.room", class_3675.class_307.field_1668, 78, CATEGORY));
+        fullbright = KeyBindingHelper.registerKeyBinding((class_304)new class_304("key.lethalauction.fullbright", class_3675.class_307.field_1668, -1, CATEGORY));
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> K35.a(command));
         // Win streak: /win adds one, /lose (or /loss) resets. Handled client-side.
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
@@ -316,6 +319,10 @@ implements ClientModInitializer {
             }
             while (roomPlace.method_1436()) {
                 K62.place(mc);
+            }
+            while (fullbright.method_1436()) {
+                K9.T = !K9.T;
+                K9.b();
             }
             while (openMenu.method_1436()) {
                 if (K37.a() && K37.k()) {

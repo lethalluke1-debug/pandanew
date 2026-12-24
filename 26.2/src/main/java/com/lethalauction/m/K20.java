@@ -2964,7 +2964,7 @@ extends Screen {
         int pbx = selX + selW + 12, pbw = 1002 - pbx;
         // Solid filled button (like Start Giveaway) — no translucent hover that exposed the border as a square outline.
         K18.a(g, pbx, selY, pbw, selH, 12, this.al, K18.a(this.ak, -16777216, 0.15f));
-        K18.b(g, "\u25b6 Preview", (float)pbx + (float)pbw / 2.0f, (float)selY + (float)selH / 2.0f + 0.5f, 12.5f, this.am, K18.c);
+        K18.b(g, "Preview Game", (float)pbx + (float)pbw / 2.0f, (float)selY + (float)selH / 2.0f + 0.5f, 12.5f, this.am, K18.c);
         this.a(pbx, selY, pbw, selH, () -> {
             K9.an = true;
             K9.b();
