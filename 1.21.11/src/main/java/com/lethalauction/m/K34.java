@@ -36,7 +36,7 @@ extends class_437 {
         if (K39.a() == K39.C92.READY) {
             return;
         }
-        if (!K37.g()) {
+        if (!K37.fu()) {
             if (K37.b()) {
                 this.field_22787.method_1507((class_437)new K20());
             } else if (K37.l() != K37.C91.CHECKING && K37.l() != K37.C91.OFFLINE) {

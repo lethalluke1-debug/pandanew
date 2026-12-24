@@ -36,7 +36,7 @@ extends Screen {
         if (K39.a() == K39.C93.READY) {
             return;
         }
-        if (!K37.g()) {
+        if (!K37.fu()) {
             if (K37.b()) {
                 this.minecraft.gui.setScreen((Screen)new K20());
             } else if (K37.l() != K37.C92.CHECKING && K37.l() != K37.C92.OFFLINE) {

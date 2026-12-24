@@ -478,10 +478,21 @@ public final class K37 {
         return o.has(name) && !o.get(name).isJsonNull() ? o.get(name).getAsString() : "";
     }
 
+    private static volatile boolean fu;
+
     private static C91 a(C91 s, String msg) {
         n = s;
         o = msg;
+        // Latch "must update": once the server says outdated, stay forced through the CHECKING flickers of
+        // re-validation so the update screen can't be spammed past. Cleared only by a genuine active check
+        // (which only happens after restarting into the new build).
+        if (s == C91.OUTDATED) fu = true;
+        else if (s == C91.ACTIVE) fu = false;
         return s;
+    }
+
+    public static boolean fu() {
+        return fu;
     }
 
     /*
