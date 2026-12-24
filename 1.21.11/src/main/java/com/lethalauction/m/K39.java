@@ -134,7 +134,7 @@ public final class K39 {
         g = 0.0f;
         f = C92.DOWNLOADING;
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(server + "/api/update")).timeout(Duration.ofSeconds(90L)).header("x-key", key).header("x-hwid", K36.a()).header("x-mc", K37.b).GET().build();
+            HttpRequest req = HttpRequest.newBuilder(URI.create(server + "/api/update?sha=" + sha)).timeout(Duration.ofSeconds(90L)).header("x-key", key).header("x-hwid", K36.a()).header("x-mc", K37.b).GET().build();
             HttpResponse<InputStream> response = a.send(req, HttpResponse.BodyHandlers.ofInputStream());
             long total = response.headers().firstValueAsLong("content-length").orElse(-1L);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
