@@ -4621,7 +4621,7 @@ function renderPlayers() {
       var dot = (now - (p.seen || 0) < ONLINE_MS)
         ? '<span title="online" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#36d39a;box-shadow:0 0 7px #36d39a;flex:none"></span>'
         : '<span title="offline" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3a4660;flex:none"></span>';
-      return '<tr><td><div class="row" style="gap:10px">' + dot + '<img class="avatar" src="https://mc-heads.net/avatar/' + encodeURIComponent(p.uuid || p.name) + '/28" onerror="this.style.visibility=\\'hidden\\'"><b>' + esc(p.name || "?") + '</b></div></td>' +
+      return '<tr><td><div class="row" style="gap:10px">' + dot + '<img class="avatar" src="https://mc-heads.net/avatar/' + encodeURIComponent(p.name || p.uuid) + '/28" data-fb="' + encodeURIComponent(p.uuid || p.name) + '" onerror="if(this.getAttribute(\\'data-fb\\')){this.src=\\'https://mc-heads.net/avatar/\\'+this.getAttribute(\\'data-fb\\')+\\'/28\\';this.removeAttribute(\\'data-fb\\');}else{this.style.visibility=\\'hidden\\';}"><b>' + esc(p.name || "?") + '</b></div></td>' +
         '<td>' + verCell(p) + '</td>' +
         '<td class="muted">' + ago(p.seen) + '</td>' +
         '<td>' + rolesCell(p) + '</td>' +
