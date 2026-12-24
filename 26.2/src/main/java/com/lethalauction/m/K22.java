@@ -364,7 +364,7 @@ extends Screen {
         K18.b(g, K22.a(59998), 0.0f, -20.0f, 26.0f * s, -789258, K22.a);
         float txt = K22.a(K22.b((float)(t - 200L) / 400.0f));
         K18.h = a * txt;
-        K18.b(g, this.F ? "Welcome back" : "Access granted", 0.0f, 24.0f + (1.0f - txt) * 6.0f, 14.0f, -789258, K18.c);
+        K18.b(g, "Access granted", 0.0f, 24.0f + (1.0f - txt) * 6.0f, 14.0f, -789258, K18.c);
         K18.b(g, this.d(), 0.0f, 42.0f + (1.0f - txt) * 6.0f, 11.5f, -13992976, K18.c);
         K18.h = a;
     }

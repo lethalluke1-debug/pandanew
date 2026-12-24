@@ -72,7 +72,6 @@ import com.lethalauction.m.K55;
 import com.lethalauction.m.K58;
 import com.lethalauction.m.K59;
 import com.lethalauction.m.K61;
-import com.lethalauction.m.K82;
 import com.lethalauction.m.K7;
 import com.lethalauction.m.K9;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -230,10 +229,7 @@ implements ClientModInitializer {
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K62::render);
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            K62.reload();
-            K82.arm(client.getUser().getName());
-        });
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> K62.reload());
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer) {
                 AvatarRenderer avatar = (AvatarRenderer)renderer;
@@ -317,7 +313,6 @@ implements ClientModInitializer {
                 mc.getSoundManager().play((SoundInstance)SimpleSoundInstance.forUI((SoundEvent)SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, (float)1.0f, (float)0.8f));
             }
             this.licenseTick(mc);
-            K82.tickOpen(mc);
             // Do not auto-open the update screen when a new update is ready.
             K30.a(mc);
             K5.a(mc);
@@ -342,14 +337,16 @@ implements ClientModInitializer {
                     mc.gui.setScreen((Screen)new K23());
                     continue;
                 }
-                if (!(K37.d() || this.greeted && K37.a())) {
+                if (!this.greeted) {
+                    // First time the GUI is opened this session: play the Hello -> checkmark
+                    // "Access granted" intro (K22), then it opens the menu. Licensed users get the
+                    // quick Hello->checkmark; unlicensed still get the key-entry flow.
                     if (mc.gui.screen() instanceof K22) continue;
                     this.greeted = true;
                     mc.gui.setScreen((Screen)new K22(mc.gui.screen(), K20::new));
                     continue;
                 }
                 if (mc.gui.screen() instanceof K20) continue;
-                this.greeted = true;
                 mc.gui.setScreen((Screen)new K20());
             }
             if (DEV_CYCLE) {
