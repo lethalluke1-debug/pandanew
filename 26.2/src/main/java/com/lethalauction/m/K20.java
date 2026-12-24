@@ -488,10 +488,14 @@ extends Screen {
         float prevH = K18.h;
         long el = System.currentTimeMillis() - this.Y;
         float base = Math.min(1.0f, (float)el / 170.0f);
-        // card background
+        // card background — frosted glass: a translucent charcoal pane so the blurred
+        // menu backdrop shows through, a soft top sheen, and a thin light rim.
         K18.h = base;
-        K18.a(g, x0 - 2, y0 - 2, w + 4, h + 4, 16, K18.a(this.ak, 0.16f));
-        K18.a(g, x0, y0, w, h, 14, panel, K18.a(this.ak, 0.35f));
+        K18.a(g, x0 - 3, y0 - 1, w + 6, h + 6, 18, K18.a(-16777216, 0.30f));        // soft drop shadow
+        K18.a(g, x0 - 2, y0 - 2, w + 4, h + 4, 16, K18.a(this.ak, 0.14f));           // faint accent halo
+        K18.a(g, x0, y0, w, h, 16, K18.a(panel, 0.70f), K18.a(-1, 0.12f));           // frosted pane + light rim
+        K18.e(g, x0 + 16, y0 + 2, w - 32, h / 3, K18.a(-1, 0.06f), K18.a(-1, 0.0f)); // glass sheen over the top
+        K18.a(g, x0 + 16, y0 + 1, w - 32, 1, K18.a(-1, 0.18f));                      // crisp top highlight line
         // header: source dot + labels (dot uses the selected theme accent)
         K18.h = this.revA(el, base, (float)(y0 + 18), y0);
         K18.a(g, (float)(x0 + 24), (float)(y0 + 24), 8.0f, this.ak);
@@ -524,6 +528,12 @@ extends Screen {
         if (frac > 0.0f) {
             K18.a(g, x0 + 18, by, Math.round((float)(w - 36) * frac), 4, 2, this.ak);
         }
+        // draggable-looking knob at the fill end, like the reference
+        if (dur > 0L) {
+            int kx = x0 + 18 + Math.round((float)(w - 36) * frac);
+            K18.a(g, (float)kx, (float)(by + 2), 4.0f, K18.a(-16777216, 0.35f));
+            K18.a(g, (float)kx, (float)(by + 2), 3.3f, -1);
+        }
         K18.a(g, K20.mmss(pos), (float)(x0 + 18), (float)(by + 14), 8.5f, dim, K18.b);
         K18.c(g, K20.mmss(dur), (float)(x0 + w - 18), (float)(by + 14), 8.5f, dim, K18.b);
         // controls: prev / play-pause / next (clickable)
@@ -531,7 +541,9 @@ extends Screen {
         float cxm = (float)(x0 + w / 2);
         K18.h = this.revA(el, base, (float)(cy - 12), y0);
         K20.playTri(g, cxm - 46.0f, (float)cy, 8.0f, -789515, false);
-        K18.a(g, cxm, (float)cy, 17.0f, -789515);
+        K18.a(g, cxm, (float)cy + 1.0f, 18.0f, K18.a(-16777216, 0.30f)); // soft shadow under the button
+        K18.a(g, cxm, (float)cy, 17.0f, green);                          // green circular play/pause button
+        K18.a(g, cxm, (float)cy - 5.0f, 11.0f, K18.a(-1, 0.08f));        // subtle top gloss
         if (has && t.f()) {
             K18.a(g, Math.round(cxm - 4.0f), cy - 6, 3, 12, -16777216);
             K18.a(g, Math.round(cxm + 1.0f), cy - 6, 3, 12, -16777216);
