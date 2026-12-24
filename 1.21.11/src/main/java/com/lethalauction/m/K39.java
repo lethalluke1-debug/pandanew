@@ -184,7 +184,10 @@ public final class K39 {
     }
 
     private static Path i() {
-        return b.resolveSibling("Lethal Client.jar");
+        // Overwrite the current jar in place (same filename) instead of writing a second "Lethal Client.jar".
+        // A half-finished swap then can't leave two Lethal Client jars in the mods folder (duplicate mod id,
+        // which crashes the game); the file is simply replaced once the old one unlocks.
+        return b;
     }
 
     private static synchronized boolean j() {
