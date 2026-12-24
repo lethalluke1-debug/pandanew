@@ -265,6 +265,8 @@ extends class_437 {
     private int bG = 0;
     private final K31 bH = new K31(K37.n(), 40, c -> c >= 97 && c <= 122 || c >= 65 && c <= 90 || c >= 48 && c <= 57 || c == 45);
     private boolean bI;
+    private final K31 txtField = new K31("", 64, c -> c >= 32 && c != 127);
+    private int txtSel = 0;
     private volatile boolean bJ;
     private volatile String bK = "";
     private volatile boolean bL;
@@ -431,6 +433,7 @@ extends class_437 {
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
             case 14 -> this.liveStreams(g, top);
+            case 15 -> this.textTab(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -4903,6 +4906,166 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         g.method_44380();
     }
 
+    private int textTab(class_332 g, int t) {
+        int head = K18.a(this.ak, -1, 0.05f);
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        K18.b(g, K22.a(60478), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Text", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "Show custom text on your screen \u2014 it stays over the pause menu, the tab list and chat. Type {item_name} for an item icon, e.g. {diamond}.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        java.util.List<K82.Txt> items = K82.list();
+        int y = t + 120;
+        this.a(g, 241, y, 180, 28, "+ Add text", this.a(-15062359), -13356484, -3342388, () -> {
+            this.txtSel = K82.list().size();
+            K82.add();
+        });
+        if (this.txtSel >= items.size()) {
+            this.txtSel = items.size() - 1;
+        }
+        if (this.txtSel < 0) {
+            this.txtSel = 0;
+        }
+        y += 38;
+        if (items.isEmpty()) {
+            K18.a(g, 241, y, 765, 60, 10, cardFill, cardBorder);
+            K18.b(g, "No text yet \u2014 click \u201c+ Add text\u201d to create one.", 623.5f, (float)(y + 33), 12.0f, -8355712, K18.b);
+            return y + 72;
+        }
+        // ---- left: list of overlays ----
+        int listX = 241, listW = 250, rowH = 30;
+        for (int i = 0; i < items.size(); ++i) {
+            K82.Txt o = items.get(i);
+            int ry = y + i * (rowH + 6);
+            boolean seld = i == this.txtSel;
+            K18.a(g, listX, ry, listW, rowH, 8, seld ? this.a(this.ak, 0.18f) : cardFill, seld ? this.ak : cardBorder);
+            this.a(g, listX + listW - 44, ry + 3, o.on, () -> {
+                o.on = !o.on;
+                K82.save();
+            });
+            String prev = o.text.length() > 24 ? o.text.substring(0, 24) + "\u2026" : o.text;
+            K18.a(g, prev.isEmpty() ? "(empty)" : prev, (float)(listX + 10), (float)ry + (float)rowH / 2.0f + 0.5f, 10.5f, seld ? -1 : -789515, K18.c);
+            int idx = i;
+            this.a(listX, ry, listW - 48, rowH, () -> {
+                this.txtSel = idx;
+                this.aM = null;
+            });
+        }
+        int listBottom = y + items.size() * (rowH + 6) + 2;
+        this.a(g, listX, listBottom, listW, 26, "Remove selected", this.a(-15395813), -13356484, -3947581, () -> {
+            K82.remove(this.txtSel);
+        });
+        // ---- right: editor for the selected overlay ----
+        K82.Txt o = items.get(this.txtSel);
+        if (this.aM == this.txtField) {
+            if (!o.text.equals(this.txtField.b)) {
+                o.text = this.txtField.b;
+                K82.save();
+            }
+        } else if (!this.txtField.b.equals(o.text)) {
+            this.txtField.b = o.text;
+        }
+        int ex = 505, ew = 501;
+        int ey = y;
+        K18.a(g, "Text", (float)ex, (float)(ey + 8), 11.0f, -789515, K18.c);
+        this.a(g, this.txtField, ex, ey + 16, ew, 28, "Type here \u2014 use {diamond} for an item");
+        ey += 54;
+        // font
+        K18.a(g, "Font", (float)ex, (float)(ey + 9), 11.0f, -789515, K18.c);
+        for (int i = 0; i < K82.FONT_LABEL.length; ++i) {
+            int bx = ex + 70 + i * 150;
+            boolean on = o.font.equals(K82.FONT_ID[i]);
+            int fi = i;
+            this.a(g, bx, ey, 140, 24, K82.FONT_LABEL[i], on ? this.a(this.ak, 0.85f) : this.a(-15395813), -13356484, on ? -1 : -3947581, () -> {
+                o.font = K82.FONT_ID[fi];
+                K82.save();
+            });
+        }
+        ey += 34;
+        // colour palette
+        K18.a(g, "Color", (float)ex, (float)(ey + 9), 11.0f, -789515, K18.c);
+        int sw0 = 26, sgap = 6, scx = ex + 70;
+        for (int i = 0; i < K82.PALETTE.length; ++i) {
+            int bx = scx + i * (sw0 + sgap);
+            boolean on = (o.color | 0xFF000000) == (K82.PALETTE[i] | 0xFF000000);
+            K18.a(g, bx, ey, sw0, 24, 6, K82.PALETTE[i], on ? -1 : this.a(-1, 0.25f));
+            int ci = i;
+            this.a(bx, ey, sw0, 24, () -> {
+                o.color = K82.PALETTE[ci];
+                K82.save();
+            });
+        }
+        ey += 34;
+        // style toggles
+        K18.a(g, "Bold", (float)ex, (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 54, ey, o.bold, () -> {
+            o.bold = !o.bold;
+            K82.save();
+        });
+        K18.a(g, "Underline", (float)(ex + 120), (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 206, ey, o.underline, () -> {
+            o.underline = !o.underline;
+            K82.save();
+        });
+        K18.a(g, "Shadow", (float)(ex + 290), (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 366, ey, o.shadow, () -> {
+            o.shadow = !o.shadow;
+            K82.save();
+        });
+        ey += 34;
+        // size
+        K18.a(g, "Size", (float)ex, (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 70, ey, 40, 24, "-", this.a(-15395813), -13356484, -3947581, () -> {
+            o.size = Math.max(0.6f, Math.round((o.size - 0.1f) * 10.0f) / 10.0f);
+            K82.save();
+        });
+        K18.b(g, String.format("%.1fx", Float.valueOf(o.size)), (float)(ex + 150), (float)(ey + 13), 12.0f, -789515, K18.c);
+        this.a(g, ex + 190, ey, 40, 24, "+", this.a(-15395813), -13356484, -3947581, () -> {
+            o.size = Math.min(3.0f, Math.round((o.size + 0.1f) * 10.0f) / 10.0f);
+            K82.save();
+        });
+        // vertical position
+        K18.a(g, "Height", (float)(ex + 260), (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 330, ey, 40, 24, "-", this.a(-15395813), -13356484, -3947581, () -> {
+            o.y = Math.max(0.02f, Math.round((o.y - 0.03f) * 100.0f) / 100.0f);
+            K82.save();
+        });
+        K18.b(g, Math.round(o.y * 100.0f) + "%", (float)(ex + 410), (float)(ey + 13), 12.0f, -789515, K18.c);
+        this.a(g, ex + 450, ey, 40, 24, "+", this.a(-15395813), -13356484, -3947581, () -> {
+            o.y = Math.min(0.95f, Math.round((o.y + 0.03f) * 100.0f) / 100.0f);
+            K82.save();
+        });
+        ey += 34;
+        // animation
+        K18.a(g, "Animation", (float)ex, (float)(ey + 9), 11.0f, -789515, K18.c);
+        this.a(g, ex + 80, ey, 30, 24, "<", this.a(-15395813), -13356484, -3947581, () -> {
+            o.anim = (o.anim + K82.ANIM.length - 1) % K82.ANIM.length;
+            K82.save();
+        });
+        K18.b(g, K82.ANIM[o.anim], (float)(ex + 215), (float)(ey + 13), 12.0f, K18.a(this.ak, -1, 0.2f), K18.c);
+        this.a(g, ex + 320, ey, 30, 24, ">", this.a(-15395813), -13356484, -3947581, () -> {
+            o.anim = (o.anim + 1) % K82.ANIM.length;
+            K82.save();
+        });
+        ey += 40;
+        // live preview
+        K18.a(g, ex, ey, ew, 70, 10, this.a(-16777216, 0.4f), cardBorder);
+        K18.a(g, "PREVIEW", (float)(ex + 12), (float)(ey + 14), 8.5f, -8355712, K18.c);
+        class_2960 pf = o.font.isEmpty() ? K18.MC : K18.a(o.font);
+        String pt = o.text.isEmpty() ? "Your text here" : o.text.replaceAll("\\{[^}]*\\}", "\u25a0");
+        float psz = Math.min(o.size * 12.0f, 20.0f);
+        float pw = K18.a(pt, psz, pf);
+        if (pw > (float)(ew - 24)) {
+            psz *= (float)(ew - 24) / pw;
+        }
+        K18.b(g, pt, (float)ex + (float)ew / 2.0f, (float)(ey + 44), psz, o.color, pf);
+        if (o.underline) {
+            float uw = K18.a(pt, psz, pf);
+            K18.a(g, Math.round((float)ex + (float)ew / 2.0f - uw / 2.0f), Math.round((float)(ey + 44) + psz * 0.46f), Math.max(1, Math.round(uw)), 1, o.color);
+        }
+        ey += 80;
+        return Math.max(listBottom + 40, ey);
+    }
+
     static enum C81 {
         AUCTION("Auction", 61328, 130),
         RECENT("Recent Auctions", 60394, 154),
@@ -4918,7 +5081,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
-        LIVESTREAMS("Live Streams", 61929, 466, K22.a);
+        LIVESTREAMS("Live Streams", 61929, 466, K22.a),
+        TEXT("Text", 60478, 490, K22.a);
 
         final String label;
         final int icon;

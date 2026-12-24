@@ -72,6 +72,7 @@ import com.lethalauction.m.K54;
 import com.lethalauction.m.K57;
 import com.lethalauction.m.K58;
 import com.lethalauction.m.K60;
+import com.lethalauction.m.K82;
 import com.lethalauction.m.K7;
 import com.lethalauction.m.K9;
 import net.fabricmc.api.ClientModInitializer;
@@ -219,6 +220,7 @@ implements ClientModInitializer {
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"music"), (HudElement)new K25());
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"wheel"), (HudElement)new K60());
         HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"chat"), (HudElement)new K58());
+        HudElementRegistry.addLast((class_2960)class_2960.method_60655((String)"lethalauction", (String)"text"), (HudElement)new K82());
         HudElementRegistry.replaceElement((class_2960)VanillaHudElements.CROSSHAIR, K16::new);
         WorldRenderEvents.AFTER_ENTITIES.register(K52::a);
         WorldRenderEvents.AFTER_ENTITIES.register(K12::a);
@@ -241,6 +243,7 @@ implements ClientModInitializer {
                 ScreenEvents.afterRender((class_437)screen).register((scr, graphics, mx, my, delta) -> {
                     K25.a(graphics);
                     K60.a(graphics);
+                    K82.render(graphics);
                 });
             }
         });
