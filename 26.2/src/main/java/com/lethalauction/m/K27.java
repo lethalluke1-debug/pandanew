@@ -199,9 +199,15 @@ implements HudElement {
         p.pushMatrix();
         p.translate(x, y);
         p.scale(s);
-        K18.a(g, -2, -2, 254, 88, 14, K18.a(color, 0.12f + 0.05f * (float)Math.sin(t * 2.0f)));
-        K18.a(g, 0, 0, 250, 84, 12, -435482856, K18.a(color, 0.6f));
-        K18.a(g, 0, 14, 3, 56, 1, color);
+        // frosted-glass card (matches the now-playing music card): soft shadow,
+        // a profit-tinted halo, a translucent dark pane with a light rim, a top
+        // sheen and a crisp highlight line.
+        K18.a(g, -3, -1, 256, 90, 16, K18.a(-16777216, 0.32f));                                   // soft drop shadow
+        K18.a(g, -2, -2, 254, 88, 14, K18.a(color, 0.14f + 0.05f * (float)Math.sin(t * 2.0f)));   // pulsing profit-tinted halo
+        K18.a(g, 0, 0, 250, 84, 12, K18.a(-15592942, 0.80f), K18.a(-1, 0.13f));                    // frosted pane + light rim
+        K18.e(g, 12, 2, 226, 30, K18.a(-1, 0.06f), K18.a(-1, 0.0f));                               // glass sheen over the top
+        K18.a(g, 12, 1, 226, 1, K18.a(-1, 0.16f));                                                 // crisp top highlight line
+        K18.a(g, 0, 14, 3, 56, 1, color);                                                         // left profit up/down accent bar
         K18.a(g, 12, 12, 60, 60, 10, -15722458);
         // Always render the player's head (the skin-model toggle was removed).
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)K27.head(mc), (int)18, (int)18, (int)48);
