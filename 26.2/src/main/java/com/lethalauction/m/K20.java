@@ -413,7 +413,10 @@ extends Screen {
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            K18.a(g, 232, 7, 795, 502, 14, this.a(-15856108));
+            // Glass auction panel: a white->black vertical gradient that follows the
+            // rounded corners, plus a clean white outline — matching the profit/music card.
+            K27.glassGrad(g, 232, 7, 795, 502, 16, 0x8CC8D0DA, 0xDE06080C);
+            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.32f));
             K18.a(g, 241, 48, 776, 1, this.ak);
         }
         this.a(g);

@@ -187,6 +187,25 @@ implements HudElement {
         return K9.w * Math.max(1.0f, (float)guiHeight - 84.0f * K27.a());
     }
 
+    // Fills a rounded rectangle with a top->bottom gradient that FOLLOWS the corner
+    // curve, so the gradient reaches the rounded edges cleanly (no squared-off / black
+    // corners). Each row is inset by the circle equation inside the corner zones.
+    public static void glassGrad(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int top, int bottom) {
+        r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        for (int i = 0; i < h; ++i) {
+            int inset = 0;
+            if (r > 0 && i < r) {
+                int dy = r - i;
+                inset = (int)Math.round((double)r - Math.sqrt((double)(r * r - dy * dy)));
+            } else if (r > 0 && i >= h - r) {
+                int dy = r - (h - 1 - i);
+                inset = (int)Math.round((double)r - Math.sqrt((double)(r * r - dy * dy)));
+            }
+            int col = K18.a(top, bottom, h <= 1 ? 0.0f : (float)i / (float)(h - 1));
+            K18.a(g, x + inset, y + i, w - 2 * inset, 1, col);
+        }
+    }
+
     public static void a(GuiGraphicsExtractor g, float x, float y) {
         Minecraft mc = Minecraft.getInstance();
         long[] session = Transactions.d();
@@ -199,17 +218,14 @@ implements HudElement {
         p.pushMatrix();
         p.translate(x, y);
         p.scale(s);
-        // frosted-glass card: a white->black vertical gradient with a clean white
-        // outline, matching the music card. The gradient is drawn in two bands kept
-        // inside the rounded corners (a top cap on the flat top edge, then a body that
-        // fades to clear before the bottom corners), so nothing squares off the corners.
+        // frosted-glass card: a white->black vertical gradient that follows the rounded
+        // corners (no squared-off black corners), a crisp top highlight, and a clean
+        // white rounded outline — matching the music card.
         int rr = 16;
-        K18.a(g, -3, -1, 256, 90, 18, K18.a(-16777216, 0.30f));                          // soft drop shadow
-        K18.a(g, 0, 0, 250, 84, rr, K18.a(-16250872, 0.60f));                            // dark rounded base = the "black" end
-        K18.e(g, rr, 1, 250 - 2 * rr, rr - 1, K18.a(-1, 0.22f), K18.a(-1, 0.14f));       // white top cap (within flat edge)
-        K18.e(g, 1, rr, 248, 68 - rr, K18.a(-1, 0.14f), K18.a(-1, 0.0f));                // white -> clear down the body
-        K18.a(g, rr, 1, 250 - 2 * rr, 1, K18.a(-1, 0.32f));                              // crisp white highlight line on top
-        K18.a(g, 0, 0, 250, 84, rr, 0, K18.a(-1, 0.38f));                                // clean white rounded outline
+        K18.a(g, -3, -1, 256, 90, 18, K18.a(-16777216, 0.30f));          // soft drop shadow
+        K27.glassGrad(g, 0, 0, 250, 84, rr, 0x50C8D0DA, 0xA805070C);     // light(top) -> near-black(bottom) glass
+        K18.a(g, rr, 1, 250 - 2 * rr, 1, K18.a(-1, 0.30f));              // crisp white highlight line on top
+        K18.a(g, 0, 0, 250, 84, rr, 0, K18.a(-1, 0.42f));               // clean white rounded outline
         K18.a(g, 12, 12, 60, 60, 10, -15722458);
         // Always render the player's head (the skin-model toggle was removed).
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)K27.head(mc), (int)18, (int)18, (int)48);
