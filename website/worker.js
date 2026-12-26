@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-26-ticket-filters-dots";
+const BUILD_VERSION = "2026-12-26-ticket-links";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -3299,6 +3299,8 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .composer button:hover{filter:brightness(1.08)}.composer button:disabled{opacity:.5;cursor:default}
   .closednote{padding:14px 16px;border-top:1px solid #16233a;text-align:center;color:#8a97b2;font-size:13px;background:rgba(10,18,32,.6)}
   .holdnote{padding:11px 16px;border-top:1px solid #3a2e14;text-align:center;color:#ffc266;font-size:12.5px;background:rgba(42,32,16,.5)}
+  .tx .lnk{color:#66c8f4;text-decoration:underline;word-break:break-all}
+  .tx .lnk:hover{color:#8fd6ff}
   /* bot new-ticket flow */
   .flow{padding:26px 22px;display:flex;flex-direction:column;gap:16px}
   .choices{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-left:42px}
@@ -3348,6 +3350,21 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <script>
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
+  // Escape the text, but turn https:// links into clickable anchors (https only — http,
+  // javascript:, etc. are left as plain escaped text so they can't be clicked).
+  function linkify(s){
+    s=String(s==null?"":s);
+    var out="", re=/https:\\/\\/[^\\s<>"']+/g, last=0, m;
+    while((m=re.exec(s))){
+      out+=esc(s.slice(last,m.index));
+      var u=m[0], tail="", tm=u.match(/[),.!?;:]+$/);
+      if(tm){ tail=tm[0]; u=u.slice(0,u.length-tail.length); }
+      out+='<a class="lnk" href="'+u.replace(/"/g,"%22")+'" target="_blank" rel="noopener noreferrer nofollow">'+esc(u)+'</a>'+esc(tail);
+      last=m.index+m[0].length;
+    }
+    out+=esc(s.slice(last));
+    return out;
+  }
   var ME={}, ADMIN=false, CUR=null, pollT=null, lastCount=0;
   var TICKETS=[], FILTER="open", SORTDIR="desc";
   var ADMIN_HEAD="https://mc-heads.net/avatar/LethalLukeYT/32.png", ADMIN_HEAD_FB="https://minotar.net/helm/LethalLukeYT/32.png";
@@ -3396,7 +3413,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     else if(admin){ var an=esc(m.sender_name||"Staff"); ava='<div class="ava"><img src="https://mc-heads.net/avatar/'+encodeURIComponent(m.sender_name||"Steve")+'/32.png" onerror="this.onerror=null;this.src=\\'https://minotar.net/helm/MHF_Steve/32.png\\'" alt=""></div>'; nm=an; }
     else { var n=esc(m.sender_name||"user"); if(mine){ ava='<div class="ava me">'+(n.slice(0,1).toUpperCase()||"U")+'</div>'; } else { ava='<div class="ava"><img src="https://mc-heads.net/avatar/'+encodeURIComponent(m.sender_name||"Steve")+'/32.png" onerror="this.onerror=null;this.src=\\'https://minotar.net/helm/MHF_Steve/32.png\\'" alt=""></div>'; } nm=n; }
     var badge=admin?' <svg width="12" height="12" viewBox="0 0 24 24" fill="#66c8f4"><path d="m12 2 2.9 6.3L22 9l-5 4.6L18.2 22 12 18.3 5.8 22 7 13.6 2 9l7.1-.7z"/></svg>':'';
-    return '<div class="'+cls+'">'+ava+'<div class="bub"><div class="nm">'+esc(nm)+badge+'</div><div class="tx">'+esc(m.body)+'</div><div class="tm">'+when(m.created)+'</div></div></div>';
+    return '<div class="'+cls+'">'+ava+'<div class="bub"><div class="nm">'+esc(nm)+badge+'</div><div class="tx">'+linkify(m.body)+'</div><div class="tm">'+when(m.created)+'</div></div></div>';
   }
 
   function renderChat(t,messages){
