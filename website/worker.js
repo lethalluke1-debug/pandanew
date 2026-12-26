@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-26-multi-ticket-staff";
+const BUILD_VERSION = "2026-12-26-ticket-hold-and-staffnames";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -226,6 +226,7 @@ export default {
           if (parts[1] === "messages" && request.method === "GET") return await ticketMessages(request, env, tid);
           if (parts[1] === "messages" && request.method === "POST") return await ticketReply(request, env, tid);
           if (parts[1] === "close" && request.method === "POST") return await ticketClose(request, env, tid);
+          if (parts[1] === "hold" && request.method === "POST") return await ticketHold(request, env, tid);
         }
         return json({ error: "Not found" }, 404);
       }
@@ -2048,9 +2049,10 @@ async function ticketsList(request, env) {
   const user = await currentUser(request, env);
   if (!user) return json({ error: "Not signed in." }, 401);
   const admin = isTicketAdmin(user, env);
+  const order = "ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'hold' THEN 1 ELSE 2 END, updated DESC";
   const rows = admin
-    ? (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets ORDER BY (status='open') DESC, updated DESC LIMIT 500").all()).results
-    : (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets WHERE user_id = ? ORDER BY (status='open') DESC, updated DESC LIMIT 200").bind(user.id).all()).results;
+    ? (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets " + order + " LIMIT 500").all()).results
+    : (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets WHERE user_id = ? " + order + " LIMIT 200").bind(user.id).all()).results;
   return json({ ok: true, admin, me: { id: user.id, username: user.username }, tickets: rows });
 }
 
@@ -2116,10 +2118,15 @@ async function ticketReply(request, env, id) {
   const body = String(b.body || "").trim().slice(0, 4000);
   if (!body) return json({ error: "Message is empty." }, 400);
   const now = Date.now();
-  const senderName = admin ? "LethalLukeYT" : (user.username || "user");
+  // Use the actual responder's own username (NOT a hardcoded staff name), so each
+  // staff member shows up as themselves instead of everyone showing as one person.
+  const senderName = user.username || (admin ? "Staff" : "user");
   await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
     .bind(newId(), id, user.id, senderName, admin ? 1 : 0, body, now).run();
-  await env.DB.prepare("UPDATE tickets SET updated = ? WHERE id = ?").bind(now, id).run();
+  // A reply from the ticket owner while it's on hold brings it back to "open" (there's
+  // new activity for staff); a staff note keeps the hold until staff resume it.
+  const resume = (t.status === "hold" && !admin) ? ", status = 'open'" : "";
+  await env.DB.prepare("UPDATE tickets SET updated = ?" + resume + " WHERE id = ?").bind(now, id).run();
   return json({ ok: true });
 }
 
@@ -2132,6 +2139,20 @@ async function ticketClose(request, env, id) {
   if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
   await env.DB.prepare("UPDATE tickets SET status = 'closed', updated = ? WHERE id = ?").bind(Date.now(), id).run();
   return json({ ok: true });
+}
+
+// Toggle a ticket between "open" and "hold" (a staff-only action). Putting a ticket on
+// hold marks it paused in the list; the owner can still reply (which resumes it).
+async function ticketHold(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  if (!isTicketAdmin(user, env)) return json({ error: "Only staff can hold a ticket." }, 403);
+  if (t.status === "closed") return json({ error: "This ticket is closed." }, 400);
+  const next = t.status === "hold" ? "open" : "hold";
+  await env.DB.prepare("UPDATE tickets SET status = ?, updated = ? WHERE id = ?").bind(next, Date.now(), id).run();
+  return json({ ok: true, status: next });
 }
 
 // ========================= Google ("log in with Chrome") =========================
@@ -3222,6 +3243,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .tk .mu{color:#7f8ca6;font-size:12px;margin-top:4px;display:flex;align-items:center;gap:6px}
   .st{font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;flex:none}
   .st.open{background:rgba(54,211,154,.15);color:#36d39a}
+  .st.hold{background:rgba(255,183,77,.16);color:#ffc266}
   .st.closed{background:rgba(255,107,107,.14);color:#ff8a8a}
   .empty{color:#6b7893;font-size:13px;text-align:center;padding:26px 10px}
   .panel{min-height:540px;background:linear-gradient(180deg,#0c1424,#0a1120);border:1px solid #16233a;border-radius:18px;display:flex;flex-direction:column;overflow:hidden;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -3231,6 +3253,8 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .phead .pt b{font-size:15px}.phead .pt .mu{color:#7f8ca6;font-size:12.5px}
   .closebtn{background:#140e16;border:1px solid #512a33;color:#ff8a8a;border-radius:10px;padding:9px 13px;font-weight:700;font-size:12.5px;cursor:pointer;transition:.15s}
   .closebtn:hover{border-color:#ff6b6b;color:#fff;background:#2a1118}
+  .holdbtn{display:inline-flex;align-items:center;gap:5px;background:#17130a;border:1px solid #5a4420;color:#ffc266;border-radius:10px;padding:9px 13px;font-weight:700;font-size:12.5px;cursor:pointer;transition:.15s;margin-right:8px}
+  .holdbtn:hover{border-color:#ffb74d;color:#fff;background:#2a2010}
   .scroll{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px}
   .scroll::-webkit-scrollbar{width:8px}.scroll::-webkit-scrollbar-thumb{background:#1d3350;border-radius:9px}
   .m{display:flex;gap:10px;max-width:82%;animation:slidein .4s cubic-bezier(.2,.8,.2,1) both}
@@ -3260,6 +3284,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .composer button{border:0;border-radius:12px;padding:0 18px;background:linear-gradient(100deg,#66c8f4,#2e8fc4);color:#fff;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:7px;transition:filter .15s}
   .composer button:hover{filter:brightness(1.08)}.composer button:disabled{opacity:.5;cursor:default}
   .closednote{padding:14px 16px;border-top:1px solid #16233a;text-align:center;color:#8a97b2;font-size:13px;background:rgba(10,18,32,.6)}
+  .holdnote{padding:11px 16px;border-top:1px solid #3a2e14;text-align:center;color:#ffc266;font-size:12.5px;background:rgba(42,32,16,.5)}
   /* bot new-ticket flow */
   .flow{padding:26px 22px;display:flex;flex-direction:column;gap:16px}
   .choices{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-left:42px}
@@ -3327,25 +3352,44 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     var cls="m"+(admin?" admin":"")+(bot?" bot":"")+(mine?" mine":"");
     var ava, nm;
     if(bot){ ava='<div class="ava bot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 8V4"/><circle cx="12" cy="3" r="1"/><path d="M8 13h.01M16 13h.01"/></svg></div>'; nm="Support Bot"; }
-    else if(admin){ ava='<div class="ava"><img src="'+ADMIN_HEAD+'" onerror="this.onerror=null;this.src=\\'' + ADMIN_HEAD_FB + '\\'" alt="L"></div>'; nm="LethalLukeYT"; }
+    else if(admin){ var an=esc(m.sender_name||"Staff"); ava='<div class="ava"><img src="https://mc-heads.net/avatar/'+encodeURIComponent(m.sender_name||"Steve")+'/32.png" onerror="this.onerror=null;this.src=\\'https://minotar.net/helm/MHF_Steve/32.png\\'" alt=""></div>'; nm=an; }
     else { var n=esc(m.sender_name||"user"); if(mine){ ava='<div class="ava me">'+(n.slice(0,1).toUpperCase()||"U")+'</div>'; } else { ava='<div class="ava"><img src="https://mc-heads.net/avatar/'+encodeURIComponent(m.sender_name||"Steve")+'/32.png" onerror="this.onerror=null;this.src=\\'https://minotar.net/helm/MHF_Steve/32.png\\'" alt=""></div>'; } nm=n; }
     var badge=admin?' <svg width="12" height="12" viewBox="0 0 24 24" fill="#66c8f4"><path d="m12 2 2.9 6.3L22 9l-5 4.6L18.2 22 12 18.3 5.8 22 7 13.6 2 9l7.1-.7z"/></svg>':'';
     return '<div class="'+cls+'">'+ava+'<div class="bub"><div class="nm">'+esc(nm)+badge+'</div><div class="tx">'+esc(m.body)+'</div><div class="tm">'+when(m.created)+'</div></div></div>';
   }
 
   function renderChat(t,messages){
-    var canClose=(ADMIN||t.user_id===ME.id)&&t.status!=="open"?false:true;
+    var st=t.status;
+    var stLabel=st==="hold"?"on hold":st;
+    var holdBtn=(ADMIN&&st!=="closed")
+      ? '<button class="holdbtn" id="holdBtn">'+(st==="hold"
+          ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> Resume'
+          : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg> Hold')+'</button>'
+      : '';
+    var closeBtn=(st!=="closed")
+      ? '<button class="closebtn" id="closeBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Close</button>'
+      : '';
     var head='<div class="phead"><div class="av">'+esc((t.username||"U").slice(0,1).toUpperCase())+'</div>'+
-      '<div class="pt"><b>'+esc(typeLabel(t.type))+'</b><div class="mu">'+(ADMIN?esc(t.username||"user")+" · ":"")+'<span class="st '+esc(t.status)+'">'+esc(t.status)+'</span></div></div>'+
-      (t.status==="open"?'<button class="closebtn" id="closeBtn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Close</button>':'')+'</div>';
+      '<div class="pt"><b>'+esc(typeLabel(t.type))+'</b><div class="mu">'+(ADMIN?esc(t.username||"user")+" · ":"")+'<span class="st '+esc(st)+'">'+esc(stLabel)+'</span></div></div>'+holdBtn+closeBtn+'</div>';
     var body='<div class="scroll" id="scroll">'+messages.map(msgHtml).join("")+'</div>';
-    var foot=t.status==="open"
-      ? '<div class="composer"><input id="box" placeholder="Type a message…" autocomplete="off" maxlength="4000"><button id="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Send</button></div>'
-      : '<div class="closednote">This ticket is closed. Open a new ticket if you still need help.</div>';
+    var composer='<div class="composer"><input id="box" placeholder="Type a message…" autocomplete="off" maxlength="4000"><button id="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Send</button></div>';
+    var foot;
+    if(st==="closed") foot='<div class="closednote">This ticket is closed. Open a new ticket if you still need help.</div>';
+    else if(st==="hold") foot='<div class="holdnote">'+(ADMIN?'This ticket is on hold. Resume it when you\\'re ready to continue.':'This ticket is on hold — a staff member will get back to you. You can still send a message below.')+'</div>'+composer;
+    else foot=composer;
     el("panel").innerHTML=head+body+foot;
     var sc=el("scroll"); sc.scrollTop=sc.scrollHeight;
     if(el("closeBtn")) el("closeBtn").addEventListener("click",closeCur);
+    if(el("holdBtn")) el("holdBtn").addEventListener("click",holdCur);
     if(el("send")){ el("send").addEventListener("click",sendMsg); el("box").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); sendMsg(); } }); el("box").focus(); }
+  }
+
+  async function holdCur(){
+    if(!CUR)return;
+    var r=await fetch("/api/tickets/"+encodeURIComponent(CUR)+"/hold",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+    var j=await r.json().catch(function(){return {};});
+    if(r.ok&&j.ok){ await openTicket(CUR); loadList(); }
+    else alert(j.error||"Could not change hold.");
   }
 
   async function openTicket(id){
