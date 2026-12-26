@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-26-ticket-links";
+const BUILD_VERSION = "2026-12-26-creator-review";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -227,6 +227,8 @@ export default {
           if (parts[1] === "messages" && request.method === "POST") return await ticketReply(request, env, tid);
           if (parts[1] === "close" && request.method === "POST") return await ticketClose(request, env, tid);
           if (parts[1] === "hold" && request.method === "POST") return await ticketHold(request, env, tid);
+          if (parts[1] === "approve" && request.method === "POST") return await ticketApprove(request, env, tid);
+          if (parts[1] === "deny" && request.method === "POST") return await ticketDeny(request, env, tid);
         }
         return json({ error: "Not found" }, 404);
       }
@@ -2096,7 +2098,13 @@ async function ticketGet(request, env, id) {
   const admin = isTicketAdmin(user, env);
   if (t.user_id !== user.id && !admin) return json({ error: "Not allowed." }, 403);
   const messages = (await env.DB.prepare("SELECT id, sender_user_id, sender_name, is_admin, body, created FROM ticket_messages WHERE ticket_id = ? ORDER BY created ASC, id ASC").bind(id).all()).results;
-  return json({ ok: true, admin, me: { id: user.id, username: user.username }, ticket: t, messages });
+  // For staff reviewing a creator application, attach the auto-detected platform/handle so
+  // the review panel (Accept / Deny) can pre-fill its fields.
+  let creator = null;
+  if (admin && String(t.type || "").toLowerCase().indexOf("creator") >= 0) {
+    creator = await detectCreator(env, t);
+  }
+  return json({ ok: true, admin, me: { id: user.id, username: user.username }, ticket: t, messages, creator });
 }
 
 async function ticketMessages(request, env, id) {
@@ -2157,6 +2165,116 @@ async function ticketHold(request, env, id) {
   const next = t.status === "hold" ? "open" : "hold";
   await env.DB.prepare("UPDATE tickets SET status = ?, updated = ? WHERE id = ?").bind(next, Date.now(), id).run();
   return json({ ok: true, status: next });
+}
+
+// ---- creator applications: auto-detect the platform + handle from a link ----
+// Returns { platform:"youtube"|"twitch", handle } or null. Understands the common
+// YouTube link shapes (/@handle, /c/, /user/, /channel/, youtu.be) and twitch.tv/<name>.
+function parseCreatorLink(url) {
+  const s = String(url || "").trim();
+  if (!s) return null;
+  const low = s.toLowerCase();
+  if (low.indexOf("twitch.tv") >= 0) {
+    const m = s.match(/twitch\.tv\/(@?[A-Za-z0-9_]{2,40})/i);
+    return { platform: "twitch", handle: m ? m[1].replace(/^@/, "") : "" };
+  }
+  if (low.indexOf("youtube.com") >= 0 || low.indexOf("youtu.be") >= 0) {
+    let h = "";
+    const a = s.match(/youtube\.com\/@([A-Za-z0-9_.-]{2,40})/i);
+    const c = s.match(/youtube\.com\/(?:c|user|channel)\/([A-Za-z0-9_.-]{2,60})/i);
+    const b = s.match(/youtu\.be\/([A-Za-z0-9_-]{2,40})/i);
+    if (a) h = a[1]; else if (c) h = c[1]; else if (b) h = b[1];
+    return { platform: "youtube", handle: h };
+  }
+  // a bare handle is ambiguous — leave the platform for staff to pick
+  return null;
+}
+
+// Build the review payload for a creator-application ticket: the applicant's IGN, their
+// saved social links, and the best auto-detected platform + handle (profile links first,
+// then the first link found in the conversation).
+async function detectCreator(env, t) {
+  const prof = (await env.DB.prepare("SELECT ign, platform, yt, twitch, tiktok, x FROM user_profiles WHERE user_id = ?").bind(t.user_id).first()) || {};
+  const ign = String(prof.ign || t.username || "").trim();
+  const links = { yt: prof.yt || "", twitch: prof.twitch || "", tiktok: prof.tiktok || "", x: prof.x || "" };
+  // prefer a declared platform's own link, then try the other, then scan the messages
+  let det = null;
+  const declared = String(prof.platform || "").toLowerCase();
+  if (declared.indexOf("twitch") >= 0) det = parseCreatorLink(links.twitch) || parseCreatorLink(links.yt);
+  else if (declared.indexOf("you") >= 0) det = parseCreatorLink(links.yt) || parseCreatorLink(links.twitch);
+  else det = parseCreatorLink(links.twitch) || parseCreatorLink(links.yt);
+  if (!det || !det.handle) {
+    const msgs = (await env.DB.prepare("SELECT body FROM ticket_messages WHERE ticket_id = ? ORDER BY created ASC").bind(t.id).all()).results || [];
+    for (const m of msgs) {
+      const urls = String(m.body || "").match(/https?:\/\/[^\s]+/gi) || [];
+      for (const u of urls) { const d = parseCreatorLink(u); if (d && d.handle) { det = d; break; } }
+      if (det && det.handle) break;
+    }
+  }
+  return { ign, links, detected: det || { platform: "", handle: "" } };
+}
+
+// Approve a creator application: grant the Creator rank to the applicant, register their
+// stream (one platform per creator), post a note and close the ticket. Staff-only.
+async function ticketApprove(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  if (!isTicketAdmin(user, env)) return json({ error: "Only staff can approve applications." }, 403);
+  const b = await request.json().catch(() => ({}));
+  const platform = String(b.platform || "").toLowerCase() === "youtube" ? "youtube" : "twitch";
+  const handle = String(b.handle || "").trim().replace(/^@/, "").replace(/[^A-Za-z0-9_.-]/g, "").slice(0, 60);
+  const ign = String(b.ign || t.username || "").trim();
+  if (!handle) return json({ error: "Enter the creator's handle." }, 400);
+  if (!ign) return json({ error: "Enter the player's Minecraft name." }, 400);
+  const row = await env.DB.prepare("SELECT uuid, name, role, role2 FROM players WHERE lower(name) = lower(?) ORDER BY seen DESC LIMIT 1").bind(ign).first();
+  if (!row || !row.uuid) return json({ error: "No player named \"" + ign + "\" has run the client yet, so the rank can't be granted. Ask them to open Lethal Client once, then approve." }, 404);
+  const uuid = cleanUuid(row.uuid);
+  // grant Creator in a free badge slot without clobbering an existing different role
+  const already = [row.role, row.role2].some((r) => String(r || "").trim().toLowerCase() === "creator");
+  if (!already) {
+    if (!row.role || !String(row.role).trim()) await env.DB.prepare("UPDATE players SET role = 'creator' WHERE uuid = ?").bind(uuid).run();
+    else await env.DB.prepare("UPDATE players SET role2 = 'creator' WHERE uuid = ?").bind(uuid).run();
+  }
+  // register the stream (replace any prior entry for this player — one platform each)
+  const creators = await getCreators(env);
+  const next = creators.filter((c) => c.uuid !== uuid);
+  next.push({ uuid, name: row.name || ign, platform, handle });
+  await setSetting(env, "stream_creators", JSON.stringify(next));
+  await env.LICENSES.delete("streams:cache").catch(() => {});
+  // optionally add them to the Creator Pack (the in-game mini-figures). Defaults ON; the
+  // staff confirm dialog sends pack:false to skip it.
+  const addPack = b.pack !== false;
+  if (addPack) {
+    const figs = await getCreatorFigures(env);
+    const figNext = figs.filter((c) => c.uuid !== uuid);
+    figNext.push({ uuid, name: row.name || ign });
+    await setCreatorFigures(env, figNext);
+  }
+  const now = Date.now();
+  const note = "\u2705 Approved as a " + (platform === "youtube" ? "YouTube" : "Twitch") + " creator (@" + handle + ")." + (addPack ? " Added to the Creator Pack." : "") + " The Creator rank has been granted \u2014 thanks for applying!";
+  await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
+    .bind(newId(), id, user.id, user.username || "Staff", 1, note, now).run();
+  await env.DB.prepare("UPDATE tickets SET status = 'closed', updated = ? WHERE id = ?").bind(now, id).run();
+  return json({ ok: true, platform, handle, ign });
+}
+
+// Deny a creator application: post a note (with an optional reason) and close. Staff-only.
+async function ticketDeny(request, env, id) {
+  const user = await currentUser(request, env);
+  if (!user) return json({ error: "Not signed in." }, 401);
+  const t = await ticketLoad(env, id);
+  if (!t) return json({ error: "Ticket not found." }, 404);
+  if (!isTicketAdmin(user, env)) return json({ error: "Only staff can deny applications." }, 403);
+  const b = await request.json().catch(() => ({}));
+  const reason = String(b.reason || "").trim().slice(0, 500);
+  const now = Date.now();
+  const note = "This creator application was denied." + (reason ? " " + reason : "");
+  await env.DB.prepare("INSERT INTO ticket_messages (id, ticket_id, sender_user_id, sender_name, is_admin, body, created) VALUES (?,?,?,?,?,?,?)")
+    .bind(newId(), id, user.id, user.username || "Staff", 1, note, now).run();
+  await env.DB.prepare("UPDATE tickets SET status = 'closed', updated = ? WHERE id = ?").bind(now, id).run();
+  return json({ ok: true });
 }
 
 // ========================= Google ("log in with Chrome") =========================
@@ -3301,6 +3419,42 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .holdnote{padding:11px 16px;border-top:1px solid #3a2e14;text-align:center;color:#ffc266;font-size:12.5px;background:rgba(42,32,16,.5)}
   .tx .lnk{color:#66c8f4;text-decoration:underline;word-break:break-all}
   .tx .lnk:hover{color:#8fd6ff}
+  /* creator-application review panel */
+  .review{padding:13px 16px;border-top:1px solid #16233a;background:linear-gradient(180deg,rgba(14,26,44,.65),rgba(10,18,32,.6))}
+  .rtop{display:flex;align-items:center;gap:7px;color:#66c8f4;font-weight:800;font-size:12px;letter-spacing:.3px;text-transform:uppercase;margin-bottom:7px}
+  .rinfo{color:#c4d0e6;font-size:13px;margin:2px 0}
+  .rinfo b{color:#fff}
+  .rbad{color:#ffb35c;font-weight:600}
+  .ract{display:flex;gap:10px;margin-top:11px}
+  .ract button{flex:1;padding:10px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid transparent;transition:.15s}
+  .rdeny{background:#1a1016;color:#ff8a9c;border-color:#4a2230!important}
+  .rdeny:hover{background:#271520}
+  .racc{background:linear-gradient(180deg,#38d07a,#1ea85c);color:#042814}
+  .racc:hover{filter:brightness(1.08)}
+  /* "are you sure?" confirm modal */
+  .cmodal{position:fixed;inset:0;background:rgba(4,8,16,.72);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px;animation:cfade .14s ease}
+  @keyframes cfade{from{opacity:0}to{opacity:1}}
+  .cbox{width:100%;max-width:380px;background:#0c1524;border:1px solid #1e2d46;border-radius:16px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .ch{font-size:18px;font-weight:800;color:#fff}
+  .csub{font-size:12.5px;color:#8a97b2;margin:5px 0 15px}
+  .cf{display:block;font-size:11px;font-weight:700;color:#8695af;text-transform:uppercase;letter-spacing:.4px;margin-bottom:11px}
+  .cf input,.cf select{display:block;width:100%;margin-top:5px;padding:9px 11px;background:#0a1120;border:1px solid #1e2d46;border-radius:9px;color:#fff;font-size:14px;box-sizing:border-box}
+  .cf input:focus,.cf select:focus{outline:none;border-color:#2f66b0}
+  .ctoggle{display:flex;align-items:center;gap:10px;cursor:pointer;margin:4px 0 2px;user-select:none}
+  .ctoggle input{position:absolute;opacity:0;width:0;height:0}
+  .cslide{position:relative;width:40px;height:22px;background:#26324a;border-radius:22px;flex:0 0 auto;transition:.18s}
+  .cslide::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border-radius:50%;transition:.18s}
+  .ctoggle input:checked+.cslide{background:#1ea85c}
+  .ctoggle input:checked+.cslide::after{transform:translateX(18px)}
+  .ctxt{font-size:13px;color:#d6def0;font-weight:600}
+  .cerr{color:#ff8a9c;font-size:12.5px;min-height:16px;margin:9px 0 2px}
+  .cact{display:flex;gap:10px;margin-top:8px}
+  .cact button{flex:1;padding:10px;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;border:1px solid transparent}
+  .cc{background:#141c2c;color:#aeb9cf;border-color:#1e2d46!important}
+  .cc:hover{background:#1a2436}
+  .cok{background:linear-gradient(180deg,#38d07a,#1ea85c);color:#042814}
+  .cok:hover{filter:brightness(1.08)}
+  .cok:disabled{opacity:.6;cursor:default}
   /* bot new-ticket flow */
   .flow{padding:26px 22px;display:flex;flex-direction:column;gap:16px}
   .choices{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-left:42px}
@@ -3366,7 +3520,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     return out;
   }
   var ME={}, ADMIN=false, CUR=null, pollT=null, lastCount=0;
-  var TICKETS=[], FILTER="open", SORTDIR="desc";
+  var TICKETS=[], FILTER="open", SORTDIR="desc", CREATOR=null;
   var ADMIN_HEAD="https://mc-heads.net/avatar/LethalLukeYT/32.png", ADMIN_HEAD_FB="https://minotar.net/helm/LethalLukeYT/32.png";
   function stopPoll(){ if(pollT){ clearInterval(pollT); pollT=null; } }
   function when(ts){ try{ return new Date(ts).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
@@ -3431,15 +3585,70 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
       '<div class="pt"><b>'+esc(typeLabel(t.type))+'</b><div class="mu">'+(ADMIN?esc(t.username||"user")+" · ":"")+'<span class="st '+esc(st)+'">'+esc(stLabel)+'</span></div></div>'+holdBtn+closeBtn+'</div>';
     var body='<div class="scroll" id="scroll">'+messages.map(msgHtml).join("")+'</div>';
     var composer='<div class="composer"><input id="box" placeholder="Type a message…" autocomplete="off" maxlength="4000"><button id="send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>Send</button></div>';
+    // Staff review panel for creator applications: shows the auto-detected platform/handle
+    // with Accept / Deny. (Accept opens an "Are you sure?" confirm with editable fields.)
+    var review="";
+    if(ADMIN && String(t.type||"").toLowerCase().indexOf("creator")>=0 && st!=="closed" && CREATOR){
+      var d=CREATOR.detected||{}, pl=d.platform||"", hn=d.handle||"", ig=CREATOR.ign||t.username||"";
+      var detTxt = (pl&&hn)
+        ? '<b>'+(pl==="youtube"?"YouTube":"Twitch")+'</b> · @'+esc(hn)
+        : '<span class="rbad">couldn\\'t auto-detect — use Edit</span>';
+      review='<div class="review"><div class="rtop"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg> Creator application</div>'+
+        '<div class="rinfo">Player: <b>'+esc(ig||"?")+'</b></div>'+
+        '<div class="rinfo">Detected: '+detTxt+'</div>'+
+        '<div class="ract"><button class="rdeny" id="denyBtn">Deny</button><button class="racc" id="accBtn">Accept</button></div></div>';
+    }
     var foot;
     if(st==="closed") foot='<div class="closednote">This ticket is closed. Open a new ticket if you still need help.</div>';
     else if(st==="hold") foot='<div class="holdnote">'+(ADMIN?'This ticket is on hold. Resume it when you\\'re ready to continue.':'This ticket is on hold — a staff member will get back to you. You can still send a message below.')+'</div>'+composer;
     else foot=composer;
-    el("panel").innerHTML=head+body+foot;
+    el("panel").innerHTML=head+body+review+foot;
     var sc=el("scroll"); sc.scrollTop=sc.scrollHeight;
     if(el("closeBtn")) el("closeBtn").addEventListener("click",closeCur);
     if(el("holdBtn")) el("holdBtn").addEventListener("click",holdCur);
+    if(el("accBtn")) el("accBtn").addEventListener("click",function(){ confirmAccept(t); });
+    if(el("denyBtn")) el("denyBtn").addEventListener("click",denyCur);
     if(el("send")){ el("send").addEventListener("click",sendMsg); el("box").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); sendMsg(); } }); el("box").focus(); }
+  }
+
+  // "Are you sure?" confirm for accepting a creator application. Shows the detected info
+  // in editable fields (so staff can fix a wrong detection) plus an "Add to Creator Pack"
+  // toggle that defaults ON.
+  function confirmAccept(t){
+    var d=(CREATOR&&CREATOR.detected)||{}, pl=(d.platform==="youtube")?"youtube":(d.platform==="twitch"?"twitch":""), hn=d.handle||"", ig=(CREATOR&&CREATOR.ign)||t.username||"";
+    var ov=document.createElement("div"); ov.className="cmodal"; ov.id="accModal";
+    ov.innerHTML='<div class="cbox">'+
+      '<div class="ch">Approve creator?</div>'+
+      '<div class="csub">Check the details below — fix anything the auto-detect got wrong, then confirm.</div>'+
+      '<label class="cf">Minecraft name<input id="aIgn" value="'+esc(ig)+'" autocomplete="off"></label>'+
+      '<label class="cf">Platform<select id="aPlat"><option value="twitch"'+(pl==="twitch"?" selected":"")+'>Twitch</option><option value="youtube"'+(pl==="youtube"?" selected":"")+'>YouTube</option></select></label>'+
+      '<label class="cf">Handle / channel<input id="aHandle" value="'+esc(hn)+'" placeholder="e.g. lethalluke" autocomplete="off"></label>'+
+      '<label class="ctoggle"><input type="checkbox" id="aPack" checked><span class="cslide"></span><span class="ctxt">Also add to the Creator Pack</span></label>'+
+      '<div class="cerr" id="aErr"></div>'+
+      '<div class="cact"><button class="cc" id="aCancel">Cancel</button><button class="cok" id="aOk">Yes, approve</button></div>'+
+      '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener("click",function(e){ if(e.target===ov) ov.remove(); });
+    el("aCancel").addEventListener("click",function(){ ov.remove(); });
+    el("aOk").addEventListener("click",async function(){
+      var ign=el("aIgn").value.trim(), handle=el("aHandle").value.trim(), platform=el("aPlat").value, pack=el("aPack").checked;
+      if(!ign){ el("aErr").textContent="Enter the player's Minecraft name."; return; }
+      if(!handle){ el("aErr").textContent="Enter their handle / channel."; return; }
+      el("aOk").disabled=true; el("aOk").textContent="Approving…";
+      var r=await fetch("/api/tickets/"+encodeURIComponent(CUR)+"/approve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({ign:ign,handle:handle,platform:platform,pack:pack})});
+      var j=await r.json().catch(function(){return {};});
+      if(r.ok&&j.ok){ ov.remove(); await openTicket(CUR); loadList(); }
+      else { el("aOk").disabled=false; el("aOk").textContent="Yes, approve"; el("aErr").textContent=j.error||"Could not approve."; }
+    });
+  }
+
+  async function denyCur(){
+    if(!CUR)return;
+    if(!confirm("Deny this creator application? The ticket will be closed.")) return;
+    var r=await fetch("/api/tickets/"+encodeURIComponent(CUR)+"/deny",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+    var j=await r.json().catch(function(){return {};});
+    if(r.ok&&j.ok){ await openTicket(CUR); loadList(); }
+    else alert(j.error||"Could not deny.");
   }
 
   async function holdCur(){
@@ -3455,6 +3664,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     Array.prototype.forEach.call(document.querySelectorAll(".tk"),function(n){ n.classList.toggle("sel",n.getAttribute("data-id")===id); });
     var r=await fetch("/api/tickets/"+encodeURIComponent(id));
     var j=await r.json(); if(!j.ok){ el("panel").innerHTML='<div class="ph">Could not load this ticket.</div>'; return; }
+    CREATOR=j.creator||null;
     lastCount=j.messages.length; renderChat(j.ticket,j.messages);
     pollT=setInterval(function(){ pollMessages(id); },4000);
   }
