@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-26-creator-review";
+const BUILD_VERSION = "2026-12-26-creator-review2";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -3690,6 +3690,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     var j=await r.json(); if(!j.ok){ el("panel").innerHTML='<div class="ph">Could not load this ticket.</div>'; return; }
     CUR=id; stopPoll();
     currentType=j.ticket.type; currentOwner=j.ticket.username; currentOwnerId=j.ticket.user_id;
+    CREATOR=j.creator||null;
     Array.prototype.forEach.call(document.querySelectorAll(".tk"),function(n){ n.classList.toggle("sel",n.getAttribute("data-id")===id); });
     lastCount=j.messages.length; renderChat(j.ticket,j.messages);
     pollT=setInterval(function(){ pollMessages(id); },4000);
