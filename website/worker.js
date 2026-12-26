@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-26-ticket-hold-and-staffnames";
+const BUILD_VERSION = "2026-12-26-ticket-filters-dots";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -2050,9 +2050,13 @@ async function ticketsList(request, env) {
   if (!user) return json({ error: "Not signed in." }, 401);
   const admin = isTicketAdmin(user, env);
   const order = "ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'hold' THEN 1 ELSE 2 END, updated DESC";
+  // last_admin = whether the most recent message on each ticket came from staff (1) or
+  // the user/bot (0) — the UI uses it for a yellow (waiting on user) / green (needs a
+  // staff reply) dot.
+  const lastAdmin = "(SELECT is_admin FROM ticket_messages m WHERE m.ticket_id = tickets.id ORDER BY m.created DESC, m.id DESC LIMIT 1) AS last_admin";
   const rows = admin
-    ? (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets " + order + " LIMIT 500").all()).results
-    : (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated FROM tickets WHERE user_id = ? " + order + " LIMIT 200").bind(user.id).all()).results;
+    ? (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated, " + lastAdmin + " FROM tickets " + order + " LIMIT 500").all()).results
+    : (await env.DB.prepare("SELECT id, user_id, username, type, status, created, updated, " + lastAdmin + " FROM tickets WHERE user_id = ? " + order + " LIMIT 200").bind(user.id).all()).results;
   return json({ ok: true, admin, me: { id: user.id, username: user.username }, tickets: rows });
 }
 
@@ -3235,6 +3239,16 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   .newbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#66c8f4,#2e8fc4 55%,#156e97);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;box-shadow:0 14px 30px -14px rgba(70,170,230,.85);transition:filter .15s,transform .15s}
   .newbtn:hover{filter:brightness(1.08);transform:translateY(-1px)}
   .listh{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#64788f;font-weight:700;margin:18px 4px 8px}
+  .fbar{display:flex;gap:6px;margin:0 4px 8px}
+  .fbtn{flex:1;padding:7px 4px;border:1px solid #16233a;background:#0a1120;color:#8695af;border-radius:9px;font-weight:700;font-size:11.5px;cursor:pointer;transition:.15s}
+  .fbtn:hover{border-color:#2a3c5e;color:#cdd8ec}
+  .fbtn.active{background:#13233a;border-color:#66c8f4;color:#cfe8fb}
+  .lsort{display:flex;align-items:center;gap:6px;margin:0 4px 12px;padding:6px 10px;border:1px solid #16233a;background:#0a1120;color:#8695af;border-radius:9px;font-weight:600;font-size:11.5px;cursor:pointer;transition:.15s}
+  .lsort:hover{border-color:#2a3c5e;color:#cdd8ec}
+  .ttl{display:flex;align-items:center;gap:7px;min-width:0}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .dot.wait{background:#ffc24d;box-shadow:0 0 6px rgba(255,194,77,.6)}
+  .dot.reply{background:#36d39a;box-shadow:0 0 7px rgba(54,211,154,.55)}
   .tk{display:block;padding:12px 13px;border-radius:12px;border:1px solid #16233a;background:#0a1120;margin-bottom:9px;cursor:pointer;transition:border-color .15s,transform .15s,background .15s;animation:rise .4s cubic-bezier(.2,.8,.2,1) both}
   .tk:hover{border-color:#2a3c5e;transform:translateY(-1px)}
   .tk.sel{border-color:#66c8f4;background:#0d1a2c;box-shadow:0 0 0 1px rgba(102,200,244,.25)}
@@ -3317,6 +3331,15 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
       <div class="side">
         <button class="newbtn" id="newBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New ticket</button>
         <div class="listh" id="listh">Your tickets</div>
+        <div class="fbar" id="fbar">
+          <button class="fbtn active" data-f="open">Open</button>
+          <button class="fbtn" data-f="hold">On Hold</button>
+          <button class="fbtn" data-f="closed">Closed</button>
+        </div>
+        <button id="sortBtn" class="lsort" data-dir="desc" title="Toggle sort order">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 20l-3-3M7 4l3 3"/><path d="M14 6h6M14 12h4M14 18h2"/></svg>
+          <span id="sortLbl">Newest first</span>
+        </button>
         <div id="list"></div>
       </div>
       <div class="panel" id="panel"></div>
@@ -3326,6 +3349,7 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   function el(id){return document.getElementById(id);}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
   var ME={}, ADMIN=false, CUR=null, pollT=null, lastCount=0;
+  var TICKETS=[], FILTER="open", SORTDIR="desc";
   var ADMIN_HEAD="https://mc-heads.net/avatar/LethalLukeYT/32.png", ADMIN_HEAD_FB="https://minotar.net/helm/LethalLukeYT/32.png";
   function stopPoll(){ if(pollT){ clearInterval(pollT); pollT=null; } }
   function when(ts){ try{ return new Date(ts).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } }
@@ -3335,12 +3359,29 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
     var r=await fetch("/api/tickets"); if(r.status===401){location.href="/login";return;}
     var j=await r.json(); if(!j.ok)return;
     ME=j.me||{}; ADMIN=!!j.admin;
-    if(ADMIN){ el("adminBadge").style.display="inline-block"; el("listh").textContent="All tickets"; el("subline").textContent="Admin view — every ticket from every user. Open one to reply as LethalLukeYT."; }
+    if(ADMIN){ el("adminBadge").style.display="inline-block"; el("listh").textContent="All tickets"; el("subline").textContent="Admin view — every ticket from every user. Open one to reply."; }
+    TICKETS=j.tickets||[];
+    renderList();
+  }
+
+  function renderList(){
     var box=el("list");
-    if(!j.tickets.length){ box.innerHTML='<div class="empty">No tickets yet.</div>'; return; }
-    box.innerHTML=j.tickets.map(function(t,i){
+    var rows=TICKETS.filter(function(t){ return t.status===FILTER; });
+    rows.sort(function(a,b){ return SORTDIR==="asc" ? (a.updated-b.updated) : (b.updated-a.updated); });
+    if(!rows.length){
+      var names={open:"open",hold:"on-hold",closed:"closed"};
+      box.innerHTML='<div class="empty">No '+(names[FILTER]||FILTER)+' tickets.</div>';
+      return;
+    }
+    box.innerHTML=rows.map(function(t,i){
+      var sl=t.status==="hold"?"on hold":t.status;
+      var dot="";
+      if(t.status!=="closed"){
+        var dc=(t.last_admin==1)?"wait":"reply";
+        dot='<span class="dot '+dc+'" title="'+(dc==="wait"?"You replied — waiting on them":"They replied — needs you")+'"></span>';
+      }
       return '<div class="tk'+(CUR===t.id?" sel":"")+'" data-id="'+t.id+'" style="animation-delay:'+(i*0.03)+'s">'+
-        '<div class="tt"><b>'+esc(typeLabel(t.type))+'</b><span class="st '+esc(t.status)+'">'+esc(t.status)+'</span></div>'+
+        '<div class="tt"><span class="ttl">'+dot+'<b>'+esc(typeLabel(t.type))+'</b></span><span class="st '+esc(t.status)+'">'+esc(sl)+'</span></div>'+
         '<div class="mu">'+(ADMIN?('<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>'+esc(t.username||"user")+' · '):'')+when(t.updated)+'</div></div>';
     }).join("");
     Array.prototype.forEach.call(box.querySelectorAll(".tk"),function(n){ n.addEventListener("click",function(){ openTicket(n.getAttribute("data-id")); }); });
@@ -3507,6 +3548,19 @@ const TICKETS_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
   }
 
   el("newBtn").addEventListener("click",startFlow);
+
+  Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(b){
+    b.addEventListener("click",function(){
+      FILTER=b.getAttribute("data-f");
+      Array.prototype.forEach.call(document.querySelectorAll(".fbtn"),function(x){ x.classList.toggle("active",x===b); });
+      renderList();
+    });
+  });
+  el("sortBtn").addEventListener("click",function(){
+    SORTDIR=SORTDIR==="desc"?"asc":"desc";
+    el("sortLbl").textContent=SORTDIR==="desc"?"Newest first":"Oldest first";
+    renderList();
+  });
 
   async function boot(){
     await loadList();
