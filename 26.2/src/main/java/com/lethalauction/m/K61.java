@@ -249,10 +249,18 @@ implements HudElement {
         int shown = Math.min(n, maxRows);
         int listTop = 68;
         int H = n > 0 ? listTop + Math.max(rowH, shown * rowH) + 6 : 64;
-        // dark panel, no bright accent bar — matches the reference
-        K18.a(g, 0, 0, W, H, 11, -436207616, 0x1EFFFFFF);
+        // frosted-glass panel: a white->black vertical gradient that follows the rounded
+        // corners, plus a clean white outline — matching the client's other frosted cards.
+        K27.glassGrad(g, 0, 0, W, H, 11, 0x46B8C0CC, 0xCC06080C);
+        K18.a(g, 0, 0, W, H, 11, 0, K18.a(-1, 0.30f));
         // header: GIVEAWAY (left) + ? (right) — vanilla Minecraft font to match the reference
         K18.a(g, "GIVEAWAY", 10.0f, 12.0f, 9.0f, -1, K18.MC);
+        // live entrant count beside the header — kept OFF the "Type in chat" row so it
+        // can never overlap that text.
+        if (n > 0) {
+            float gw = K18.a("GIVEAWAY", 9.0f, K18.MC);
+            K18.a(g, n + " joined", 10.0f + gw + 8.0f, 13.0f, 8.0f, 0xFF4ADE80, K18.MC);
+        }
         K18.c(g, "?", (float)(W - 9), 12.0f, 11.0f, 0xFF8A8F98, K18.MC);
         // live viewer counts, subtle, left of the ?
         float vx = (float)(W - 20);
@@ -291,9 +299,8 @@ implements HudElement {
                 K18.a(g, pv, px, 47.0f, 8.5f, -1, K18.MC);
             }
         }
-        // right column: type-in-chat prompt
+        // right column: type-in-chat prompt (the entrant count now lives in the header)
         K18.a(g, "Type in chat:", 78.0f, 24.0f, 9.0f, 0xFFB9B9C3, K18.MC);
-        if (n > 0) K18.c(g, n + " joined", (float)(W - 9), 24.0f, 8.0f, 0xFF4ADE80, K18.MC);
         K18.a(g, "!join <username>", 78.0f, 37.0f, 11.0f, accHi, K18.MC);
         // subtle progress track with a bright knob (reference style)
         float frac = secs >= 0 && K9.av > 0 ? Math.max(0.0f, Math.min(1.0f, (float)K55.o() / (float)((long)K9.av * 1000L))) : 0.0f;
@@ -307,17 +314,36 @@ implements HudElement {
             K55.C106 e = entries.get(n - 1 - i);
             int ry = listTop + i * rowH;
             int col = K61.platColor(e.b);
+            long age = System.currentTimeMillis() - e.c;
+            // join animation: a freshly joined row eases in from the right, and its head
+            // spins once. Older rows (age past the windows below) sit still.
+            float in = Math.min(1.0f, (float)age / 340.0f);
+            float ease = 1.0f - (1.0f - in) * (1.0f - in);           // easeOutQuad
+            float slide = (1.0f - ease) * 24.0f;
+            var p = g.pose();
+            p.pushMatrix();
+            p.translate(slide, 0.0f);
             K75.Avatar hd = K61.head(e.a);
             if (hd != null) {
-                K18.a(g, hd.id, 8, ry, 11, 11, hd.w, hd.h);
+                if (age < 720L) {                                   // one quick spin on join
+                    float sp = 1.0f - (float)age / 720.0f;
+                    p.pushMatrix();
+                    p.translate(13.5f, (float)ry + 5.5f);
+                    p.rotate(sp * 6.2831855f);
+                    p.translate(-13.5f, -((float)ry + 5.5f));
+                    K18.a(g, hd.id, 8, ry, 11, 11, hd.w, hd.h);
+                    p.popMatrix();
+                } else {
+                    K18.a(g, hd.id, 8, ry, 11, 11, hd.w, hd.h);
+                }
                 K18.a(g, 6, ry + 9, 4, 4, 1, col);
             } else {
                 K18.a(g, 9, ry + 2, 7, 7, 2, col);
             }
             // name left-aligned, right next to the head; age right-aligned, both vertically centred on the head (centre = ry+5.5)
             K18.a(g, K61.b(e.a, 118.0f), 23.0f, (float)ry + 5.5f, 9.5f, -1, K18.MC);
-            long age = System.currentTimeMillis() - e.c;
             K18.c(g, age < 4000L ? "now" : age / 1000L + "s", (float)(W - 8), (float)ry + 5.5f, 9.0f, 0xFF8A8F98, K18.MC);
+            p.popMatrix();
         }
         if (n > shown) {
             K18.b(g, "+" + (n - shown) + " more", (float)W / 2.0f, (float)(listTop + shown * rowH) + 1.0f, 7.5f, 0xFF8A8F98, K18.MC);
