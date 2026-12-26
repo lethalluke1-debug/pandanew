@@ -48,7 +48,7 @@ const KEY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bump this every time the file changes. Open https://lethalclient.com/api/version on the live site:
 // if it shows this exact string, your paste-and-Deploy worked and the newest code is live. If it shows
 // something older (or 404s), Cloudflare is still running an old file and the deploy didn't take.
-const BUILD_VERSION = "2026-12-24-percmc-required";
+const BUILD_VERSION = "2026-12-26-multi-ticket-staff";
 
 // ---------- launch countdown + early-access key ----------
 // Launch: Saturday, October 31 2026 at 1:00 PM Pacific. On that date Pacific is PDT (UTC-7, since
@@ -1998,13 +1998,20 @@ function newId() {
   return hex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-/** The ticket admin: a signed-in user whose email matches the ADMIN_EMAIL secret set in
- *  Cloudflare. No email is hardcoded here; until ADMIN_EMAIL is set, no one is ticket admin. */
+/** Ticket responders: signed-in users whose email is listed in the ADMIN_EMAIL secret set
+ *  in Cloudflare. ADMIN_EMAIL may hold ONE email or MANY, separated by commas, spaces or
+ *  semicolons (e.g. "you@x.com, staff2@y.com, staff3@z.com") — anyone on the list can read
+ *  and reply to every ticket. No email is hardcoded here; until ADMIN_EMAIL is set, no one
+ *  is a ticket responder. */
 function isTicketAdmin(user, env) {
   if (!user || !user.email) return false;
-  const admin = (env.ADMIN_EMAIL || "").trim().toLowerCase();
-  if (!admin) return false;
-  return user.email.trim().toLowerCase() === admin;
+  const list = (env.ADMIN_EMAIL || "")
+    .toLowerCase()
+    .split(/[\s,;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!list.length) return false;
+  return list.includes(user.email.trim().toLowerCase());
 }
 
 async function getProfile(request, env) {
