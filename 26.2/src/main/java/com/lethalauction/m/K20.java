@@ -306,7 +306,9 @@ extends Screen {
     private static C82 b() {
         for (C82 p : C82.values()) {
             if (!p.name().equals(K9.ba)) continue;
-            return p == C82.CROSSHAIR ? C82.STATS : p;
+            if (p == C82.CROSSHAIR) return C82.STATS;
+            if (p == C82.THEME) return C82.AUCTION;   // Theme module removed — fall back to Auction
+            return p;
         }
         return C82.AUCTION;
     }
@@ -724,7 +726,7 @@ extends Screen {
             ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
             if (!this.bmTabShown(pg, presets)) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
@@ -940,7 +942,7 @@ extends Screen {
     private static java.util.List<C82> bmVisibleTabs() {
         java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
             out.add(pg);
         }
         return out;
