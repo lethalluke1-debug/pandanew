@@ -229,33 +229,25 @@ implements HudElement {
         K18.a(g, 12, 12, 60, 60, 10, -15722458);
         // Always render the player's head (the skin-model toggle was removed).
         PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, (PlayerSkin)K27.head(mc), (int)18, (int)18, (int)48);
-        K18.a(g, "SESSION PROFIT", 86.0f, 22.0f, 10.5f, -7695450, K18.b);
+        // Title, big amount, then the win streak stacked directly below it (no balance line).
+        K18.a(g, "PROFIT OF THE DAY", 86.0f, 17.0f, 10.0f, -7695450, K18.b);
         String amount = (up ? "+" : "-") + Auctions.a(Math.abs(profit));
-        K18.a(g, amount, 86.0f, 46.0f, 22.0f, color, K18.c);
-        // Optional win-streak badge, top-right - centred, static, with a brief
-        // +1 / -All popup.
+        K18.a(g, amount, 86.0f, 41.0f, 21.0f, color, K18.c);
+        // Win streak, directly under the profit — "Win streak: N", with a brief +1 / -All popup.
         if (K9.winStreakOn) {
             int orange = 0xFFFF8A3D;
-            float wsCx = 214.0f;
-            // aligned with SESSION PROFIT (label) and the profit amount (number)
-            K18.b(g, "STREAK", wsCx, 22.0f, 10.5f, K18.a(orange, 0.9f), K18.b);
-            K18.b(g, Integer.toString(K9.winStreak), wsCx, 46.0f, 22.0f, orange, K18.c);
+            float wy = 65.0f;
+            K18.a(g, "Win streak: ", 86.0f, wy, 11.0f, -7695450, K18.b);
+            float lw = K18.a("Win streak: ", 11.0f, K18.b);
+            String ws = Integer.toString(K9.winStreak);
+            K18.a(g, ws, 86.0f + lw, wy, 11.0f, orange, K18.b);
             long since = System.currentTimeMillis() - flashAt;
             if (since >= 0L && since < 1100L) {
                 float a = 1.0f - (float)since / 1100.0f;
                 int col = flashWin ? 0xFF4DE07A : 0xFFFF5555;
                 String txt = flashWin ? "+1" : "- All";
-                K18.b(g, txt, wsCx, 63.0f - (1.0f - a) * 6.0f, 11.0f, K18.a(col, a), K18.c);
+                K18.a(g, txt, 86.0f + lw + K18.a(ws + "  ", 11.0f, K18.b), wy, 11.0f, K18.a(col, a), K18.b);
             }
-        }
-        // Earned / Spent / Taxes details live in the Transactions tab, not here.
-        // Bottom-right: your current DonutSMP money, read from the tab list.
-        String bal = K27.balance(mc);
-        if (bal != null && !bal.isEmpty()) {
-            int money = -12200829;
-            float valW = K18.a(bal, 11.0f, K18.c);
-            K18.c(g, bal, 243.0f, 74.0f, 11.0f, money, K18.c);
-            K18.c(g, "Balance: ", 243.0f - valW, 74.0f, 11.0f, -9735291, K18.c);
         }
         p.popMatrix();
     }
