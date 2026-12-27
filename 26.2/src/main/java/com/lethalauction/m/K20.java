@@ -306,9 +306,7 @@ extends Screen {
     private static C82 b() {
         for (C82 p : C82.values()) {
             if (!p.name().equals(K9.ba)) continue;
-            if (p == C82.CROSSHAIR) return C82.STATS;
-            if (p == C82.THEME) return C82.AUCTION;   // Theme module removed — fall back to Auction
-            return p;
+            return p == C82.CROSSHAIR ? C82.STATS : p;
         }
         return C82.AUCTION;
     }
@@ -410,24 +408,16 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        // Frosted-glass main window: a white->black vertical gradient that follows the
-        // rounded corners, plus a clean white outline — the same look as the profit and
-        // giveaway cards. Fades in with the window (this.ao is the open-animation alpha).
-        // Frosted glass — the SAME recipe as the profit card: a light -> near-black vertical
-        // gradient that follows the rounded corners, a white highlight line along the top,
-        // a clean white outline and a soft drop shadow. Transparent and glassy. Fades in
-        // with the window (this.ao is the open-animation alpha).
-        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.26f * this.ao));    // soft drop shadow
-        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x50C8D0DA, this.ao), K18.a(0xA805070C, this.ao));
-        K18.a(g, 20, 1, 996, 1, K18.a(-1, 0.28f * this.ao));                   // white highlight line (top)
-        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.42f * this.ao));          // crisp white outline
-        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.12f * this.ao));                 // subtle sidebar divider
+        K18.a(g, E, 0, 0, 1036, 518, 2072, 1036, this.a(-1));
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            // one clean glass sheet (no second panel) — just a neutral header divider
-            K18.a(g, 241, 48, 776, 1, K18.a(-1, 0.14f));
+            // Glass auction panel: a white->black vertical gradient that follows the
+            // rounded corners, plus a clean white outline — matching the profit/music card.
+            K27.glassGrad(g, 232, 7, 795, 502, 16, 0x8CC8D0DA, 0xDE06080C);
+            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.32f));
+            K18.a(g, 241, 48, 776, 1, this.ak);
         }
         this.a(g);
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
@@ -728,7 +718,7 @@ extends Screen {
             ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
             if (!this.bmTabShown(pg, presets)) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
@@ -944,7 +934,7 @@ extends Screen {
     private static java.util.List<C82> bmVisibleTabs() {
         java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
             out.add(pg);
         }
         return out;
