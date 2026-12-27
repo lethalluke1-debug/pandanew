@@ -411,18 +411,19 @@ extends Screen {
         // Frosted-glass main window: a white->black vertical gradient that follows the
         // rounded corners, plus a clean white outline — the same look as the profit and
         // giveaway cards. Fades in with the window (this.ao is the open-animation alpha).
-        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x8CC2CAD6, this.ao), K18.a(0xEC05070C, this.ao));
-        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.30f * this.ao));          // crisp white outline
+        // Clear black & white frosted glass — pure white->black, no theme-color tint.
+        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x66FFFFFF, this.ao), K18.a(0xCC000000, this.ao));
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.28f * this.ao));          // crisp white outline
         K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.14f * this.ao));                 // subtle sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            // content area: a subtle raised glass panel layered over the window frost, so
-            // the list reads as its own pane without fighting the window gradient.
-            K27.glassGrad(g, 232, 7, 795, 502, 16, K18.a(0x3EC2CAD6, this.ao), K18.a(0x7205070C, this.ao));
-            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.20f * this.ao));
-            K18.a(g, 241, 48, 776, 1, this.ak);
+            // content area: a subtle, clearer raised white->black glass pane over the
+            // window frost, so the list reads as its own panel (still no theme tint).
+            K27.glassGrad(g, 232, 7, 795, 502, 16, K18.a(0x2CFFFFFF, this.ao), K18.a(0x5C000000, this.ao));
+            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.18f * this.ao));
+            K18.a(g, 241, 48, 776, 1, K18.a(-1, 0.16f));                       // neutral divider (was theme accent)
         }
         this.a(g);
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
