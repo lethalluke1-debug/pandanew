@@ -408,15 +408,20 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, E, 0, 0, 1036, 518, 2072, 1036, this.a(-1));
+        // Frosted-glass main window: a white->black vertical gradient that follows the
+        // rounded corners, plus a clean white outline — the same look as the profit and
+        // giveaway cards. Fades in with the window (this.ao is the open-animation alpha).
+        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x8CC2CAD6, this.ao), K18.a(0xEC05070C, this.ao));
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.30f * this.ao));          // crisp white outline
+        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.14f * this.ao));                 // subtle sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            // Glass auction panel: a white->black vertical gradient that follows the
-            // rounded corners, plus a clean white outline — matching the profit/music card.
-            K27.glassGrad(g, 232, 7, 795, 502, 16, 0x8CC8D0DA, 0xDE06080C);
-            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.32f));
+            // content area: a subtle raised glass panel layered over the window frost, so
+            // the list reads as its own pane without fighting the window gradient.
+            K27.glassGrad(g, 232, 7, 795, 502, 16, K18.a(0x3EC2CAD6, this.ao), K18.a(0x7205070C, this.ao));
+            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.20f * this.ao));
             K18.a(g, 241, 48, 776, 1, this.ak);
         }
         this.a(g);
