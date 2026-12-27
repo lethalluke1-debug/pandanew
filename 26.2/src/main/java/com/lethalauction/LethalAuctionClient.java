@@ -300,7 +300,8 @@ implements ClientModInitializer {
                 Auctions.C67 result;
                 if (K37.b()) {
                     Transactions.a(plain);
-                    K55.a(plain);
+                    // (pay-to-join removed) — paying no longer auto-enters a giveaway; only the
+                    // "!join" chat command adds entries.
                 }
                 if ((result = Auctions.b(plain)) != null) {
                     LethalAuctionClient.onBidResult(result, plain);
