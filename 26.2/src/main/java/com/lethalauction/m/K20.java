@@ -413,10 +413,11 @@ extends Screen {
         // highlight line, a clean white outline and a soft drop shadow. Fades in (this.ao).
         // CLEAR frosted glass: a see-through dark tint so the game world shows through
         // (no bright/white fill, no highlight line) with only a faint edge. Fades in (this.ao).
-        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.18f * this.ao));   // very soft shadow
-        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x380C1018, this.ao), K18.a(0x66060910, this.ao));
-        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.14f * this.ao));         // faint thin edge
-        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.07f * this.ao));               // faint sidebar divider
+        // No panel fill or tint at all — the vanilla frosted (blurred) menu backdrop shows
+        // straight through behind the tabs and content. We draw only a clean thin outline so
+        // the window keeps a defined edge, plus a faint sidebar divider. No color, no grey.
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.22f * this.ao));         // clean thin outline only
+        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.08f * this.ao));               // faint sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
@@ -462,7 +463,8 @@ extends Screen {
         this.a(g, wbX, wbY, wbW, wbH, "Creator Apply/Support",
             this.a(wbHov ? -14538173 : -15592942), this.a(this.ak), this.a(-1),
             () -> this.openUrl("https://lethalclient.com/tickets"));
-        this.xmas(g);
+        // Christmas overlay (santa, lights, snow) removed.
+        // this.xmas(g);
         if (this.O == C82.MUSIC) {
             this.nowPlayingCard(g);
         }
