@@ -48,6 +48,7 @@ import com.lethalauction.auction.Auctions;
 import com.lethalauction.auction.Transactions;
 import com.lethalauction.m.K12;
 import com.lethalauction.m.K62;
+import com.lethalauction.m.K77;
 import com.lethalauction.m.K15;
 import com.lethalauction.m.K16;
 import com.lethalauction.m.K19;
@@ -229,7 +230,16 @@ implements ClientModInitializer {
         LevelRenderEvents.COLLECT_SUBMITS.register(K53::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K12::a);
         LevelRenderEvents.COLLECT_SUBMITS.register(K62::render);
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> K62.reload());
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            K62.reload();
+            // Auto-connect Twitch/YouTube chat on join if handles are saved, so you never
+            // have to hit Connect each time you load into the game.
+            boolean hasTw = K9.ae != null && !K9.ae.trim().isEmpty();
+            boolean hasYt = K9.af != null && !K9.af.trim().isEmpty();
+            if ((hasTw || hasYt) && !K77.running()) {
+                try { K77.connect(); } catch (Throwable ignored) {}
+            }
+        });
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer) {
                 AvatarRenderer avatar = (AvatarRenderer)renderer;
