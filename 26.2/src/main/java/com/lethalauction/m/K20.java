@@ -306,7 +306,7 @@ extends Screen {
     private static C82 b() {
         for (C82 p : C82.values()) {
             if (!p.name().equals(K9.ba)) continue;
-            return p == C82.CROSSHAIR ? C82.STATS : p;
+            return p == C82.CROSSHAIR ? C82.STATS : (p == C82.THEME ? C82.AUCTION : p);
         }
         return C82.AUCTION;
     }
@@ -411,11 +411,12 @@ extends Screen {
         // Glassy white->black GUI: the WHOLE window is one frosted-glass sheet (profit-card
         // recipe) — a light->near-black gradient that follows the rounded corners, a white
         // highlight line, a clean white outline and a soft drop shadow. Fades in (this.ao).
-        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.30f * this.ao));   // soft drop shadow
-        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x3C141A24, this.ao), K18.a(0xCA080B12, this.ao));
-        K18.a(g, 20, 1, 996, 1, K18.a(-1, 0.18f * this.ao));                  // subtle top highlight
-        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.28f * this.ao));         // clean thin white outline
-        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.10f * this.ao));               // subtle sidebar divider
+        // CLEAR frosted glass: a see-through dark tint so the game world shows through
+        // (no bright/white fill, no highlight line) with only a faint edge. Fades in (this.ao).
+        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.18f * this.ao));   // very soft shadow
+        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x380C1018, this.ao), K18.a(0x66060910, this.ao));
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.14f * this.ao));         // faint thin edge
+        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.07f * this.ao));               // faint sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
@@ -721,7 +722,7 @@ extends Screen {
             ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
             if (!this.bmTabShown(pg, presets)) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
@@ -937,7 +938,7 @@ extends Screen {
     private static java.util.List<C82> bmVisibleTabs() {
         java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.THEME) continue;
             out.add(pg);
         }
         return out;
