@@ -384,9 +384,9 @@ extends Screen {
     }
 
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-        if (this.minecraft.level != null && !K9.e) {
-            this.extractMenuBackground(g);
-        } else {
+        // Background fully removed: in-game the menu sits directly on the world — no blur,
+        // no dim, no fill. Only draw the default backdrop when there's no world (main menu).
+        if (this.minecraft.level == null) {
             super.extractBackground(g, mouseX, mouseY, partialTick);
         }
     }
