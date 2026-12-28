@@ -408,16 +408,19 @@ extends Screen {
         p.pushMatrix();
         p.translate(this.W, this.X);
         p.scale(this.V);
-        K18.a(g, E, 0, 0, 1036, 518, 2072, 1036, this.a(-1));
+        // Glassy white->black GUI: the WHOLE window is one frosted-glass sheet (profit-card
+        // recipe) — a light->near-black gradient that follows the rounded corners, a white
+        // highlight line, a clean white outline and a soft drop shadow. Fades in (this.ao).
+        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.26f * this.ao));   // soft drop shadow
+        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x4EC8D0DA, this.ao), K18.a(0xB405070C, this.ao));
+        K18.a(g, 20, 1, 996, 1, K18.a(-1, 0.26f * this.ao));                  // white highlight line
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.40f * this.ao));         // clean white outline
+        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.12f * this.ao));               // subtle sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
         } else {
-            // Glass auction panel: a white->black vertical gradient that follows the
-            // rounded corners, plus a clean white outline — matching the profit/music card.
-            K27.glassGrad(g, 232, 7, 795, 502, 16, 0x8CC8D0DA, 0xDE06080C);
-            K18.a(g, 232, 7, 795, 502, 16, 0, K18.a(-1, 0.32f));
-            K18.a(g, 241, 48, 776, 1, this.ak);
+            K18.a(g, 241, 48, 776, 1, K18.a(-1, 0.12f * this.ao));            // header divider (neutral)
         }
         this.a(g);
         float k = Math.min(1.0f, (float)(System.currentTimeMillis() - this.Y) / 320.0f);
@@ -1431,15 +1434,16 @@ extends Screen {
 
     private int a(GuiGraphicsExtractor g, int t) {
         long each2;
-        int cardFill = this.a(this.a(-15462119, 0.07f));
-        int cardBorder = this.a(-14804444, 0.12f);
+        // translucent glass panels so the window frost shows through the whole tab
+        int cardFill = K18.a(0x3C0C1626, this.ao);
+        int cardBorder = K18.a(-1, 0.10f * this.ao);
         List<ItemStack> list = this.i();
         K18.a(g, 235, 58, 405, 447, 12, cardFill, cardBorder);
         K18.a(g, 254.0f, 76.0f, 3.5f, this.ak);
         K18.a(g, "New Auction", 263.0f, 76.0f, 13.5f, -789515, K18.c);
         K18.c(g, list.size() + (list.size() == 1 ? " item" : " items"), 627.0f, 76.0f, 12.0f, -5001030, K18.a);
         this.a(g, this.aw, 247, 92, 381, 28, "Search items...");
-        K18.a(g, 247, 128, 381, 369, 10, this.a(-15987951), -14541270);
+        K18.a(g, 247, 128, 381, 369, 10, K18.a(0x380A1120, this.ao), K18.a(-1, 0.08f * this.ao));
         int x0 = 255;
         int y0 = 136;
         int viewH = 353;
@@ -1533,7 +1537,8 @@ extends Screen {
                 this.aK = 0;
             });
         }
-        this.b(g);
+        // Standard/Reset mode tabs removed — the New Auction form is always Standard mode.
+        this.aI = false;
         if (this.aI) {
             return this.b(g, t);
         }
