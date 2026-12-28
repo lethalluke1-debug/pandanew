@@ -14,12 +14,14 @@ public final class K32 {
     private K32() {
     }
 
+    // Themes stripped for now: a fixed neutral off-white accent so the GUI is monochrome
+    // (clear frosted look, no theme-color tint).
     public static int a() {
-        return 0xFF000000 | K20.a(K9.b, 0);
+        return 0xFFD2D7E0;
     }
 
     public static int b() {
-        return K9.b >= 0 ? K32.a() : -5893637;
+        return 0xFFD2D7E0;
     }
 
     public static int c() {

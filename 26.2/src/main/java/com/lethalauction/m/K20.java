@@ -411,11 +411,11 @@ extends Screen {
         // Glassy white->black GUI: the WHOLE window is one frosted-glass sheet (profit-card
         // recipe) — a light->near-black gradient that follows the rounded corners, a white
         // highlight line, a clean white outline and a soft drop shadow. Fades in (this.ao).
-        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.26f * this.ao));   // soft drop shadow
-        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x4EC8D0DA, this.ao), K18.a(0xB405070C, this.ao));
-        K18.a(g, 20, 1, 996, 1, K18.a(-1, 0.26f * this.ao));                  // white highlight line
-        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.40f * this.ao));         // clean white outline
-        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.12f * this.ao));               // subtle sidebar divider
+        K18.a(g, -4, -2, 1044, 524, 22, K18.a(-16777216, 0.30f * this.ao));   // soft drop shadow
+        K27.glassGrad(g, 0, 0, 1036, 518, 20, K18.a(0x3C141A24, this.ao), K18.a(0xCA080B12, this.ao));
+        K18.a(g, 20, 1, 996, 1, K18.a(-1, 0.18f * this.ao));                  // subtle top highlight
+        K18.a(g, 0, 0, 1036, 518, 20, 0, K18.a(-1, 0.28f * this.ao));         // clean thin white outline
+        K18.a(g, 232, 11, 1, 496, K18.a(-1, 0.10f * this.ao));               // subtle sidebar divider
         this.a(g, this.a((double)mouseX), this.b((double)mouseY));
         if (K9.f) {
             K18.a(g, G, 232, 7, 795, 502, 1590, 1004, this.a(this.an));
