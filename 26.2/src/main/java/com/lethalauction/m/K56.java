@@ -120,25 +120,45 @@ final class K56 {
     // a few "skins" so the crowd isn't all Steve: normal tones, plus zombie / husk / pale
     private static final int[] SKIN = new int[]{0xFFD9A066, 0xFFF0C8A0, 0xFFB5794B, 0xFF8D5A3A, 0xFF5FA860, 0xFFC98F6B, 0xFF7FA98A, 0xFFE8D2B0};
     private static final int ZOMBIE = 0xFF5FA860, HUSK = 0xFF7FA98A;
+    // darker, shaded variant of a colour (lerp toward black) for cheap 2-tone shading
+    private static int shade(int c) { return K18.a(c, 0xFF000000, 0.24f); }
     private static void figure(GuiGraphicsExtractor g, float cx, float feetY, float h, int shirt, float a, int idx) {
         int skin = SKIN[Math.floorMod(idx * 5 + 1, SKIN.length)];
         boolean mob = skin == ZOMBIE || skin == HUSK;
         int pants = mob ? 0xFF35506E : 0xFF3C4A6B;
         int sh = mob ? (skin == ZOMBIE ? 0xFF2E6B8E : 0xFF9C8A5E) : shirt;   // mobs wear their own torn shirt
+        int skinD = shade(skin), shD = shade(sh), pantsD = shade(pants);
         float hd = h * 0.34f;
         float bodyH = h * 0.38f;
         float legH = Math.max(2.0f, h - hd - bodyH);
         float w = h * 0.5f;
         float topY = feetY - h;
-        K18.a(g, Math.round(cx - hd / 2.0f), Math.round(topY), Math.max(2, Math.round(hd)), Math.max(2, Math.round(hd)), 1, K18.a(skin, a));
+        // soft ground shadow so the figure sits in the scene
+        K18.a(g, Math.round(cx - w * 0.5f), Math.round(feetY), Math.max(4, Math.round(w)), 3, 2, K18.a(0xFF000000, a * 0.20f));
+        float ly = topY + hd + bodyH;
+        // legs (front lit + shaded)
+        K18.a(g, Math.round(cx - w * 0.28f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, a));
+        K18.a(g, Math.round(cx + w * 0.06f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pantsD, a));
+        // arms down the sides
+        int armW = Math.max(1, Math.round(w * 0.16f));
+        int armH = Math.max(1, Math.round(bodyH * 0.85f));
+        K18.a(g, Math.round(cx - w * 0.46f), Math.round(topY + hd + 1.0f), armW, armH, 1, K18.a(skin, a));
+        K18.a(g, Math.round(cx + w * 0.46f - armW), Math.round(topY + hd + 1.0f), armW, armH, 1, K18.a(skinD, a));
+        // torso (two-tone)
+        int bodyW = Math.max(2, Math.round(w * 0.6f));
+        K18.a(g, Math.round(cx - w * 0.3f), Math.round(topY + hd), bodyW, Math.max(2, Math.round(bodyH)), 1, K18.a(sh, a));
+        K18.a(g, Math.round(cx), Math.round(topY + hd), Math.max(1, Math.round(bodyW * 0.5f)), Math.max(2, Math.round(bodyH)), 1, K18.a(shD, a));
+        // head + shaded half
+        int hdw = Math.max(2, Math.round(hd));
+        K18.a(g, Math.round(cx - hd / 2.0f), Math.round(topY), hdw, hdw, 1, K18.a(skin, a));
+        K18.a(g, Math.round(cx), Math.round(topY), Math.max(1, Math.round(hdw * 0.5f)), hdw, 1, K18.a(skinD, a));
+        // hair / scalp
+        K18.a(g, Math.round(cx - hd / 2.0f), Math.round(topY), hdw, Math.max(1, Math.round(hd * 0.24f)), 1, K18.a(mob ? 0xFF27402C : 0xFF36271C, a));
+        // eyes
         int ew = Math.max(1, Math.round(hd * 0.16f));
-        int eye = mob ? 0xFF101A10 : 0xFF27314A;
+        int eye = mob ? 0xFFB13A2A : 0xFF27314A;
         K18.a(g, Math.round(cx - hd * 0.26f), Math.round(topY + hd * 0.42f), ew, ew, K18.a(eye, a));
         K18.a(g, Math.round(cx + hd * 0.12f), Math.round(topY + hd * 0.42f), ew, ew, K18.a(eye, a));
-        K18.a(g, Math.round(cx - w * 0.3f), Math.round(topY + hd), Math.max(2, Math.round(w * 0.6f)), Math.max(2, Math.round(bodyH)), 1, K18.a(sh, a));
-        float ly = topY + hd + bodyH;
-        K18.a(g, Math.round(cx - w * 0.28f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, a));
-        K18.a(g, Math.round(cx + w * 0.06f), Math.round(ly), Math.max(1, Math.round(w * 0.22f)), Math.max(1, Math.round(legH)), 1, K18.a(pants, a));
     }
     // figure with the username chip under it
     private static void who(GuiGraphicsExtractor g, String nm, float cx, float feetY, float h, int shirt, float a, boolean win, float maxW, int idx) {
