@@ -668,7 +668,7 @@ extends Screen {
         if (K9.f) {
             K18.a(g, F, 8, 7, 215, 500, 430, 1000, this.a(this.an));
         } else {
-            K18.a(g, 8, 7, 215, 500, 14, this.a(-15593192), -14278100);
+            K18.a(g, 8, 7, 215, 500, 14, 0, K18.a(-1, 0.16f * this.ao));   // sidebar: no fill, thin outline only
         }
         K18.a(g, 24, 25, 40, 40, 12, K18.a(this.ak, 0.22f));
         K18.a(g, 26, 27, 36, 36, 10, this.al);
@@ -1377,7 +1377,7 @@ extends Screen {
     }
 
     private void a(GuiGraphicsExtractor g) {
-        K18.a(g, 235, 11, 779, 36, 10, this.a(-15658471));
+        K18.a(g, 235, 11, 779, 36, 10, 0, K18.a(-1, 0.14f * this.ao));   // top bar: no fill, thin outline only
         float hx = 253.0f;
         K18.a(g, "Hello, ", hx, 29.0f, 13.0f, -3947572, K18.a);
         K18.a(g, K20.g(), hx + K18.a("Hello, ", 13.0f, K18.a), 29.0f, 13.0f, -789515, K18.c);
@@ -1437,16 +1437,16 @@ extends Screen {
 
     private int a(GuiGraphicsExtractor g, int t) {
         long each2;
-        // translucent glass panels so the window frost shows through the whole tab
-        int cardFill = K18.a(0x3C0C1626, this.ao);
-        int cardBorder = K18.a(-1, 0.10f * this.ao);
+        // no panel fill — cards are outline-only so there's no grey background box
+        int cardFill = 0;
+        int cardBorder = K18.a(-1, 0.12f * this.ao);
         List<ItemStack> list = this.i();
         K18.a(g, 235, 58, 405, 447, 12, cardFill, cardBorder);
         K18.a(g, 254.0f, 76.0f, 3.5f, this.ak);
         K18.a(g, "New Auction", 263.0f, 76.0f, 13.5f, -789515, K18.c);
         K18.c(g, list.size() + (list.size() == 1 ? " item" : " items"), 627.0f, 76.0f, 12.0f, -5001030, K18.a);
         this.a(g, this.aw, 247, 92, 381, 28, "Search items...");
-        K18.a(g, 247, 128, 381, 369, 10, K18.a(0x380A1120, this.ao), K18.a(-1, 0.08f * this.ao));
+        K18.a(g, 247, 128, 381, 369, 10, 0, K18.a(-1, 0.08f * this.ao));   // item grid: no fill
         int x0 = 255;
         int y0 = 136;
         int viewH = 353;
