@@ -324,6 +324,12 @@ final class K56 {
         frame(g, ax, ay, aw, ah, 0xFFE0453E);
         int[] A = arena(g, ax, ay, aw, ah);
         int ix = A[0], iy = A[1], iw = A[2], ih = A[3];
+        // ---- themed nether arena backdrop ----
+        K18.a(g, ix, iy, iw, ih, 6, 0xFF18110C, 0xFF3C2C22);                       // basalt floor base + obsidian rim
+        for (int gl = 0; gl < 5; ++gl) {                                            // warm lava uplight rising from the floor
+            int gh = Math.max(3, ih / 7);
+            K18.a(g, ix + 2, iy + ih - 2 - (gl + 1) * gh, iw - 4, gh, K18.a(0xFFFF5A1E, 0.09f - gl * 0.015f));
+        }
         int CAP = Math.min(Math.max(n, 1), 120);
         int[] vs = vis(n, winner, CAP);
         int m = vs.length;
