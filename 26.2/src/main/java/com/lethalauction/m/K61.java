@@ -43,8 +43,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -141,78 +139,16 @@ implements HudElement {
             float zin = K61.clamp01(age / 500.0f);
             float cy = (float)H * 0.46f;
             float big = 72.0f + 54.0f * K61.a(zin);          // pop-scale the figure in
-            // Real 3D model winner reveal: render a full rotating player model on the podium
-            // when we're in-world; fall back to the 2D hero figure otherwise.
-            Minecraft rmc = Minecraft.getInstance();
-            if (rmc.player != null) {
-                // soft spotlight glow behind the model
-                K18.a(g, (float)W / 2.0f, cy, big * 1.15f, K18.a(acc, 0.16f));
-                K18.a(g, (float)W / 2.0f, cy, big * 0.78f, K18.a(acc, 0.14f));
-                int cxp = W / 2, cyp = Math.round(cy + big * 0.5f);
-                int half = Math.round(big);
-                int x0 = cxp - half, x1 = cxp + half;
-                int y0 = Math.round(cy - big * 0.75f), y1 = cyp + Math.round(big * 0.2f);
-                int size = Math.max(10, Math.round(big * 0.95f));
-                // slow turntable: swing the look target so the model rotates on its podium
-                float ang = (float)((System.currentTimeMillis() % 5000L) / 5000.0 * Math.PI * 2.0);
-                float lookX = cxp + (float)Math.sin(ang) * 900.0f;
-                float lookY = cyp - big * 1.4f;
-                InventoryScreen.extractEntityInInventoryFollowsMouse((GuiGraphicsExtractor)g, x0, y0, x1, y1, size, 0.0625f, lookX, lookY, (LivingEntity)rmc.player);
-            } else {
-                K56.bigFigure(g, (float)W / 2.0f, cy + big * 0.5f, big, widx);
-            }
-            // ---------- winner banner (bottom), styled like a stream giveaway card ----------
-            java.util.List<K55.C106> el = K55.b();
-            K55.C106 went = (widx >= 0 && widx < el.size()) ? el.get(widx) : null;
-            String plat = went == null || went.b == null ? "" : went.b;
-            boolean isTw = plat.equalsIgnoreCase("twitch");
-            boolean isYt = plat.equalsIgnoreCase("youtube");
-            String platLabel = isTw ? "Twitch" : (isYt ? "YouTube" : null);
-            int platCol = isTw ? 0xFFB69BFF : (isYt ? 0xFFFF6A7A : 0xFF9AA2AE);
+            K56.bigFigure(g, (float)W / 2.0f, cy + big * 0.5f, big, widx);
+            K18.b(g, "WINNER", (float)W / 2.0f, cy - big * 0.5f - 24.0f, 20.0f, acc, K18.MC);
+            // username centred between the figure and the prize line
+            float ny = cy + big * 0.5f + 30.0f;
+            K18.b(g, win, (float)W / 2.0f + 2.0f, ny + 2.0f, 34.0f, 0xCC000000, K18.MC);
+            K18.b(g, win, (float)W / 2.0f, ny, 34.0f, goldHi, K18.MC);
             String prize = K9.bh == null ? "" : K9.bh.trim();
-            float pop = K61.a(K61.clamp01(age / 480.0f));
-
-            float bw = Math.min(640.0f, (float)W * 0.72f);
-            float bh = 96.0f;
-            float bx = ((float)W - bw) / 2.0f;
-            float byy = (float)H - bh - 88.0f;
-            K18.a(g, Math.round(bx - 4.0f), Math.round(byy - 4.0f), Math.round(bw + 8.0f), Math.round(bh + 8.0f), 18, K18.a(gold, 0.16f * pop)); // gold halo
-            K18.a(g, Math.round(bx), Math.round(byy), Math.round(bw), Math.round(bh), 15, K18.a(0xF00E1017, pop), K18.a(gold, pop)); // card + gold rim
-            K18.a(g, Math.round(bx + 14.0f), Math.round(byy + 1.0f), Math.round(bw - 28.0f), 1, K18.a(-1, 0.18f * pop));       // top sheen
-            // face (left): viewers have no MC skin, so this uses the client's skin as the avatar
-            float fsz = bh - 30.0f;
-            float fx = bx + 16.0f, fy = byy + 15.0f;
-            K18.a(g, Math.round(fx - 3.0f), Math.round(fy - 3.0f), Math.round(fsz + 6.0f), Math.round(fsz + 6.0f), 6, K18.a(gold, 0.22f * pop), K18.a(gold, 0.5f * pop));
-            if (rmc.player != null) {
-                PlayerFaceExtractor.extractRenderState((GuiGraphicsExtractor)g, rmc.player.getSkin(), Math.round(fx), Math.round(fy), Math.round(fsz));
-            }
-            // WINNER + name + platform (left aligned)
-            float tx = fx + fsz + 18.0f;
-            K18.a(g, "WINNER", tx, byy + 20.0f, 10.0f, K18.a(gold, pop), K18.MC);
-            float nmSize = win != null && win.length() > 14 ? 20.0f : 26.0f;
-            K18.a(g, win, tx + 1.5f, byy + 38.0f + 1.5f, nmSize, K18.a(0xCC000000, pop), K18.MC);
-            K18.a(g, win, tx, byy + 38.0f, nmSize, K18.a(goldHi, pop), K18.MC);
-            if (platLabel != null) {
-                K18.a(g, platLabel + ": " + win, tx, byy + bh - 16.0f, 9.0f, K18.a(platCol, pop), K18.MC);
-            }
-            // WINS badge (right)
             if (!prize.isEmpty()) {
-                float gw = 156.0f, gh = bh - 30.0f;
-                float gx = bx + bw - gw - 15.0f, gy = byy + 15.0f;
-                K18.a(g, Math.round(gx), Math.round(gy), Math.round(gw), Math.round(gh), 11, K18.a(0xFF1C7A3A, pop), K18.a(0xFF52E888, pop));
-                K18.b(g, "WINS", gx + gw / 2.0f, gy + 15.0f, 9.0f, K18.a(0xFFBFF5D2, pop), K18.MC);
-                K18.b(g, prize.toUpperCase(java.util.Locale.ROOT), gx + gw / 2.0f, gy + gh - 14.0f, 14.0f, K18.a(-1, pop), K18.MC);
+                K18.b(g, "wins " + prize, (float)W / 2.0f, ny + 34.0f, 16.0f, gold, K18.MC);
             }
-            // Play again / Close buttons (visual) + ESC hint
-            float btY = byy + bh + 16.0f;
-            float btW = 150.0f, btH = 30.0f, gap2 = 18.0f;
-            float paX = (float)W / 2.0f - btW - gap2 / 2.0f;
-            K18.a(g, Math.round(paX), Math.round(btY), Math.round(btW), Math.round(btH), 8, K18.a(0xFF222A42, pop), K18.a(-1, 0.18f * pop));
-            K18.b(g, "Play again", paX + btW / 2.0f, btY + btH / 2.0f + 0.5f, 11.0f, K18.a(-1, pop), K18.MC);
-            float clX = (float)W / 2.0f + gap2 / 2.0f;
-            K18.a(g, Math.round(clX), Math.round(btY), Math.round(btW), Math.round(btH), 8, K18.a(gold, pop), K18.a(gold, pop));
-            K18.b(g, "Close", clX + btW / 2.0f, btY + btH / 2.0f + 0.5f, 11.0f, K18.a(0xFF1A1206, pop), K18.MC);
-            K18.b(g, "Press ESC to close", (float)W / 2.0f, btY + btH + 13.0f, 8.0f, K18.a(-1, 0.5f * pop), K18.MC);
         } else {
             // Announcement plays fully FIRST, then the game fades in (no overlap) full-screen.
             float prog = K55.r();
