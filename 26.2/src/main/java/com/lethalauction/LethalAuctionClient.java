@@ -49,6 +49,7 @@ import com.lethalauction.auction.Transactions;
 import com.lethalauction.m.K12;
 import com.lethalauction.m.K62;
 import com.lethalauction.m.K77;
+import com.lethalauction.m.K83;
 import com.lethalauction.m.K15;
 import com.lethalauction.m.K16;
 import com.lethalauction.m.K19;
@@ -330,6 +331,7 @@ implements ClientModInitializer {
             K40.a(mc);
             K46.a(mc);
             K55.s();
+            K83.a(mc);
             K38.a(mc);
             K12.d(mc);
             while (figureWaypoint.consumeClick()) {

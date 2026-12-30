@@ -60,6 +60,10 @@ public final class K9 {
     public static int H = 1;
     public static boolean I = true;
     public static int J = 0;
+    // Weather tab: client-side weather (0 off, 1 clear, 2 rain, 3 rain+thunder)
+    public static int weatherMode = 0;
+    // Weather tab: client-side time lock (0 off, 1 sunrise, 2 day, 3 sunset, 4 night, 5 keep)
+    public static int timeMode = 0;
     public static boolean K = true;
     public static boolean L = false;
     public static boolean M = true;
@@ -194,6 +198,8 @@ public final class K9 {
             e = Boolean.parseBoolean(p.getProperty("frostedBlur", "true"));
             f = Boolean.parseBoolean(p.getProperty("ambientBackground", "true"));
             g = Boolean.parseBoolean(p.getProperty("moduleSound", "true"));
+            try { weatherMode = Integer.parseInt(p.getProperty("weatherMode", "0")); } catch (NumberFormatException ignored) { weatherMode = 0; }
+            try { timeMode = Integer.parseInt(p.getProperty("timeMode", "0")); } catch (NumberFormatException ignored) { timeMode = 0; }
             bookmarksShown = Boolean.parseBoolean(p.getProperty("bookmarksShown", Boolean.toString(bookmarksShown)));
             bookmarks = p.getProperty("bookmarks", bookmarks);
             bookmarkPresets = p.getProperty("bookmarkPresets", bookmarkPresets);
@@ -360,6 +366,8 @@ public final class K9 {
         p.setProperty("frostedBlur", Boolean.toString(e));
         p.setProperty("ambientBackground", Boolean.toString(f));
         p.setProperty("moduleSound", Boolean.toString(g));
+        p.setProperty("weatherMode", Integer.toString(weatherMode));
+        p.setProperty("timeMode", Integer.toString(timeMode));
         p.setProperty("lastPage", ba);
         p.setProperty("formMinBid", bb);
         p.setProperty("formQuantity", bc);

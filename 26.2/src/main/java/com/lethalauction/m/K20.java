@@ -449,6 +449,7 @@ extends Screen {
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
             case 14 -> this.liveStreams(g, top);
+            case 15 -> this.weather(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -4882,6 +4883,72 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         return y + 70;
     }
 
+    // Weather tab: force client-side weather + lock the time of day. Everything here is
+    // local-only (see K83) — it changes what the player sees, never the server.
+    private int weather(GuiGraphicsExtractor g, int t) {
+        int head = K18.a(this.ak, -1, 0.05f);
+        int cardFill = this.a(this.a(-15462119, 0.07f));
+        int cardBorder = this.a(-14804444, 0.12f);
+        K18.b(g, K22.a(60022), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
+        K18.a(g, "Weather", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
+        K18.a(g, "Force the weather and lock the time of day \u2014 only on your screen.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
+        int px = 235;
+        int pw = 778;
+        int y = t + 124;
+
+        // ---- weather row ----
+        K18.a(g, "WEATHER", (float)(px + 2), (float)y, 11.0f, -7568235, K18.c);
+        y += 18;
+        String[] wNames = new String[]{"Off", "Clear", "Rain", "Rain + Thunder"};
+        int wcols = 4;
+        int wgap = 10;
+        int wcw = (pw - wgap * (wcols - 1)) / wcols;
+        int wch = 54;
+        for (int i = 0; i < wNames.length; ++i) {
+            int x = px + i * (wcw + wgap);
+            boolean on = K9.weatherMode == i;
+            int fill = on ? this.a(K18.a(this.ak, 0.16f)) : cardFill;
+            int border = on ? this.ak : cardBorder;
+            K18.a(g, x, y, wcw, wch, 10, fill, border);
+            K18.b(g, wNames[i], (float)(x + wcw / 2), (float)(y + wch / 2 - 6), 12.0f, on ? K18.a(this.ak, -1, 0.3f) : -2039584, K18.c);
+            int pick = i;
+            this.a(x, y, wcw, wch, () -> {
+                K9.weatherMode = pick;
+                K9.b();
+            });
+        }
+        y += wch + 26;
+
+        // ---- time-of-day row ----
+        K18.a(g, "TIME OF DAY", (float)(px + 2), (float)y, 11.0f, -7568235, K18.c);
+        y += 18;
+        String[] tNames = new String[]{"Off", "Sunrise", "Day", "Sunset", "Night", "Keep"};
+        int tcols = 6;
+        int tgap = 10;
+        int tcw = (pw - tgap * (tcols - 1)) / tcols;
+        int tch = 54;
+        for (int i = 0; i < tNames.length; ++i) {
+            int x = px + i * (tcw + tgap);
+            boolean on = K9.timeMode == i;
+            int fill = on ? this.a(K18.a(this.ak, 0.16f)) : cardFill;
+            int border = on ? this.ak : cardBorder;
+            K18.a(g, x, y, tcw, tch, 10, fill, border);
+            K18.b(g, tNames[i], (float)(x + tcw / 2), (float)(y + tch / 2 - 5), 11.0f, on ? K18.a(this.ak, -1, 0.3f) : -2039584, K18.c);
+            int pick = i;
+            this.a(x, y, tcw, tch, () -> {
+                K9.timeMode = pick;
+                K9.b();
+            });
+        }
+        y += tch + 26;
+
+        // ---- note ----
+        K18.a(g, px, y, pw, 56, 12, cardFill, cardBorder);
+        K18.a(g, "Client-side only", (float)(px + 18), (float)(y + 21), 12.5f, -789515, K18.c);
+        K18.a(g, "This only changes what you see. Other players and the server are not affected.", (float)(px + 18), (float)(y + 39), 10.5f, -5001030, K18.a);
+        return y + 70;
+    }
+
     private void a(GuiGraphicsExtractor g, K50.C100 ps, int x, int y, int w, int h, float time, int seed) {
         float period;
         float phase;
@@ -5358,7 +5425,8 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
-        LIVESTREAMS("Live Streams", 61929, 466, K22.a);
+        LIVESTREAMS("Live Streams", 61929, 466, K22.a),
+        WEATHER("Weather", 60022, 490, K22.a);
 
         final String label;
         final int icon;
