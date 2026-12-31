@@ -218,16 +218,6 @@ implements ClientModInitializer {
 
     public void onInitializeClient() {
         K9.a();
-        // Bundled Phone Mod: initialize it only when enabled (toggle lives on the Phone tab).
-        // Changing the toggle takes effect at the next launch, since keybinds register here.
-        if (K9.phoneEnabled) {
-            try {
-                new phonemod.PhoneMod().onInitialize();
-                new phonemod.client.PhoneClient().onInitializeClient();
-            } catch (Throwable t) {
-                LOGGER.warn("Phone Mod failed to initialize", t);
-            }
-        }
         K37.s();
         Auctions.a();
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"auction"), (HudElement)new K15());

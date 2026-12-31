@@ -1,1 +1,0 @@
-{ "required": true, "package": "phonemod.mixin", "compatibilityLevel": "JAVA_25", "client": ["GameRendererMixin", "ItemInHandRendererMixin", "CameraMixin"], "injectors": { "defaultRequire": 1 } }

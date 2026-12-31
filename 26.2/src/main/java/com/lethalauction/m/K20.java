@@ -448,7 +448,7 @@ extends Screen {
             case 11 -> this.s(g, top);
             case 6 -> this.j(g, top);
             case 7 -> this.k(g, top);
-            case 14 -> this.phoneTab(g, top);
+            case 14 -> this.liveStreams(g, top);
         };
         this.U = false;
         K18.h = 1.0f;
@@ -724,7 +724,7 @@ extends Screen {
             ty = 128; step = 22; half = 11; iconSz = 20; labelSz = 12.5f; barH = 13; barY = 6;
         }
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.LIVESTREAMS) continue;
             if (!this.bmTabShown(pg, presets)) continue;
             boolean active = pg == this.O;
             boolean hover = mx >= 24.0f && mx < 212.0f && my >= (float)(ty - half) && my < (float)(ty + half);
@@ -940,7 +940,7 @@ extends Screen {
     private static java.util.List<C82> bmVisibleTabs() {
         java.util.ArrayList<C82> out = new java.util.ArrayList<C82>();
         for (C82 pg : C82.values()) {
-            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM) continue;
+            if (pg == C82.CROSSHAIR || pg == C82.MUSIC || pg == C82.ROOM || pg == C82.LIVESTREAMS) continue;
             out.add(pg);
         }
         return out;
@@ -4882,43 +4882,6 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         return y + 70;
     }
 
-    // Phone tab (replaces the old Live Streams tab): a single on/off switch for the
-    // bundled Phone Mod. The phone itself is pulled out with its own keybinds.
-    private int phoneTab(GuiGraphicsExtractor g, int t) {
-        int head = K18.a(this.ak, -1, 0.05f);
-        int cardFill = this.a(this.a(-15462119, 0.07f));
-        int cardBorder = this.a(-14804444, 0.12f);
-        K18.b(g, K22.a(61929), 253.0f, (float)(t + 80), 17.0f, head, K22.a);
-        K18.a(g, "Phone", 272.0f, (float)(t + 77), 13.0f, -789515, K18.c);
-        K18.a(g, "A working phone in Minecraft \u2014 messages, camera, browser, TikTok, games and more.", 272.0f, (float)(t + 94), 10.5f, -5001030, K18.a);
-        int px = 235;
-        int pw = 778;
-        int y = t + 118;
-
-        // on/off switch
-        K18.a(g, px, y, pw, 58, 12, cardFill, cardBorder);
-        K18.a(g, "Phone Mod", (float)(px + 18), (float)(y + 21), 13.0f, -789515, K18.c);
-        K18.a(g, K9.phoneEnabled ? "On \u2014 pull it out with your Phone keybinds." : "Off \u2014 turn on to enable the phone.", (float)(px + 18), (float)(y + 39), 10.5f, -5001030, K18.a);
-        this.a(g, px + pw - 52, y + 29, K9.phoneEnabled, () -> {
-            K9.phoneEnabled = !K9.phoneEnabled;
-            K9.b();
-        });
-        y += 70;
-
-        // controls
-        K18.a(g, px, y, pw, 74, 12, cardFill, cardBorder);
-        K18.a(g, "Controls", (float)(px + 18), (float)(y + 20), 12.5f, -789515, K18.c);
-        K18.a(g, "Bind these in Options \u2192 Controls \u2192 Phone Mod:", (float)(px + 18), (float)(y + 38), 10.5f, -5001030, K18.a);
-        K18.a(g, "\u2022  Pull Out / Put Away Phone        \u2022  Phone Full Screen", (float)(px + 18), (float)(y + 56), 10.5f, -8092540, K18.a);
-        y += 86;
-
-        // note
-        K18.a(g, px, y, pw, 54, 12, cardFill, cardBorder);
-        K18.a(g, "Heads up", (float)(px + 18), (float)(y + 21), 12.5f, -789515, K18.c);
-        K18.a(g, "Turning the phone on or off takes effect the next time you launch the game.", (float)(px + 18), (float)(y + 39), 10.5f, -5001030, K18.a);
-        return y + 66;
-    }
-
     private void a(GuiGraphicsExtractor g, K50.C100 ps, int x, int y, int w, int h, float time, int seed) {
         float period;
         float phase;
@@ -5395,7 +5358,7 @@ private static final int[] bShoeSil = new int[]{0x000001, 0x000001, 0x000001, 0x
         SKY("Sky", 60022, 394, K22.a),
         ROOM("Room", 60237, 418, K22.a),
         SETTINGS("Settings", 60192, 442),
-        LIVESTREAMS("Phone", 61929, 466, K22.a);
+        LIVESTREAMS("Live Streams", 61929, 466, K22.a);
 
         final String label;
         final int icon;
