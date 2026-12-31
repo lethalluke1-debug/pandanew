@@ -1377,8 +1377,10 @@ extends Screen {
     }
 
     private void a(GuiGraphicsExtractor g) {
-        // Greeting ("Hello, <name>") removed per request; keep the thin top-bar outline only.
-        K18.a(g, 235, 11, 779, 36, 10, 0, K18.a(-1, 0.14f * this.ao));
+        K18.a(g, 235, 11, 779, 36, 10, 0, K18.a(-1, 0.14f * this.ao));   // top bar: no fill, thin outline only
+        float hx = 253.0f;
+        K18.a(g, "Hello, ", hx, 29.0f, 13.0f, -3947572, K18.a);
+        K18.a(g, K20.g(), hx + K18.a("Hello, ", 13.0f, K18.a), 29.0f, 13.0f, -789515, K18.c);
     }
 
     private void b(GuiGraphicsExtractor g, float contentHeight, float offset) {

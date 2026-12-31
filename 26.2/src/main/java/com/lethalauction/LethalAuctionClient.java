@@ -367,12 +367,15 @@ implements ClientModInitializer {
                     continue;
                 }
                 if (!this.greeted) {
-                    // First time the GUI is opened this session: play the Hello -> checkmark
-                    // "Access granted" intro (K22), then it opens the menu. Licensed users get the
-                    // quick Hello->checkmark; unlicensed still get the key-entry flow.
+                    // First GUI open this session. Licensed users skip the intro animation and
+                    // go straight to the menu; unlicensed users still get the key-entry screen (K22).
                     if (mc.gui.screen() instanceof K22) continue;
                     this.greeted = true;
-                    mc.gui.setScreen((Screen)new K22(mc.gui.screen(), K20::new));
+                    if (K37.a()) {
+                        mc.gui.setScreen((Screen)new K20());
+                    } else {
+                        mc.gui.setScreen((Screen)new K22(mc.gui.screen(), K20::new));
+                    }
                     continue;
                 }
                 if (mc.gui.screen() instanceof K20) continue;
