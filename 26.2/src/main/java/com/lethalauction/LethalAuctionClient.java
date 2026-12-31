@@ -49,7 +49,6 @@ import com.lethalauction.auction.Transactions;
 import com.lethalauction.m.K12;
 import com.lethalauction.m.K62;
 import com.lethalauction.m.K77;
-import com.lethalauction.m.K83;
 import com.lethalauction.m.K15;
 import com.lethalauction.m.K16;
 import com.lethalauction.m.K19;
@@ -219,6 +218,16 @@ implements ClientModInitializer {
 
     public void onInitializeClient() {
         K9.a();
+        // Bundled Phone Mod: initialize it only when enabled (toggle lives on the Phone tab).
+        // Changing the toggle takes effect at the next launch, since keybinds register here.
+        if (K9.phoneEnabled) {
+            try {
+                new phonemod.PhoneMod().onInitialize();
+                new phonemod.client.PhoneClient().onInitializeClient();
+            } catch (Throwable t) {
+                LOGGER.warn("Phone Mod failed to initialize", t);
+            }
+        }
         K37.s();
         Auctions.a();
         HudElementRegistry.addLast((Identifier)Identifier.fromNamespaceAndPath((String)"lethalauction", (String)"auction"), (HudElement)new K15());
@@ -331,7 +340,6 @@ implements ClientModInitializer {
             K40.a(mc);
             K46.a(mc);
             K55.s();
-            K83.a(mc);
             K38.a(mc);
             K12.d(mc);
             while (figureWaypoint.consumeClick()) {

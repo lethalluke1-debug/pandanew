@@ -364,8 +364,7 @@ extends Screen {
         K22.check(g, 0.0f, -20.0f, 15.0f * s, -789258);
         float txt = K22.a(K22.b((float)(t - 200L) / 400.0f));
         K18.h = a * txt;
-        K18.b(g, "Access granted", 0.0f, 24.0f + (1.0f - txt) * 6.0f, 14.0f, -789258, K18.c);
-        K18.b(g, this.d(), 0.0f, 42.0f + (1.0f - txt) * 6.0f, 11.5f, -13992976, K18.c);
+        // "Access granted" text removed per request; keep the check-mark splash only.
         K18.h = a;
     }
 

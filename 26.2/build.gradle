@@ -17,6 +17,10 @@ dependencies {
     mappings files("identity-mappings.jar")
     modImplementation "net.fabricmc:fabric-loader:0.20.1"
     modImplementation "net.fabricmc.fabric-api:fabric-api:0.161.0+26.2"
+    // Bundled Phone Mod (its compiled classes/assets/mixins are shipped under
+    // src/main/resources). compileOnly here lets our client call its entrypoints;
+    // the classes themselves are bundled, not duplicated from this dependency.
+    compileOnly files("libs/phonemod-1.0.0.jar")
 }
 
 // ---- Obfuscation (ProGuard) ----------------------------------------------

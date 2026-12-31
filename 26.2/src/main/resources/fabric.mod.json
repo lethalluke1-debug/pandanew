@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lethalauction",
-  "version": "1.0.529",
+  "version": "1.0.533",
   "name": "Lethal Client",
   "description": "Lethal Client: auctions, capes, cosmetics and more.",
   "authors": [
@@ -22,6 +22,10 @@
     "fabric-api": "*"
   },
   "mixins": [
-    "lethalauction.mixins.json"
+    "lethalauction.mixins.json",
+    {
+      "config": "phonemod.mixins.json",
+      "environment": "client"
+    }
   ]
 }
